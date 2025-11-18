@@ -19,6 +19,7 @@ module.exports = {
     'scale-95',
     'scale-100',
     'pr-40',
+    'z-[1100]',
   ],
   theme: {
     extend: {
