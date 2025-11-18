@@ -1,0 +1,331 @@
+# ============================================================================
+#                           .gitignore
+#                  MyLocalFoodie Security-Enhanced
+# ============================================================================
+# CRITICAL: This file prevents sensitive data from being committed to git
+# Updated: 2025-10-29
+# ============================================================================
+
+# ============================================================================
+# ENVIRONMENT AND SECRETS (CRITICAL - DO NOT COMMIT)
+# ============================================================================
+.env
+.env.*
+*.env
+.flaskenv
+.envrc
+
+# Credentials and Keys
+credentials.json
+token.pickle
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.jks
+*.keystore
+client_secret*.json
+service-account*.json
+secrets/
+.secrets/
+private/
+.private/
+
+# API Keys and Tokens
+*.apikey
+*.token
+auth_token*
+api_key*
+
+# ============================================================================
+# PYTHON
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv/
+.env/
+virtualenv/
+pipenv/
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff (if applicable):
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+
+# PyBuilder
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# celery beat schedule file
+celerybeat-schedule
+
+# SageMath parsed files
+*.sage.py
+
+# ============================================================================
+# DATABASES
+# ============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# MongoDB
+mongod.lock
+*.bson
+dump/
+
+# Redis
+dump.rdb
+appendonly.aof
+
+# ============================================================================
+# LOGS AND TEMPORARY FILES
+# ============================================================================
+*.log
+*.log.*
+logs/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ============================================================================
+# IDEs AND EDITORS
+# ============================================================================
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+[._]*.s[a-v][a-z]
+[._]*.sw[a-p]
+[._]s[a-rt-v][a-z]
+[._]ss[a-gi-z]
+[._]sw[a-p]
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Eclipse
+.project
+.pydevproject
+.settings/
+
+# ============================================================================
+# OPERATING SYSTEM
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ============================================================================
+# NODE / NPM (if using frontend build tools)
+# ============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.yarn/
+
+# ============================================================================
+# SECURITY AND COMPLIANCE
+# ============================================================================
+# Backup files
+*.bak
+*.backup
+*.old
+*.orig
+
+# Security scanning results
+security-report.json
+bandit-report.json
+safety-report.json
+trivy-report.json
+
+# SSL/TLS certificates (in case generated locally)
+*.cert
+*.ca-bundle
+*.ca-cert
+
+# SSH keys
+id_rsa
+id_dsa
+*.ppk
+
+# GPG
+secring.*
+pubring.*
+
+# Docker secrets (if using)
+docker-compose.override.yml
+.dockerignore.local
+
+# ============================================================================
+# APPLICATION-SPECIFIC
+# ============================================================================
+# Flask session data
+flask_session/
+
+# Uploaded files (if any)
+uploads/
+media/
+static/uploads/
+
+# Cache directories
+.cache/
+*.cache
+
+# Testing
+.tox/
+.coverage
+htmlcov/
+.pytest_cache/
+test-results/
+
+# Documentation builds
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# Local configuration overrides
+config.local.py
+settings.local.py
+local_settings.py
+
+# ============================================================================
+# PROJECT-SPECIFIC EXCLUSIONS
+# ============================================================================
+# Development records (if sensitive)
+development_records/**/credentials*
+development_records/**/secrets*
+
+# Claude Code working directory (may contain sensitive data)
+.claude/**/credentials*
+.claude/**/secrets*
+.claude/**/*.env
+
+# ============================================================================
+# EXCEPTIONS (Files to INCLUDE despite patterns above)
+# ============================================================================
+# Include example/template files
+!.env.example
+!.env.template
+!config.example.py
+!credentials.example.json
+
+# Include documentation
+!README.md
+!CHANGELOG.md
+!LICENSE
+
+# ============================================================================
+# END OF .gitignore
+# ============================================================================
+# Remember: If you accidentally committed sensitive files, you MUST:
+# 1. Rotate ALL exposed credentials immediately
+# 2. Remove files from git history using git-filter-repo or BFG Repo-Cleaner
+# 3. Force push to remote (if already pushed)
+# 4. Audit all systems for unauthorized access
+# ============================================================================
