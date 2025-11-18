@@ -1,0 +1,38 @@
+/**
+ * utilities.css
+ * CSP-Compliant Utility Classes
+ *
+ * Purpose: Replace inline style="" attributes with CSS classes
+ * to comply with Content Security Policy (CSP).
+ */
+
+/* CURSOR UTILITIES */
+.cursor-pointer { cursor: pointer; }
+.cursor-wait { cursor: wait; }
+.cursor-default { cursor: default; }
+
+/* DISPLAY UTILITIES */
+.inline-block { display: inline-block; }
+.block { display: block; }
+.hidden { display: none; }
+
+/* OVERFLOW UTILITIES */
+.overflow-hidden { overflow: hidden; }
+.overflow-auto { overflow: auto; }
+
+/* TRANSFORM UTILITIES */
+.rotate-180 { transform: rotate(180deg); }
+.rotate-90 { transform: rotate(90deg); }
+
+/* SCREEN READER ONLY */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}

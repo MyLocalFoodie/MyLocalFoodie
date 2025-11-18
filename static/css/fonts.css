@@ -1,0 +1,26 @@
+/* Centralized font-face declarations (no Jinja; static URLs) */
+@font-face {
+  font-family: 'Analogist';
+  src: url('/static/fonts/Analogist.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Oswald-Medium';
+  src: url('/static/fonts/Oswald-Medium.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* If you serve WOFF/WOFF2, prefer those:
+@font-face {
+  font-family: 'Analogist';
+  src: url('/static/fonts/Analogist.woff2') format('woff2'),
+       url('/static/fonts/Analogist.woff') format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Oswald-Medium';
+  src: url('/static/fonts/Oswald-Medium.woff2') format('woff2'),
+       url('/static/fonts/Oswald-Medium.woff') format('woff');
+  font-display: swap;
+}
+*/

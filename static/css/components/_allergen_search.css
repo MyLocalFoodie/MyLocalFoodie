@@ -1,0 +1,30 @@
+/* Component-level rules; integrate with the design system if present */
+.allergen-search-container { position: relative; max-width: 420px; }
+.suggestions {
+  position: absolute; z-index: 10; left: 0; right: 0;
+  margin: 0; padding: 0; list-style: none;
+  background: #fff; border: 1px solid #ddd; max-height: 220px; overflow: auto;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.suggestion { padding: .5rem .75rem; cursor: pointer; }
+.suggestion.active, .suggestion:hover { background: #f1f5f9; }
+.chips { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; }
+.chip {
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  padding: .25rem .5rem;
+  background: #f8fafc;
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.chip:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e0;
+}
+.footer-allergens { font-weight: 600; color: #1f2937; }
+.sr-only {
+  position: absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); border:0;
+}

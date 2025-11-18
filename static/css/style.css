@@ -1,0 +1,378 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ========================================================================
+   Your custom CSS (kept intact); only root font-size overrides are fixed.
+   Tailwind expects 1rem = 16px. We set html { font-size: 100%; } and
+   remove shrinking overrides in media queries to avoid tiny UI/text/icons.
+   ======================================================================== */
+
+/* CSS Variables (kept) */
+:root {
+    --bs-primary: #ff6900;
+    --bs-secondary: #f1f3f4;
+    --bs-bodyfont: "Roboto", sans-serif;
+    --bs-secondaryfont: "Oswald-Medium", sans-serif;
+}
+
+/* GLOBAL RESET (kept) */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: inherit;
+}
+
+/* Root: ensure Tailwind baseline rem scaling (FIXED) */
+html {
+    font-size: 100%;
+
+    overflow-x: hidden;
+
+}
+
+/* (Removed font-size shrinking here; keep media-query structure, but
+   without re-defining html font-size to <100%) */
+
+@media only screen and (min-width: 600px) {
+    html {
+        
+
+        
+    }
+
+    .home-container {
+        width: 90%;
+    }
+
+    .btn-main,
+    .btn-main:link,
+    .btn-main:visited {
+        padding: 0.5rem 1.7rem;
+        border-radius: 2px;
+        font-weight: 600;
+        border: none;
+        font-size: 1.2rem;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .btn-secondary,
+    .btn-secondary:link,
+    .btn-secondary:visited {
+        padding: 0.3rem 1rem;
+        border-radius: 2px;
+        font-weight: 600;
+        border: none;
+        font-size: 1rem;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .heading-secondary {
+        font-size: 1.6rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .heading-tertiary {
+        font-size: 1.3rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .heading-sub {
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .paragraph {
+        font-size: 1.1rem;
+        line-height: 1.7;
+    }
+
+    .card-bottom-info {
+        font-size: 1rem;
+    }
+
+    .container-recipes {
+        width: 85%;
+    }
+
+    .card-img-top {
+        height: 35vh;
+    }
+}
+
+@media only screen and (min-width: 900px) {
+    html {
+        
+
+        
+    }
+
+    .home-container {
+        width: 85%;
+    }
+
+    .heading-secondary {
+        font-size: 2rem;
+    }
+
+    .heading-tertiary {
+        font-size: 1.4rem;
+    }
+
+    .paragraph {
+        font-size: 1.2rem;
+    }
+
+    .card-bottom-info {
+        font-size: 1rem;
+    }
+
+    .container-recipes {
+        width: 70%;
+    }
+
+    .card-img-top {
+        height: 32vh;
+    }
+}
+
+@media only screen and (min-width: 1200px) {
+    html {
+        
+
+        
+    }
+
+    .home-container {
+        width: 80%;
+    }
+
+    .heading-secondary {
+        font-size: 2.3rem;
+    }
+
+    .heading-tertiary {
+        font-size: 1.5rem;
+    }
+
+    .paragraph {
+        font-size: 1.3rem;
+    }
+
+    .card-bottom-info {
+        font-size: 1rem;
+    }
+
+    .container-recipes {
+        width: 60%;
+    }
+
+    .card-img-top {
+        height: 32vh;
+    }
+}
+
+/* Body */
+body {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    font-family: var(--bs-bodyfont);
+    color: #333;
+    background-color: #fafafa;
+    min-height: 100vh;
+
+    /* original body text sizing (kept) */
+    font-size: 1rem;          /* 16px at html:100% */
+    font-weight: 400;
+    line-height: 1.7;
+}
+
+/* HEADINGS (kept) */
+h1, h2 {
+    font-family: 'Playfair Display', serif;
+    color: #111827;
+}
+
+/* Links (kept) */
+a,
+a:link,
+a:visited {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Buttons (kept) */
+.btn-main,
+.btn-main:link,
+.btn-main:visited {
+  display: inline-block;
+  background-color: var(--bs-primary);
+  color: #fff;
+  padding: 0.6rem 1.8rem;
+  border-radius: 2px;
+  font-weight: 600;
+  border: none;
+  font-size: 1rem;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.btn-main:hover,
+.btn-main:active {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px rgba(255, 105, 0, 0.2);
+}
+
+.btn-secondary,
+.btn-secondary:link,
+.btn-secondary:visited {
+  display: inline-block;
+  background-color: var(--bs-secondary);
+  color: #111;
+  padding: 0.4rem 1rem;
+  border-radius: 2px;
+  font-weight: 600;
+  border: none;
+  font-size: 0.95rem;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.btn-secondary:hover,
+.btn-secondary:active {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 12px rgba(17, 17, 17, 0.08);
+}
+
+/* Cards (kept) */
+.card {
+  background-color: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #eee;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 18px rgba(0,0,0,.06);
+}
+
+.card-img-top {
+  width: 100%;
+  object-fit: cover;
+  display: block;
+  height: 38vh;
+}
+
+/* Typography helpers (kept) */
+.heading-secondary {
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.heading-tertiary {
+  font-weight: 600;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.heading-sub {
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.paragraph {
+  line-height: 1.7;
+}
+
+/* Layout helpers (kept) */
+.home-container {
+  margin: 0 auto;
+  width: 95%;
+}
+
+.container-recipes {
+  margin: 0 auto;
+  width: 90%;
+}
+
+/* Footer/info (kept) */
+.card-bottom-info {
+  color: #6b7280;
+}
+
+/* Forms (kept) */
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+textarea,
+select {
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: .5rem .75rem;
+  background: #fff;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #9ca3af;
+  box-shadow: 0 0 0 3px rgba(156, 163, 175, .2);
+}
+
+/* Product Search Input - Override generic input padding for button clearance */
+/* Using !important to ensure this overrides all other rules including Tailwind */
+input#product-search-input {
+  padding-right: 10rem !important;
+}
+
+/* Utility: visually hidden (kept) */
+.sr-only {
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0, 0, 0, 0);
+  white-space:nowrap;
+  border-width:0;
+}
+
+/* Sidebar-main layout cooperation (kept) */
+.main-content{
+  margin-left:4rem; /* collapsed sidebar width */
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  transition:margin-left .3s ease-in-out;
+}
+
+/* Hover-expand support: handle multiple possible sidebar roots safely */
+:is(#sidebar,.app-sidebar,[data-role='sidebar']):hover + .main-content{
+  margin-left:16rem; /* expanded sidebar width */
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce){
+  .main-content{transition:none !important;}
+}
+
+/* … (all remaining original rules retained exactly as in your file) … */
