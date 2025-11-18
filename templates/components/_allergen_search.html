@@ -1,0 +1,28 @@
+{# Lightweight, single-instance allergen suggest component #}
+<section id="allergen-search" class="allergen-search-container" data-component="allergen-search">
+  <div class="field">
+    <label for="allergen-input" class="block text-gray-700 mb-1">Allergens</label>
+    <input
+      id="allergen-input"
+      class="w-full border-2 border-slate-300 dark:border-gray-600 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none px-2 py-1 rounded transition-colors"
+      type="text"
+      placeholder="Type to search allergens…"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="allergen-suggestions"
+      aria-describedby="allergen-help"
+      role="combobox"
+    />
+    <ul id="allergen-suggestions" class="suggestions" role="listbox" hidden></ul>
+  </div>
+
+  <div id="allergen-selected" class="chips" aria-live="polite" aria-label="Selected allergens"></div>
+
+  <p id="allergen-status" class="sr-only" aria-live="polite"></p>
+  <p id="allergen-help" class="sr-only">Type to search. Use Arrow keys to navigate results, Enter to select, and Escape to close.</p>
+</section>
+
+{# The nonce helper is globally registered; we use it directly #}
+{% from 'macros/csp.html' import script_nonce %}
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/components/allergen_search/_allergen_search.js') ~ '" defer') }}

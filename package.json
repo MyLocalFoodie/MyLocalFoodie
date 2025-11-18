@@ -1,0 +1,25 @@
+{
+  "name": "mylocalfoodie",
+  "version": "1.0.0",
+  "description": "Le Repertoire - hospitality business and venue management system",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i static/css/style.css -o static/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i static/css/style.css -o static/css/tailwind.css --watch",
+    "dev": "npm run watch:css"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.32",
+    "postcss-cli": "^11.0.0",
+    "tailwindcss": "^3.4.0"
+  },
+  "keywords": [
+    "flask",
+    "tailwindcss",
+    "venue-management",
+    "restaurant"
+  ],
+  "author": "TechCorp Data Architecture Team",
+  "license": "UNLICENSED"
+}

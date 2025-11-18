@@ -1,0 +1,45 @@
+{# templates/macros/csp.html #}
+{# ------------------------------------------------------------
+   CSP & Nonce Macros
+   - Assumes a request-scoped function csp_nonce() is available
+     (provided by utils/security/csp_utils.py context processor).
+   - Also assumes 'csp_header_string' (and optionally 'csp_meta_tag')
+     are injected into template context by the CSPManager.
+   ------------------------------------------------------------ #}
+
+{# Return nonce attribute as a ready-to-use snippet #}
+{% macro nonce_attr() -%}
+nonce="{{ csp_nonce() }}"
+{%- endmacro %}
+
+{# Script tag with nonce. Supports inline body OR external src. #}
+{% macro script_nonce(body='', src=None, async=false, defer=false, type=None, attrs='') -%}
+<script {{ nonce_attr() }}
+  {%- if type %} type="{{ type }}"{% endif -%}
+  {%- if async %} async{% endif -%}
+  {%- if defer %} defer{% endif -%}
+  {%- if src %} src="{{ src }}"{% endif -%}
+  {%- if attrs %} {{ attrs|safe }}{% endif -%}>
+  {%- if body %}{{ body|safe }}{% endif -%}
+</script>
+{%- endmacro %}
+
+{# Style tag with nonce. Supports inline CSS body. #}
+{% macro style_nonce(body='', attrs='') -%}
+<style {{ nonce_attr() }}{%- if attrs %} {{ attrs|safe }}{% endif -%}>
+  {%- if body %}{{ body|safe }}{% endif -%}
+</style>
+{%- endmacro %}
+
+{# Emit a <meta http-equiv="Content-Security-Policy"> when header injection
+   is not possible (e.g., CDN/static host). Uses:
+   - 'csp_meta_tag' (if provided in context) OR
+   - builds a meta tag from 'csp_header_string'.
+#}
+{% macro csp_meta_tag() -%}
+  {%- if csp_meta_tag is defined and csp_meta_tag -%}
+    {{ csp_meta_tag|safe }}
+  {%- elif csp_header_string is defined and csp_header_string -%}
+    <meta http-equiv="Content-Security-Policy" content="{{ csp_header_string|e }}">
+  {%- endif -%}
+{%- endmacro %}

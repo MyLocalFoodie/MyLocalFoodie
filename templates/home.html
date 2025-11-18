@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% from 'macros/csp.html' import csp_meta_tag, script_nonce, style_nonce %}
+  <!-- Meta -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Home - Melbourne Venue Co Portal{% endblock %}</title>
+  <meta name="color-scheme" content="light dark" />
+
+  {# Optional CSP meta fallback (header is preferred) #}
+  {% if config.get('CSP_USE_META_TAG', False) %}
+    {{ csp_meta_tag()|safe }}
+  {% endif %}
+
+  {# Tailwind CSS - Built locally for CSP compliance (load ONE build) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}" />
+
+  <!-- Icons & Fonts (allowed by your CSP policy) -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+  <!-- External stylesheets loaded via @import for CSP compliance -->
+  {{ style_nonce("""
+    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css');
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Playfair+Display:wght@400;700&display=swap');
+  """) }}
+
+  {# Google Platform Library (kept per original) #}
+  {{ script_nonce(attrs='src="https://apis.google.com/js/platform.js" async defer') }}
+
+  {# Page styles #}
+  {{ style_nonce("""
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: oklch(96.7% .003 264.542);
+    }
+
+    .app-background {
+      background-color: oklch(96.7% .003 264.542);
+    }
+
+    h1, h2 { font-family: 'Playfair Display', serif; }
+    table th, table td { font-size: 14px; }
+    table th { text-transform: uppercase; }
+
+    /* Recipe preview styles (kept) */
+    .recipe-preview {
+      background-color:#fff;
+      border:2px solid #000;
+      border-radius:8px;
+      padding:16px;
+      margin-bottom:16px;
+    }
+    .recipe-table { border-collapse: collapse; width:100%; }
+    .recipe-table th, .recipe-table td { padding:8px; }
+    .recipe-title { font-size:2.25rem; font-weight:700; margin-top:.5rem; color:#1E3A8A; }
+    .recipe-description { font-style:italic; color:#4B5563; margin-top:.5rem; }
+    .content-tags { margin-top:16px; padding-top:16px; text-align:center; }
+    .content-tags span { color:#6B7280; margin-right:.5rem; }
+
+    /* Modal layout */
+    .modal-content {
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px;
+      overflow:hidden;
+    }
+
+    /* Settings dropdown / drawer menu */
+    .dropdown-menu {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .3s ease;
+    }
+    .dropdown-menu.open {
+      max-height: 500px;
+    }
+
+    /* Drawer slide-in animation */
+    .drawer-panel {
+      translate: -100% 0;
+      transition: translate .25s ease;
+    }
+    dialog[open] .drawer-panel[data-open] {
+      translate: 0 0;
+    }
+
+    /* Dialog backdrop styling */
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.7);
+    }
+
+    /* Panel layout styles (used by other pages, safe to include) */
+    .panel {
+      padding: 1.5rem;
+      background-color: white;
+      border-radius: 0.5rem;
+      box-shadow:
+        0 4px 6px -1px rgba(0,0,0,0.1),
+        0 2px 4px -1px rgba(0,0,0,0.06);
+      min-width: 0;
+    }
+
+    .dark .panel {
+      background-color: rgb(17 24 39); /* gray-900 */
+    }
+
+    .panel-left {
+      flex: 1 1 300px;
+    }
+    .panel-right {
+      flex: 3 1 600px;
+    }
+
+    /* Drawer width and height constraints */
+    dialog#drawer {
+      width: 100%;
+      max-width: 28rem;
+      height: 100dvh;
+      min-height: 100dvh;
+    }
+    dialog#drawer .drawer-panel {
+      width: 100%;
+      max-width: 28rem;
+      height: 100%;
+      min-height: 100%;
+    }
+
+    /* Navigation list styles */
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .nav-list-item {
+      margin-bottom: 0.25rem;
+    }
+
+    /* Navigation link hover effects (CSP-safe; no inline handlers) */
+    .nav-link-hover {
+      transition: all 0.15s;
+    }
+    .nav-link-hover:hover,
+    .nav-link-hover:focus {
+      background-color: #d97706 !important;
+      color: #fff !important;
+      font-weight: 500 !important;
+    }
+
+    /* Logout button hover/focus states */
+    .logout-button {
+      transition: all 0.2s;
+    }
+    .logout-button:hover,
+    .logout-button:focus {
+      background-color: #ef4444 !important;
+      color: #fff !important;
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .drawer-panel,
+      .dropdown-menu {
+        transition: none !important;
+      }
+    }
+  """) }}
+
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body class="min-h-screen text-gray-900 dark:text-gray-100" data-endpoint="{{ request.endpoint }}">
+  <div id="app" class="min-h-screen app-background">
+
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-40 bg-white dark:bg-gray-900 px-4 sm:px-6 py-6 border-b border-gray-200 dark:border-gray-700">
+      <div class="flex items-center justify-between min-w-0">
+
+        <!-- Left: Open Drawer Button (Logo Icon) -->
+        <button
+          id="drawer-open"
+          type="button"
+          class="flex items-center justify-center size-12 rounded-lg text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:text-gray-200 dark:hover:bg-white/10 shrink-0"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+          title="Open menu">
+          <img src="{{ url_for('static', filename='img/drawer-button.png') }}"
+               alt="Menu"
+               class="size-10 shrink-0 align-middle"
+               width="40"
+               height="40" />
+        </button>
+
+        <!-- Center: Welcome Message -->
+        <div class="flex-1 flex flex-col leading-tight select-none items-center min-w-0 text-center mx-4">
+          <!-- Line One: Venue Name & Time -->
+          <p class="text-sm sm:text-base font-semibold text-gray-700 dark:text-gray-200 truncate max-w-full">
+            <span class="text-blue-600 dark:text-blue-400">
+              {{ session.get('user', {}).get('venue_name') or 'Your Venue' }}
+            </span>
+            <span class="opacity-80 hidden sm:inline"> Dashboard</span>
+            <span id="current-time" class="text-gray-500 dark:text-gray-400 font-medium ml-2">
+              {{ current_time }}
+            </span>
+          </p>
+          <!-- Line Two: Greeting -->
+          <h1 id="welcome-message" class="text-base sm:text-lg font-bold text-gray-800 dark:text-gray-100 truncate max-w-full">
+            {{ time_based_greeting or 'Hello' }}, {{ session.get('user', {}).get('first_name') or 'User' }}
+          </h1>
+        </div>
+
+        <!-- Right: User Info (right-aligned) -->
+        <div class="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200 shrink-0">
+          <span class="hidden sm:inline">
+            {{ session.get('user', {}).get('preferred_name')
+               or session.get('user', {}).get('first_name')
+               or 'User' }}
+          </span>
+          <i class="fas fa-user-circle text-2xl" aria-hidden="true"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- Flash Messages -->
+    <div class="flash-messages px-4 sm:px-6 pt-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert {{ category }} bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 dark:bg-red-900 dark:border-red-700 dark:text-red-200" role="alert">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <!-- Main Content -->
+    <main class="px-4 sm:px-6 py-6">
+      {% block header %}{% endblock %}
+
+      {% block content %}
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-lg bg-white p-6 shadow-md">
+          <div class="flex items-center">
+            <div class="rounded-full bg-blue-500 p-3 text-white">
+              <i class="fas fa-wallet"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm text-gray-600">Daily Wage Cost Expenditure</p>
+              <p class="text-2xl font-bold">$53k</p>
+              <p class="text-sm text-green-500">+55% than last week</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-white p-6 shadow-md">
+          <div class="flex items-center">
+            <div class="rounded-full bg-pink-500 p-3 text-white">
+              <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm text-gray-600">Daily Purchase Expenditure</p>
+              <p class="text-2xl font-bold">$2,300</p>
+              <p class="text-sm text-green-500">+3% than last month</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-white p-6 shadow-md">
+          <div class="flex items-center">
+            <div class="rounded-full bg-green-500 p-3 text-white">
+              <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm text-gray-600">Daily Revenue</p>
+              <p class="text-2xl font-bold">$3,462</p>
+              <p class="text-sm text-red-500">-2% than yesterday</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-white p-6 shadow-md">
+          <div class="flex items-center">
+            <div class="rounded-full bg-orange-500 p-3 text-white">
+              <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm text-gray-600">Sales</p>
+              <p class="text-2xl font-bold">$103,430</p>
+              <p class="text-sm text-green-500">+5% than yesterday</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tiles/Widgets -->
+      <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <!-- Daily Calendar -->
+        <div class="cursor-pointer rounded-lg bg-white p-6 shadow-md" onclick="openDailyCalModal()">
+          <h2 class="mb-4 text-lg font-semibold text-gray-700">Daily Calendar</h2>
+          <div id="calendar-events" class="space-y-2">
+            <div class="py-4 text-center">
+              <i class="fas fa-spinner fa-spin"></i> Loading calendar events...
+            </div>
+          </div>
+          <p class="mt-4 text-center text-sm text-gray-500">Click to view the full daily calendar</p>
+        </div>
+
+        <!-- Mail/Notes component (TODO: Create this template) -->
+        {# {% include 'google_feature/components/_mailG.html' %} #}
+
+        <!-- Featured Recipe -->
+        <div class="rounded-lg bg-white p-6 shadow-md">
+          <h2 class="mb-4 text-lg font-semibold text-gray-700">Featured Recipe</h2>
+          <div class="recipe-preview">
+            <h2 class="recipe-title">Delicious Pasta</h2>
+            <p class="recipe-description">A classic Italian dish.</p>
+            <table class="recipe-table">
+              <tr><th>Ingredient</th><th>Quantity</th></tr>
+              <tr><td>Pasta</td><td>200g</td></tr>
+              <tr><td>Tomato Sauce</td><td>150ml</td></tr>
+            </table>
+            <div class="content-tags">
+              <span>#Italian</span><span>#Pasta</span><span>#Dinner</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endblock %}
+    </main>
+
+    {% block modals %}
+    <!-- Daily Calendar Modal -->
+    <div id="dailyCalModal"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-800 bg-opacity-75"
+         onclick="closeModal(event)">
+      <div class="max-w-4xl w-11/12 md:w-3/4 overflow-hidden rounded-lg bg-white shadow-lg"
+           onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between border-b p-4">
+          <h2 class="text-lg font-semibold">Scheduled For Today</h2>
+        </div>
+        <div class="modal-content p-4">
+          <div id="modal-calendar-events" class="max-h-[70vh] w-full overflow-y-auto">
+            <div class="py-4 text-center">
+              <i class="fas fa-spinner fa-spin"></i> Loading events...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endblock %}
+
+    <!-- Navigation Drawer -->
+    <dialog
+      id="drawer"
+      class="p-0 m-0 backdrop:bg-black/70 max-w-md left-0 top-0 fixed h-dvh"
+      aria-labelledby="drawer-title">
+
+      <div
+        id="drawer-panel"
+        class="drawer-panel relative h-full bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-white/10 grid grid-rows-[auto_1fr_auto]"
+        role="document">
+
+        <!-- Drawer Header -->
+        <div class="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <i class="fas fa-utensils text-2xl text-gray-700 dark:text-gray-200" aria-hidden="true"></i>
+            <h2 id="drawer-title" class="text-base font-semibold text-gray-900 dark:text-white">
+              Melbourne Venue Co
+            </h2>
+          </div>
+          <button
+            type="button"
+            id="drawer-close"
+            class="flex items-center justify-center size-9 rounded-lg text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:text-gray-200 dark:hover:bg-white/10 transition-colors"
+            aria-label="Close navigation">
+            <i class="fas fa-times text-xl" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="overflow-y-auto px-4 sm:px-6 py-6" role="navigation" aria-label="Main navigation">
+          <ul class="nav-list space-y-1">
+
+            <!-- Dashboard -->
+            <li class="nav-list-item">
+              <a href="{{ url_for_safe('auth_bp.dashboard', 'menu_dev.dashboard') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Dashboard" title="Dashboard">
+                <i class="fas fa-home w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Dashboard</span>
+              </a>
+            </li>
+
+            <!-- Maestro Chat -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.maestro_chat') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Maestro Chat" title="Maestro Chat">
+                <i class="fas fa-robot w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Maestro Chat</span>
+              </a>
+            </li>
+
+            <!-- Menu Development -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.menu_development') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Menu Development" title="Menu Development">
+                <i class="fas fa-concierge-bell w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Menu Development</span>
+              </a>
+            </li>
+
+            <!-- Recipes -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.recipes') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Recipes" title="Recipes">
+                <i class="fas fa-book-open w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Recipes</span>
+              </a>
+            </li>
+
+            <!-- Rosters -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.rosters') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Rosters" title="Rosters">
+                <i class="fas fa-calendar-alt w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Rosters</span>
+              </a>
+            </li>
+
+            <!-- Ordering -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.ordering') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Ordering" title="Ordering">
+                <i class="fas fa-shopping-cart w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Ordering</span>
+              </a>
+            </li>
+
+            <!-- Reporting -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.reporting') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Reporting" title="Reporting">
+                <i class="fas fa-chart-bar w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Reporting</span>
+              </a>
+            </li>
+
+            <!-- Staff -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.staff') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Staff" title="Staff">
+                <i class="fas fa-users w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Staff</span>
+              </a>
+            </li>
+
+            <!-- Resources -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.resources') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Resources" title="Resources">
+                <i class="fas fa-book w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Resources</span>
+              </a>
+            </li>
+
+            <!-- Onboarding -->
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.onboarding') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Onboarding" title="Onboarding">
+                <i class="fas fa-user-plus w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Onboarding</span>
+              </a>
+            </li>
+
+            <!-- Settings Dropdown -->
+            <li class="nav-list-item">
+              <button
+                type="button"
+                id="settings-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="settings-menu"
+                aria-label="Settings menu"
+                title="Settings">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-cog w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span>Settings</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200"
+                   id="settings-arrow"
+                   aria-hidden="true"></i>
+              </button>
+              <ul
+                id="settings-menu"
+                class="dropdown-menu"
+                role="group"
+                aria-label="Settings submenu">
+                <li>
+                  <a href="{{ url_for('navigation.settings_profile') }}"
+                     class="flex items-center px-4 py-2 pl-12 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                     aria-label="Profile" title="Profile">
+                    <span>Profile</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('navigation.settings_preferences') }}"
+                     class="flex items-center px-4 py-2 pl-12 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                     aria-label="Preferences" title="Preferences">
+                    <span>Preferences</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('navigation.settings_security') }}"
+                     class="flex items-center px-4 py-2 pl-12 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                     aria-label="Security" title="Security">
+                    <span>Security</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Drawer Footer: Logout -->
+        <div class="px-4 sm:px-6 py-4 border-t border-black/10 dark:border-white/10">
+          <a href="{{ url_for_safe('auth_bp.logout', 'menu_dev.dashboard') }}"
+             class="logout-button flex items-center gap-3 rounded-md px-4 py-2 text-sm bg-slate-200 text-gray-900 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+             aria-label="Logout" title="Logout">
+            <i class="fas fa-sign-out-alt w-5 text-center" aria-hidden="true"></i>
+            <span>Logout</span>
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+  </div> {# /#app #}
+
+  <!-- Dark mode & Drawer & Settings dropdown -->
+  {{ script_nonce("""
+    // Dark mode preference (system preference detection)
+    (function applyTheme() {
+      const root = document.documentElement;
+      const theme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.classList.toggle('dark', theme === 'dark' || (!theme && prefersDark));
+    })();
+
+    // Update dark mode on system preference change
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      if (!localStorage.getItem('theme')) {
+        document.documentElement.classList.toggle('dark', e.matches);
+      }
+    });
+
+    // Drawer functionality
+    (function initDrawer() {
+      const drawer = document.getElementById('drawer');
+      const panel = document.getElementById('drawer-panel');
+      const openBtn = document.getElementById('drawer-open');
+      const closeBtn = document.getElementById('drawer-close');
+
+      if (!drawer || !panel || !openBtn || !closeBtn) {
+        console.error('Drawer elements not found');
+        return;
+      }
+
+      function openDrawer(e) {
+        if (e) e.preventDefault();
+        if (!drawer.open) drawer.showModal();
+        setTimeout(() => { panel.setAttribute('data-open', ''); }, 10);
+        openBtn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeDrawer(e) {
+        if (e) e.preventDefault();
+        panel.removeAttribute('data-open');
+        openBtn.setAttribute('aria-expanded', 'false');
+        // Delay close to allow animation to complete
+        setTimeout(() => { if (drawer.open) drawer.close(); }, 250);
+      }
+
+      function onBackdropClick(e) {
+        if (e.target === drawer) closeDrawer(e);
+      }
+
+      function onKeyDown(e) {
+        if (e.key === 'Escape' && drawer.open) closeDrawer(e);
+      }
+
+      // Event listeners
+      drawer.addEventListener('click', onBackdropClick);
+      openBtn.addEventListener('click', openDrawer);
+      closeBtn.addEventListener('click', closeDrawer);
+      window.addEventListener('keydown', onKeyDown);
+    })();
+
+    // Settings dropdown functionality
+    (function initSettingsDropdown() {
+      const toggleBtn = document.getElementById('settings-toggle');
+      const menu = document.getElementById('settings-menu');
+      const arrow = document.getElementById('settings-arrow');
+
+      if (!toggleBtn || !menu || !arrow) return;
+
+      function toggleSettings() {
+        const isOpen = menu.classList.contains('open');
+
+        if (isOpen) {
+          menu.classList.remove('open');
+          arrow.style.transform = 'rotate(0deg)';
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        } else {
+          menu.classList.add('open');
+          arrow.style.transform = 'rotate(180deg)';
+          toggleBtn.setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      toggleBtn.addEventListener('click', toggleSettings);
+    })();
+  """) }}
+
+  <!-- Modal Base API -->
+  {{ script_nonce("""
+  (function(){
+    const OPEN='block',CLOSED='hidden';
+    function qs(r,s){return r.querySelector(s)}
+    function qsa(r,s){return Array.from(r.querySelectorAll(s))}
+    function setState(modal,state){
+      modal.dataset.state=state;
+      const isOpen=state==='open';
+      modal.classList.toggle(CLOSED,!isOpen);
+      modal.classList.toggle(OPEN,isOpen);
+      const backdrop=qs(modal,'[data-backdrop]');
+      const panel=qs(modal,'[data-panel]');
+      requestAnimationFrame(()=>{
+        if(backdrop){
+          backdrop.classList.toggle('opacity-100',isOpen);
+          backdrop.classList.toggle('opacity-0',!isOpen);
+        }
+        if(panel){
+          panel.classList.toggle('opacity-100',isOpen);
+          panel.classList.toggle('opacity-0',!isOpen);
+          panel.classList.toggle('scale-100',isOpen);
+          panel.classList.toggle('scale-95',!isOpen);
+        }
+      });
+      if(isOpen) trapFocus(modal); else releaseFocus(modal);
+    }
+    const FOCUSABLE='a[href], area[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, audio[controls], video[controls], [contenteditable], [tabindex]:not([tabindex=\"-1\"])';
+    const focusStack=new Map();
+    function trapFocus(modal){
+      const focusables=qsa(modal,FOCUSABLE);
+      if(!focusables.length) return;
+      focusStack.set(modal,document.activeElement);
+      const panel=qs(modal,'[data-panel]');
+      (panel||focusables[0]).focus({preventScroll:true});
+      function onKey(e){
+        if(e.key==='Escape'){close(modal.id)}
+        if(e.key==='Tab'){
+          const items=qsa(modal,FOCUSABLE).filter(el=>el.offsetParent!==null);
+          if(!items.length) return;
+          const first=items[0], last=items[items.length-1];
+          if(e.shiftKey && document.activeElement===first){
+            last.focus();e.preventDefault();
+          } else if(!e.shiftKey && document.activeElement===last){
+            first.focus();e.preventDefault();
+          }
+        }
+      }
+      modal._onKey=onKey;
+      document.addEventListener('keydown',onKey);
+      const backdrop=qs(modal,'[data-backdrop]');
+      function onClick(e){
+        const panel=qs(modal,'[data-panel]');
+        if(e.target===backdrop) close(modal.id);
+      }
+      if(backdrop){
+        backdrop.addEventListener('mousedown',onClick);
+        modal._onClick=onClick;
+        modal._backdropEl=backdrop;
+      }
+    }
+    function releaseFocus(modal){
+      document.removeEventListener('keydown',modal._onKey);
+      if(modal._backdropEl && modal._onClick)
+        modal._backdropEl.removeEventListener('mousedown',modal._onClick);
+      const prev=focusStack.get(modal);
+      if(prev && prev.focus) prev.focus({preventScroll:true});
+      focusStack.delete(modal);
+    }
+    function open(id){
+      const modal=document.getElementById(id);
+      if(!modal) return;
+      setState(modal,'open');
+    }
+    function close(id){
+      const modal=document.getElementById(id);
+      if(!modal) return;
+      setState(modal,'closed');
+    }
+    document.addEventListener('click',(e)=>{
+      const t=e.target.closest('[data-modal-target]');
+      const c=e.target.closest('[data-modal-close]');
+      if(t){open(t.getAttribute('data-modal-target'));}
+      if(c){
+        const modal=e.target.closest('[data-modal]');
+        if(modal) close(modal.id);
+      }
+    });
+    window.modal={open,close};
+  })();
+  """) }}
+
+  <!-- Google integration & home-specific JS -->
+  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/home.js") ~ '" defer') }}
+
+  <!-- Apps Script helpers -->
+  {{ script_nonce("""
+    (function () {
+      const gs = (typeof google !== 'undefined' && google && google.script && google.script.run) ? google.script.run : null;
+      document.addEventListener('DOMContentLoaded', () => {
+        if (gs && typeof gs.withSuccessHandler === 'function') {
+          gs.withSuccessHandler(updateCalendar).getDailyCalendarEvents();
+          gs.withSuccessHandler(updateInbox).getGmailInbox();
+        } else {
+          const cal = document.getElementById('calendar-events');
+          if (cal) cal.innerHTML = `<div class='text-center py-6 text-gray-500'>Calendar unavailable in this environment.</div>`;
+          const inbox = document.getElementById('email-list');
+          if (inbox) inbox.innerHTML = `<div class='text-center py-6 text-gray-500'>Inbox unavailable in this environment.</div>`;
+        }
+      });
+
+      window.openDailyCalModal = function () {
+        const modal = document.getElementById('dailyCalModal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        if (gs && typeof gs.withSuccessHandler === 'function') {
+          gs.withSuccessHandler(updateModalCalendar).getDailyCalendarEvents();
+        }
+      };
+
+      window.closeModal = function (event) {
+        const modal = document.getElementById('dailyCalModal');
+        if (event && event.target === modal) modal.classList.add('hidden');
+      };
+
+      window.updateCalendar = function (response) {
+        if (!response || response.status !== 'success') return;
+        const container = document.getElementById('calendar-events');
+        if (!container) return;
+        container.innerHTML = response.data.map(ev => `
+          <div class='p-4 mb-2 border rounded-lg'>
+            <h3 class='font-semibold'>${ev.title}</h3>
+            <p class='text-sm text-gray-600'>
+              ${new Date(ev.startTime).toLocaleTimeString()} - ${new Date(ev.endTime).toLocaleTimeString()}
+            </p>
+            ${ev.description ? `<p class='text-sm mt-2'>${ev.description}</p>` : ''}
+          </div>`).join('');
+      };
+
+      window.updateModalCalendar = function (response) {
+        if (!response || response.status !== 'success') return;
+        const container = document.getElementById('modal-calendar-events');
+        if (!container) return;
+        container.innerHTML = response.data.map(ev => `
+          <div class='p-4 mb-2 border rounded-lg'>
+            <h3 class='font-semibold'>${ev.title}</h3>
+            <p class='text-sm text-gray-600'>
+              ${new Date(ev.startTime).toLocaleTimeString()} - ${new Date(ev.endTime).toLocaleTimeString()}
+            </p>
+            ${ev.description ? `<p class='text-sm mt-2'>${ev.description}</p>` : ''}
+          </div>`).join('');
+      };
+
+      window.updateInbox = function (response) {
+        if (!response || response.status !== 'success') return;
+        const container = document.getElementById('email-list');
+        if (!container) return;
+        container.innerHTML = response.data.map(email => `
+          <div class='p-4 border-b hover:bg-gray-50 cursor-pointer ${email.unread ? 'font-semibold bg-blue-50' : ''}'>
+            <div class='flex justify-between items-center'>
+              <span class='text-sm'>${email.from}</span>
+              <span class='text-xs text-gray-500'>${new Date(email.date).toLocaleDateString()}</span>
+            </div>
+            <div class='mt-1 text-sm'>${email.subject}</div>
+            <div class='mt-1 text-xs text-gray-500'>${email.snippet}...</div>
+          </div>`).join('');
+      };
+    })();
+  """) }}
+
+  <!-- Dynamic time and greeting updates (header only) -->
+  {{ script_nonce("""
+    document.addEventListener('DOMContentLoaded', () => {
+      const headerWelcomeEl = document.getElementById('welcome-message');
+      const headerTimeEl = document.getElementById('current-time');
+      const firstName = ('""" ~ (session.get('user', {}).get('first_name') or display_name or 'User') ~ """').trim();
+
+      const updateWelcome = () => {
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+
+        const greeting = (mins >= 240 && mins < 690) ? 'Good Morning'
+                       : (mins >= 690 && mins < 1020) ? 'Good Afternoon'
+                       : 'Good Evening';
+
+        const timeString = now.toLocaleTimeString('en-AU', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        }).replace(/^0(?:0:0?)?/, '');
+
+        if (headerWelcomeEl) {
+          headerWelcomeEl.textContent = `${greeting}, ${firstName}`;
+        }
+        if (headerTimeEl) {
+          headerTimeEl.textContent = timeString;
+        }
+      };
+
+      updateWelcome();
+      setInterval(updateWelcome, 60000);
+    });
+  """) }}
+
+  {% block extra_scripts %}
+  {{ script_nonce("""
+    window.CLIENT_ID = '""" ~ (client_id or '') ~ """';
+    window.API_KEY = '""" ~ (api_key or '') ~ """';
+  """) }}
+  {% endblock %}
+</body>
+</html>

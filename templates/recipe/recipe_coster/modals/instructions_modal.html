@@ -1,0 +1,35 @@
+{# templates/recipe/recipe_coster/modals/instructions_modal.html #}
+{% from 'base/modal_base.html' import modal %}
+{% from 'macros/csp.html' import script_nonce %}
+
+{% set instructions_footer %}
+  <button type="button" class="px-4 py-2 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50" data-modal-close>Close</button>
+  <button id="saveInstructionsButton" type="button" class="px-4 py-2 rounded-md bg-amber-600 text-white hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50">Save Instructions</button>
+{% endset %}
+
+{% call modal('instructionsModal', title='Add Instructions', size='2xl', footer_html=instructions_footer) %}
+  <!-- Toolbar Section -->
+  <div class="w-full flex justify-between items-center border-b border-slate-200 pb-4 mb-4 gap-4">
+    <div class="flex gap-3">
+      <button id="headerButton" type="button" class="px-3 py-2 text-slate-700 border border-slate-300 rounded-md hover:bg-slate-100 hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50 transition-colors">
+        Header
+      </button>
+      <button id="symbolsButton" type="button" class="px-3 py-2 text-slate-700 border border-slate-300 rounded-md hover:bg-slate-100 hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50 transition-colors">
+        Symbols
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenteditable Instructions Area -->
+  <div
+    id="editable"
+    class="w-full min-h-64 p-4 border-2 border-slate-300 dark:border-gray-600 rounded-lg text-slate-700 dark:text-gray-200 bg-white dark:bg-gray-800
+           hover:border-amber-600 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-400/50
+           transition-colors break-words empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400"
+    role="textbox"
+    aria-label="Instructions editor"
+    aria-multiline="true"
+    contenteditable="true"
+    data-placeholder="Add your cooking instructions here...">
+  </div>
+{% endcall %}

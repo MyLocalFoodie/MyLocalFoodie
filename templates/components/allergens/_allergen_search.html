@@ -1,0 +1,32 @@
+<!-- components/_allergen_search.html -->
+<div class="w-full max-w-md">
+    <!-- Search Input -->
+    <div class="mb-4">
+        <label for="allergen-search-input" class="block text-gray-700 font-bold mb-2">Search Allergens:</label>
+        
+        <div class="relative space-y-4">
+            <input
+                type="text"
+                id="allergen-search-input"
+                class="w-full p-3 border rounded-lg pr-24"
+                placeholder="Search for allergen names"
+                aria-label="Search for allergen names"
+            >
+            <select 
+                id="allergen-search-field" 
+                class="absolute top-0 right-0 h-full px-2 bg-gray-200 border border-gray-300 rounded-r focus:outline-none"
+                aria-label="Search field selector"
+            >
+                <option value="name">Name</option>
+                <option value="severity">Severity</option>
+            </select>
+        </div>
+
+        <ul 
+            id="allergen-search-results" 
+            class="bg-white border border-gray-300 rounded mt-2 max-h-40 overflow-y-auto hidden"
+            role="listbox"
+            aria-label="Allergen search results"
+        ></ul>
+    </div>
+</div>

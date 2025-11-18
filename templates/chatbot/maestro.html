@@ -1,0 +1,733 @@
+{# templates/chatbot/maestro.html #}
+{% extends "base/main.html" %}
+
+{% block title %}Maestro · Chat{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  
+  <!-- Modern Font Stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style nonce="{{ csp_nonce() }}">
+    /* ==========================================================================
+       MAESTRO CHAT - PROFESSIONAL UI STYLES
+       Clean, modern, and fully responsive design
+       ========================================================================== */
+
+    /* --------------------------------------------------------------------------
+       1. GLOBAL VARIABLES & FONTS
+       -------------------------------------------------------------------------- */
+    :root {
+      --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --color-primary: #2563eb;
+      --color-primary-hover: #1d4ed8;
+      --color-border: #e5e7eb;
+      --color-bg: #ffffff;
+      --color-text: #111827;
+      --color-text-secondary: #6b7280;
+      --color-selected: #eff6ff;
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .dark {
+      --color-border: #374151;
+      --color-bg: #1f2937;
+      --color-text: #f9fafb;
+      --color-text-secondary: #9ca3af;
+      --color-selected: #1e3a8a;
+    }
+
+    #maestro-app,
+    #maestro-app * {
+      font-family: var(--font-primary);
+    }
+
+    /* --------------------------------------------------------------------------
+       2. LEFT PANEL - CLEAN & PROFESSIONAL
+       -------------------------------------------------------------------------- */
+    #left-panel-container {
+      background: var(--color-bg);
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* Header section */
+    .panel-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .panel-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--color-text);
+      margin-bottom: 0.5rem;
+    }
+
+    .panel-description {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--color-text-secondary);
+    }
+
+    /* Persona Selection Section */
+    .persona-section {
+      padding: 1.5rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Dropdown styling */
+    #persona-dropdown {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1.5px solid var(--color-border);
+      border-radius: 0.5rem;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: var(--transition);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.5rem center;
+      background-repeat: no-repeat;
+      background-size: 1.5em 1.5em;
+      padding-right: 2.5rem;
+    }
+
+    #persona-dropdown:hover {
+      border-color: var(--color-primary);
+    }
+
+    #persona-dropdown:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Selected persona badge */
+    .selected-persona-badge {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--color-selected);
+      border: 1px solid var(--color-primary);
+      border-radius: 0.5rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .selected-persona-badge.active {
+      display: flex;
+    }
+
+    .persona-icon {
+      font-size: 1.25rem;
+    }
+
+    .persona-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .persona-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      margin-bottom: 0.125rem;
+    }
+
+    .persona-role {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Tips section */
+    .tips-section {
+      padding: 1.5rem;
+      border-top: 1px solid var(--color-border);
+      background: rgba(0, 0, 0, 0.02);
+    }
+
+    .dark .tips-section {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .tips-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    .tips-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .tip-item {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--color-text-secondary);
+    }
+
+    .tip-bullet {
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 0.125rem 0.375rem;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      font-family: ui-monospace, monospace;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* --------------------------------------------------------------------------
+       3. CHAT CONTAINER - MODERN MESSAGE UI
+       -------------------------------------------------------------------------- */
+    #chat-container {
+      background: linear-gradient(to bottom, #fafafa 0%, #ffffff 100%);
+    }
+
+    .dark #chat-container {
+      background: linear-gradient(to bottom, #111827 0%, #1f2937 100%);
+    }
+
+    /* Message bubbles */
+    .message-container {
+      display: flex;
+      margin-bottom: 1rem;
+      animation: messageSlideIn 0.3s ease-out;
+    }
+
+    @keyframes messageSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .user-container {
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+    }
+
+    .bot-container {
+      flex-direction: row;
+      justify-content: flex-start;
+    }
+
+    .system-container {
+      flex-direction: column;
+      align-items: center;
+      margin: 0.75rem 0;
+    }
+
+    .message-bubble-wrapper {
+      max-width: 75%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-container .message-bubble-wrapper {
+      align-items: flex-end;
+    }
+
+    .bot-container .message-bubble-wrapper {
+      align-items: flex-start;
+    }
+
+    .message-tag {
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.25rem;
+      padding: 0 0.5rem;
+    }
+
+    .message-bubble {
+      padding: 0.75rem 1rem;
+      border-radius: 1rem;
+      word-wrap: break-word;
+      line-height: 1.5;
+      font-size: 0.9375rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .user-message {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border-bottom-right-radius: 0.25rem;
+    }
+
+    .bot-message {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 0.25rem;
+    }
+
+    .dark .bot-message {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+
+    .system-message {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      text-align: center;
+      max-width: 80%;
+    }
+
+    .dark .system-message {
+      background: #334155;
+      color: #cbd5e1;
+      border-color: #475569;
+    }
+
+    /* Typing indicator */
+    .bot-typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .bot-typing span {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 9999px;
+      background: #94a3b8;
+      animation: typingDot 1.4s infinite;
+    }
+
+    .bot-typing span:nth-child(1) { animation-delay: 0s; }
+    .bot-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .bot-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingDot {
+      0%, 60%, 100% { opacity: 0.3; transform: scale(1); }
+      30% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Empty state */
+    .chat-empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      text-align: center;
+      opacity: 0.6;
+    }
+
+    .chat-empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    .chat-empty-state-text {
+      font-size: 1rem;
+      color: var(--color-text-secondary);
+      font-weight: 500;
+    }
+
+    /* --------------------------------------------------------------------------
+       4. INPUT AREA
+       -------------------------------------------------------------------------- */
+    #composer {
+      background: var(--color-bg);
+      border: 1.5px solid var(--color-border);
+      border-radius: 0.75rem;
+      padding: 0.5rem;
+      transition: var(--transition);
+    }
+
+    #composer:focus-within {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    #user-input {
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: none;
+      overflow-y: auto;
+      min-height: 44px;
+      max-height: 200px;
+    }
+
+    #user-input::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    #send-btn {
+      font-weight: 500;
+      transition: var(--transition);
+    }
+
+    #send-btn:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    #file-upload-btn {
+      transition: var(--transition);
+    }
+
+    #file-upload-btn:hover {
+      background: #f1f5f9;
+      transform: scale(1.05);
+    }
+
+    .dark #file-upload-btn:hover {
+      background: #334155;
+    }
+
+    /* --------------------------------------------------------------------------
+       5. RESPONSIVE DESIGN
+       -------------------------------------------------------------------------- */
+    
+    /* Tablet and below */
+    @media (max-width: 1024px) {
+      .message-bubble-wrapper {
+        max-width: 80%;
+      }
+    }
+
+    /* Mobile */
+    @media (max-width: 640px) {
+      .panel-header {
+        padding: 1rem;
+      }
+
+      .persona-section {
+        padding: 1rem;
+      }
+
+      .tips-section {
+        padding: 1rem;
+      }
+
+      .panel-title {
+        font-size: 1.125rem;
+      }
+
+      .message-bubble-wrapper {
+        max-width: 85%;
+      }
+
+      .message-bubble {
+        font-size: 0.875rem;
+        padding: 0.625rem 0.875rem;
+      }
+
+      #user-input {
+        font-size: 0.875rem;
+      }
+    }
+
+    /* Scrollbar styling */
+    #chat-container::-webkit-scrollbar,
+    .persona-section::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #chat-container::-webkit-scrollbar-track,
+    .persona-section::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #chat-container::-webkit-scrollbar-thumb,
+    .persona-section::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    .dark #chat-container::-webkit-scrollbar-thumb,
+    .dark .persona-section::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+{% endblock %}
+
+{% block panels_container_class %}items-start{% endblock %}
+
+{% block left_panel %}
+  <!-- Left Panel: Clean & Professional Design -->
+  <div id="left-panel-container">
+    
+    <!-- Header Section -->
+    <div class="panel-header">
+      <h2 class="panel-title">Maestro Assistant</h2>
+      <p class="panel-description">
+        Your AI-powered assistant for Le Répertoire. Select a specialized persona below to get expert guidance for your hospitality needs.
+      </p>
+    </div>
+
+    <!-- Persona Selection Section -->
+    <div class="persona-section">
+      <label for="persona-dropdown" class="section-label">Select Field of Expertise</label>
+      
+      <!-- Dropdown for persona selection -->
+      <select id="persona-dropdown" name="persona" aria-label="Select persona">
+        <option value="" selected disabled>Choose your area of inquiry...</option>
+        <option value="default">General Assistant</option>
+        <option value="executive_chef">Executive Chef</option>
+        <option value="business_manager">Business Manager</option>
+        <option value="accountant">Accountant</option>
+        <option value="hr_manager">HR Manager</option>
+      </select>
+
+      <!-- Hidden input for backend compatibility -->
+      <input type="hidden" id="persona-select" value="default" />
+
+      <!-- Selected persona badge (shown when persona is selected) -->
+      <div id="selected-persona-badge" class="selected-persona-badge">
+        <span class="persona-icon" id="persona-badge-icon">🤖</span>
+        <div class="persona-info">
+          <div class="persona-name" id="persona-badge-name">General Assistant</div>
+          <div class="persona-role" id="persona-badge-role">Ready to help with any question</div>
+        </div>
+      </div>
+
+      <span id="persona-status" class="sr-only" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- Tips Section -->
+    <div class="tips-section">
+      <h3 class="tips-title">Quick Tips</h3>
+      <ul class="tips-list">
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Attach files (PDF, TXT, JPG, PNG) for context</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Each persona provides specialized knowledge and expertise</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+{% endblock %}
+
+{% block right_panel %}
+  <!-- Right Panel: Chat Interface -->
+  <div id="maestro-app"
+       class="flex flex-col gap-4"
+       aria-label="Chat application"
+       data-send-url="{{ url_for('maestro.respond') }}">
+
+    <div id="maestro-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <!-- Header -->
+    <header class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div class="min-w-0 flex-1">
+        <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">
+          <span id="active-persona-label">General Assistant</span>
+        </h1>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+          AI-powered guidance for recipes, costing, operations, HR & compliance
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="clear-chat"
+          class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:border-slate-700"
+          title="Clear conversation (Ctrl+K)" aria-label="Clear conversation">
+          🧹 Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- Messages -->
+    <section id="chat-container"
+             class="min-h-[40vh] max-h-[calc(100dvh-22rem)] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 p-4"
+             role="region" aria-live="polite" aria-busy="false">
+      <div id="message-display" tabindex="0" aria-label="Messages">
+        <!-- Empty state -->
+        <div class="chat-empty-state" id="chat-empty-state">
+          <div class="chat-empty-state-icon">💬</div>
+          <p class="chat-empty-state-text">Start a conversation with Maestro</p>
+        </div>
+      </div>
+
+      <!-- Drop zone -->
+      <div id="drop-zone"
+           class="hidden mt-3 rounded-md border-2 border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-sm text-slate-500 dark:text-slate-400"
+           aria-hidden="true">
+        Drop file to attach
+      </div>
+
+      <!-- File preview -->
+      <div id="file-preview" class="hidden mt-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-gray-800 p-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="file-name" class="truncate text-sm font-medium text-slate-800 dark:text-slate-200" aria-live="polite"></p>
+            <p id="file-size" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+          <button id="remove-file"
+                  class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:border-slate-700"
+                  aria-label="Remove attached file">
+            ✖
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Composer -->
+    <form id="composer" class="flex items-end gap-2" autocomplete="off" novalidate>
+      <input type="file" id="file-input" class="sr-only" aria-hidden="true" accept=".pdf,.txt,image/jpeg,image/png" />
+
+      <button id="file-upload-btn"
+              class="shrink-0 inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:border-slate-700"
+              type="button" title="Attach file (Ctrl+U)" aria-label="Attach file">📎</button>
+
+      <div class="flex-1">
+        <label for="user-input" class="sr-only">Message</label>
+        <textarea id="user-input"
+                  class="w-full min-h-[44px] max-h-[40vh] resize-y rounded-md bg-transparent px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                  placeholder="Type a message…"
+                  rows="1" spellcheck="true"
+                  aria-label="Type your message. Press Enter to send, Shift+Enter for newline."></textarea>
+      </div>
+
+      <button id="send-btn"
+              class="shrink-0 inline-flex items-center justify-center rounded-md bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              type="submit" aria-label="Send message">
+        Send
+      </button>
+    </form>
+
+    <footer class="pt-1">
+      <small class="text-xs text-slate-500 dark:text-slate-400">
+        Press <kbd class="font-mono">Enter</kbd> to send • <kbd class="font-mono">Shift</kbd>+<kbd class="font-mono">Enter</kbd> for newline
+      </small>
+    </footer>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <!-- Persona dropdown handler -->
+  <script nonce="{{ csp_nonce() }}">
+    (function() {
+      const dropdown = document.getElementById('persona-dropdown');
+      const hiddenInput = document.getElementById('persona-select');
+      const badge = document.getElementById('selected-persona-badge');
+      const badgeIcon = document.getElementById('persona-badge-icon');
+      const badgeName = document.getElementById('persona-badge-name');
+      const badgeRole = document.getElementById('persona-badge-role');
+      const headerLabel = document.getElementById('active-persona-label');
+      
+      // Persona data
+      const personas = {
+        'default': {
+          icon: '🤖',
+          name: 'General Assistant',
+          role: 'Ready to help with any question'
+        },
+        'executive_chef': {
+          icon: '👨‍🍳',
+          name: 'Executive Chef',
+          role: 'Culinary expertise and menu development'
+        },
+        'business_manager': {
+          icon: '💼',
+          name: 'Business Manager',
+          role: 'Operations, strategy, and planning'
+        },
+        'accountant': {
+          icon: '📊',
+          name: 'Accountant',
+          role: 'Financial analysis and reporting'
+        },
+        'hr_manager': {
+          icon: '👥',
+          name: 'HR Manager',
+          role: 'Staff management and compliance'
+        }
+      };
+
+      // Handle persona selection
+      dropdown.addEventListener('change', function() {
+        const selectedValue = this.value;
+        
+        if (selectedValue && personas[selectedValue]) {
+          const persona = personas[selectedValue];
+          
+          // Update hidden input
+          hiddenInput.value = selectedValue;
+          
+          // Update badge
+          badgeIcon.textContent = persona.icon;
+          badgeName.textContent = persona.name;
+          badgeRole.textContent = persona.role;
+          badge.classList.add('active');
+          
+          // Update header
+          headerLabel.textContent = persona.name;
+          
+          // Store in localStorage
+          localStorage.setItem('maestro_persona', selectedValue);
+          
+          // Dispatch event for maestro.js
+          document.dispatchEvent(new CustomEvent('maestro:persona-changed', { 
+            detail: { id: selectedValue, ...persona }
+          }));
+        }
+      });
+
+      // Restore previous selection on load
+      const savedPersona = localStorage.getItem('maestro_persona');
+      if (savedPersona && personas[savedPersona]) {
+        dropdown.value = savedPersona;
+        dropdown.dispatchEvent(new Event('change'));
+      }
+    })();
+  </script>
+
+  <!-- Maestro chat client -->
+  <script src="{{ url_for('static', filename='js/chatbot/maestro/maestro.js') }}" nonce="{{ csp_nonce() }}" defer></script>
+{% endblock %}

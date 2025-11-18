@@ -1,0 +1,521 @@
+{# templates/base/resources_base.html #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% from 'macros/csp.html' import csp_meta_tag, script_nonce, style_nonce %}
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <meta name="description" content="Le Repertoire - Your recipe to success">
+  <meta name="author" content="Le Repertoire">
+  <title>{% block title %}Resources | Le Repertoire{% endblock %}</title>
+
+  {% if config.get('CSP_USE_META_TAG', False) %}
+    {{ csp_meta_tag()|safe }}
+  {% endif %}
+
+  <!-- CSS: local Tailwind + site styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- Icons & external fonts (CSP-safe via @import) -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+  {{ style_nonce("""
+    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css');
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Playfair+Display:wght@400;700&display=swap');
+  """) }}
+
+  <!-- Google Platform Library -->
+  {{ script_nonce(attrs='src="https://apis.google.com/js/platform.js" async defer') }}
+
+  <!-- CSRF -->
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+
+  {# Page + Drawer styles (merged: original + drawer + updated topbar) #}
+  {{ style_nonce("""
+    body { font-family: 'Roboto', sans-serif; }
+    h1, h2 { font-family: 'Playfair Display', serif; }
+
+    /* --- Original resources layout rules --- */
+    #leftPanel { flex-basis: 17.5%; transition: flex-basis .3s ease; }
+
+    #rightPanel { display:flex; flex-direction:column; gap:1rem; height:100%; }
+    #rightUpper { flex:0 0 auto; padding-bottom:.5rem; padding-top:.5rem; }
+    #rightLower { flex:1 1 auto; overflow:hidden; padding:0; display:flex; flex-direction:column; }
+
+    .carousel-container{ position:relative; width:100%; max-width:900px; margin:0 auto; overflow:hidden; display:flex; align-items:center; justify-content:center; height:80vh; perspective:1000px;}
+    .carousel-track{ display:flex; justify-content:center; align-items:center; position:relative; width:100%; height:100%; }
+
+    .carousel-item{ position:absolute; width:440px; height:580px; background:#fff; border-radius:15px; box-shadow:0 10px 20px rgba(0,0,0,.1); display:flex; flex-direction:column; align-items:center; justify-content:center; transition:all .5s cubic-bezier(.25,.46,.45,.94); opacity:0; transform:translateX(0) scale(.8); pointer-events:none;}
+    .carousel-item.active{ z-index:20; opacity:1; transform:translateX(0) scale(1.1); pointer-events:auto;}
+    .carousel-item.left{ z-index:10; opacity:.7; transform:translateX(-40%) scale(.9);}
+    .carousel-item.right{ z-index:10; opacity:.7; transform:translateX(40%) scale(.9);}
+    .carousel-item.far-left{ z-index:5; opacity:.3; transform:translateX(-80%) scale(.7);}
+    .carousel-item.far-right{ z-index:5; opacity:.3; transform:translateX(80%) scale(.7);}
+
+    .tile-content{ display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:1.5rem; text-align:center; width:100%; }
+
+    .carousel-indicators{ display:flex; justify-content:center; margin-top:20px; position:absolute; bottom:20px; width:100%; z-index:30;}
+    .indicator{ width:10px; height:10px; border-radius:50%; background-color:rgba(156,163,175,.5); margin:0 5px; cursor:pointer; transition:background-color .3s ease, transform .2s ease;}
+    .indicator.active{ background-color:#4F46E5; transform:scale(1.2);}
+
+    .category-compliance { --category-color:#dc2626; }
+    .category-employment { --category-color:#2563eb; }
+    .category-kitchen    { --category-color:#059669; }
+    .category-restaurant { --category-color:#7c3aed; }
+    .category-suppliers  { --category-color:#d97706; }
+    .category-venue      { --category-color:#0891b2; }
+
+    .category-icon{ font-size:3.5rem; margin-bottom:1.5rem; color:var(--category-color,#4F46E5); }
+    .category-border{ position:relative; }
+    .category-border::after{ content:''; position:absolute; bottom:0; left:15%; width:70%; height:4px; background-color:var(--category-color,#4F46E5); border-radius:2px; }
+
+    .carousel-btn{ opacity:0; transition:opacity .3s ease, background-color .2s ease; position:absolute; z-index:30; background-color:rgba(31,41,55,.8); color:#fff; border:none; width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+    .carousel-btn:hover{ background-color:rgba(17,24,39,.9);}
+    .carousel-btn.prev{ left:10px; }
+    .carousel-btn.next{ right:10px; }
+    .carousel-container:hover .carousel-btn{ opacity:1; }
+
+    .dashboard-header{ padding:1.5rem; text-align:center; }
+
+    .resource-nav{ display:flex; flex-wrap:nowrap; gap:.5rem; justify-content:center; margin-top:0; }
+    .resource-nav a{ display:inline-flex; align-items:center; padding:.25rem .5rem; border-radius:.375rem; font-size:.875rem; transition:all .2s; }
+
+    @media (max-width:768px){
+      .carousel-item{ width:380px; height:520px; }
+      .carousel-item.left{ transform:translateX(-30%) scale(.85); }
+      .carousel-item.right{ transform:translateX(30%) scale(.85); }
+      #leftPanel p{ font-size:1.125rem !important; }
+    }
+    @media (max-width:480px){
+      .carousel-item{ width:320px; height:460px; }
+      .carousel-item.left{ transform:translateX(-25%) scale(.8); }
+      .carousel-item.right{ transform:translateX(25%) scale(.8); }
+      #leftPanel p{ font-size:1rem !important; }
+    }
+    @media (prefers-reduced-motion: reduce){
+      .carousel-item, .carousel-btn, .indicator{ transition:none !important; }
+    }
+
+    /* --- Drawer + header (from MAIN.HTML) --- */
+    .app-background { background-color: oklch(96.7% .003 264.542); }
+
+    /* Drawer slide-in animation */
+    .drawer-panel { translate: -100% 0; transition: translate .25s ease; }
+    dialog[open] .drawer-panel[data-open] { translate: 0 0; }
+
+    /* Dialog backdrop */
+    dialog::backdrop { background-color: rgba(0, 0, 0, 0.7); }
+
+    /* Panels card style (kept for visual parity) */
+    .panel { padding: 1.5rem; background-color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); min-width: 0; }
+    .dark .panel { background-color: rgb(17 24 39); }
+
+    .dropdown-menu { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+    .dropdown-menu.open { max-height: 500px; }
+
+    /* Drawer sizing */
+    dialog#drawer { width: 100%; max-width: 28rem; height: 100dvh; min-height: 100dvh; }
+    dialog#drawer .drawer-panel { width: 100%; max-width: 28rem; height: 100%; min-height: 100%; }
+
+    .nav-list { list-style: none; padding: 0; margin: 0; }
+    .nav-list-item { margin-bottom: 0.25rem; }
+    .nav-link-hover { transition: all 0.15s; }
+    .nav-link-hover:hover, .nav-link-hover:focus { background-color: #d97706 !important; color: #fff !important; font-weight: 500 !important; }
+    .logout-button { transition: all 0.2s; }
+    .logout-button:hover, .logout-button:focus { background-color: #ef4444 !important; color: #fff !important; }
+
+    @media (prefers-reduced-motion: reduce){
+      .drawer-panel, .dropdown-menu { transition: none !important; }
+    }
+
+    /* --- Updated single-row top bar: left(center)right --- */
+    .topbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; }
+    .topbar .resource-nav { justify-content: center; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  """) }}
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-900 dark:text-gray-100">
+  <div id="app" class="min-h-screen app-background">
+
+    {# --- Header bar with Drawer trigger (from MAIN.HTML) --- #}
+    <header class="sticky top-0 z-40 bg-white dark:bg-gray-900 px-4 sm:px-6 py-6 border-b border-gray-200 dark:border-gray-700">
+      <div class="flex items-center justify-between min-w-0">
+        <!-- Open Drawer Button -->
+        <button
+          id="drawer-open"
+          type="button"
+          class="flex items-center justify-center size-12 rounded-lg text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:text-gray-200 dark:hover:bg-white/10 shrink-0"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+          title="Open menu">
+          <img src="{{ url_for('static', filename='img/drawer-button.png') }}" alt="Menu" class="size-10 shrink-0 align-middle" width="40" height="40" />
+        </button>
+
+        <!-- Center Greeting -->
+        <div class="flex-1 flex flex-col leading-tight select-none items-center min-w-0 text-center mx-4">
+          <p class="text-sm sm:text-base font-semibold text-gray-700 dark:text-gray-200 truncate max-w-full">
+            <span class="text-blue-600 dark:text-blue-400">
+              {{ session.get('user', {}).get('venue_name') or 'Your Venue' }}
+            </span>
+            <span class="opacity-80 hidden sm:inline"> Resources</span>
+          </p>
+          <h1 class="text-base sm:text-lg font-bold text-gray-800 dark:text-gray-100 truncate max-w-full">
+            {{ time_based_greeting or 'Hello' }}, {{ session.get('user', {}).get('first_name') or 'User' }}
+          </h1>
+        </div>
+
+        <!-- Right User Icon -->
+        <div class="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200 shrink-0">
+          <span class="hidden sm:inline">
+            {{ session.get('user', {}).get('preferred_name') or session.get('user', {}).get('first_name') or 'User' }}
+          </span>
+          <i class="fas fa-user-circle text-2xl" aria-hidden="true"></i>
+        </div>
+      </div>
+    </header>
+
+    {# --- Drawer (HTML5 <dialog>) --- #}
+    <dialog
+      id="drawer"
+      class="p-0 m-0 backdrop:bg-black/70 max-w-md left-0 top-0 fixed h-dvh"
+      aria-labelledby="drawer-title">
+
+      <div
+        id="drawer-panel"
+        class="drawer-panel relative h-full bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-white/10 grid grid-rows-[auto_1fr_auto]"
+        role="document">
+
+        <!-- Drawer Header -->
+        <div class="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <i class="fas fa-utensils text-2xl text-gray-700 dark:text-gray-200" aria-hidden="true"></i>
+            <h2 id="drawer-title" class="text-base font-semibold text-gray-900 dark:text-white">Melbourne Venue Co</h2>
+          </div>
+          <button
+            type="button"
+            id="drawer-close"
+            class="flex items-center justify-center size-9 rounded-lg text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:text-gray-200 dark:hover:bg-white/10 transition-colors"
+            aria-label="Close navigation">
+            <i class="fas fa-times text-xl" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Drawer Nav -->
+        <nav class="overflow-y-auto px-4 sm:px-6 py-6" role="navigation" aria-label="Main navigation">
+          <ul class="nav-list space-y-1">
+            <li class="nav-list-item">
+              <a href="{{ url_for_safe('auth_bp.dashboard', 'menu_dev.dashboard') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Dashboard" title="Dashboard">
+                <i class="fas fa-home w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.menu_development') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Menu Development" title="Menu Development">
+                <i class="fas fa-concierge-bell w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Menu Development</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.recipes') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Recipes" title="Recipes">
+                <i class="fas fa-book-open w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Recipes</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.rosters') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Rosters" title="Rosters">
+                <i class="fas fa-calendar-alt w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Rosters</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.ordering') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Ordering" title="Ordering">
+                <i class="fas fa-shopping-cart w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Ordering</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.reporting') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Reporting" title="Reporting">
+                <i class="fas fa-chart-bar w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Reporting</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.staff') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Staff" title="Staff">
+                <i class="fas fa-users w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Staff</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.resources') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Resources" title="Resources">
+                <i class="fas fa-book w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Resources</span>
+              </a>
+            </li>
+            <li class="nav-list-item">
+              <a href="{{ url_for('navigation.onboarding') }}"
+                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
+                 aria-label="Onboarding" title="Onboarding">
+                <i class="fas fa-user-plus w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Onboarding</span>
+              </a>
+            </li>
+
+            <!-- Settings dropdown -->
+            <li class="nav-list-item">
+              <button
+                type="button"
+                id="settings-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="settings-menu"
+                aria-label="Settings menu"
+                title="Settings">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-cog w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span>Settings</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200" id="settings-arrow" aria-hidden="true"></i>
+              </button>
+              <ul id="settings-menu" class="dropdown-menu" role="group" aria-label="Settings submenu">
+                <li>
+                  <a href="{{ url_for('navigation.settings_profile') }}"
+                     class="flex items-center px-4 py-2 pl-12 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                     aria-label="Profile" title="Profile">
+                    <span>Profile</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('navigation.settings_preferences') }}"
+                     class="flex items-center px-4 py-2 pl-12 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                     aria-label="Preferences" title="Preferences">
+                    <span>Preferences</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('navigation.settings_security') }}"
+                     class="flex items-center px-4 py-2 pl-12 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                     aria-label="Security" title="Security">
+                    <span>Security</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Drawer Footer -->
+        <div class="px-4 sm:px-6 py-4 border-t border-black/10 dark:border-white/10">
+          <a href="{{ url_for_safe('auth_bp.logout', 'menu_dev.dashboard') }}"
+             class="logout-button flex items-center gap-3 rounded-md px-4 py-2 text-sm bg-slate-200 text-gray-900 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+             aria-label="Logout" title="Logout">
+            <i class="fas fa-sign-out-alt w-5 text-center" aria-hidden="true"></i>
+            <span>Logout</span>
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    {# --- Resources content container (original layout preserved, sidebar removed) --- #}
+    <div class="flex flex-row gap-4 h-screen w-full overflow-hidden p-4">
+      <div class="flex-1 flex flex-row gap-4">
+        <!-- LEFT PANEL -->
+        <div id="leftPanel" class="bg-white shadow p-4 rounded flex-none h-full overflow-auto">
+          <h1 class="text-3xl font-bold text-gray-800 mb-4 text-center">Resource Center</h1>
+          <div id="leftPanelContent">{% block left_panel_content %}{% endblock %}</div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div id="rightPanel" class="flex-1">
+          <!-- UPPER BAR: left / centered / right -->
+          <div id="rightUpper" class="bg-white shadow p-3 rounded">
+            <div class="topbar items-center gap-3 overflow-hidden">
+              <!-- Left: Home button -->
+              <a href="#"
+                 class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-1 rounded-md transition-colors">
+                Resource Center Home
+              </a>
+
+              <!-- Center: Category Nav (centred; scrolls horizontally if needed) -->
+              <nav
+                class="resource-nav flex items-center gap-2 overflow-x-auto whitespace-nowrap no-scrollbar mx-auto"
+                id="categoryNav"
+                aria-label="Resource categories">
+                <a href="#" class="inline-flex items-center bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-md px-2 py-1"
+                   data-category="compliance">
+                  <i class="fas fa-clipboard-check mr-2 text-red-600" aria-hidden="true"></i><span>Compliance</span>
+                </a>
+                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                   data-category="employment">
+                  <i class="fas fa-users mr-2 text-blue-600" aria-hidden="true"></i><span>Employment</span>
+                </a>
+                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                   data-category="kitchen">
+                  <i class="fas fa-utensils mr-2 text-emerald-600" aria-hidden="true"></i><span>Kitchen</span>
+                </a>
+                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                   data-category="restaurant">
+                  <i class="fas fa-glass-martini-alt mr-2 text-purple-600" aria-hidden="true"></i><span>Restaurant</span>
+                </a>
+                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                   data-category="suppliers">
+                  <i class="fas fa-truck mr-2 text-amber-600" aria-hidden="true"></i><span>Suppliers</span>
+                </a>
+                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                   data-category="venue">
+                  <i class="fas fa-building mr-2 text-cyan-600" aria-hidden="true"></i><span>Venue</span>
+                </a>
+                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                   data-category="government">
+                  <i class="fas fa-landmark mr-2 text-slate-600" aria-hidden="true"></i><span>Government</span>
+                </a>
+              </nav>
+
+              <!-- Right: Search (right-aligned) -->
+              <div class="relative shrink-0 justify-self-end">
+                <label for="resources-search" class="sr-only">Search resources</label>
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+                <input
+                  id="resources-search"
+                  type="text"
+                  placeholder="Search resources…"
+                  class="pl-9 pr-3 py-1.5 border rounded w-64 max-w-full"
+                  aria-label="Search resources" />
+              </div>
+            </div>
+          </div>
+
+          <!-- LOWER: CAROUSEL -->
+          <section id="rightLower" class="bg-white shadow rounded" aria-labelledby="resources-carousel-heading">
+            <h2 id="resources-carousel-heading" class="sr-only">Resources carousel</h2>
+            <div class="h-full flex flex-col">
+              <div class="dashboard-header">
+                <p class="text-gray-600">Access all resource categories and documentation</p>
+              </div>
+              <div class="carousel-container flex-grow" aria-label="Resource Categories Carousel">
+                <button class="carousel-btn prev" id="prevBtn" aria-label="Previous slide">
+                  <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                </button>
+                <div class="carousel-track" id="carouselTrack">{% block carousel_items %}{% endblock %}</div>
+                <button class="carousel-btn next" id="nextBtn" aria-label="Next slide">
+                  <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </button>
+                <div class="carousel-indicators" role="tablist" id="carouselIndicators"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>  {# /resources container #}
+
+  </div> {# /app #}
+
+  {# --- Scripts: keep original pipeline (no inline carousel init), add drawer scripts --- #}
+  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/domElements.js") ~ '" defer') }}
+  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/resources/resource_dashboard.js") ~ '" defer') }}
+  {# unified_sidebar.js intentionally not loaded; drawer replaces sidebar #}
+  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/google/Oauth.js") ~ '" defer') }}
+  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/googleApi/google_api.js") ~ '" defer') }}
+  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/resources/beef_catalouge.js") ~ '" defer') }}
+
+  {# Dark mode preference + Drawer + Settings dropdown (CSP-safe) #}
+  {{ script_nonce("""
+    (function applyTheme(){
+      const root=document.documentElement;
+      const theme=localStorage.getItem('theme');
+      const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.classList.toggle('dark', theme==='dark' || (!theme && prefersDark));
+      try {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e)=>{
+          if(!localStorage.getItem('theme')) root.classList.toggle('dark', e.matches);
+        });
+      } catch(_) {}
+    })();
+
+    (function initDrawer(){
+      const drawer=document.getElementById('drawer');
+      const panel=document.getElementById('drawer-panel');
+      const openBtn=document.getElementById('drawer-open');
+      const closeBtn=document.getElementById('drawer-close');
+      if(!drawer||!panel||!openBtn||!closeBtn) return;
+
+      function openDrawer(e){ if(e) e.preventDefault(); if(!drawer.open) drawer.showModal(); setTimeout(()=>{panel.setAttribute('data-open','');},10); openBtn.setAttribute('aria-expanded','true'); }
+      function closeDrawer(e){ if(e) e.preventDefault(); panel.removeAttribute('data-open'); openBtn.setAttribute('aria-expanded','false'); setTimeout(()=>{ if(drawer.open) drawer.close(); },250); }
+      function onBackdropClick(e){ if(e.target===drawer) closeDrawer(e); }
+      function onKeyDown(e){ if(e.key==='Escape' && drawer.open) closeDrawer(e); }
+
+      drawer.addEventListener('click', onBackdropClick);
+      openBtn.addEventListener('click', openDrawer);
+      closeBtn.addEventListener('click', closeDrawer);
+      window.addEventListener('keydown', onKeyDown);
+    })();
+
+    (function initSettingsDropdown(){
+      const toggleBtn=document.getElementById('settings-toggle');
+      const menu=document.getElementById('settings-menu');
+      const arrow=document.getElementById('settings-arrow');
+      if(!toggleBtn||!menu||!arrow) return;
+
+      function toggleSettings(){
+        const isOpen=menu.classList.contains('open');
+        if(isOpen){ menu.classList.remove('open'); arrow.style.transform='rotate(0deg)'; toggleBtn.setAttribute('aria-expanded','false'); }
+        else { menu.classList.add('open'); arrow.style.transform='rotate(180deg)'; toggleBtn.setAttribute('aria-expanded','true'); }
+      }
+      toggleBtn.addEventListener('click', toggleSettings);
+    })();
+  """) }}
+
+  {# Modal Base API (from MAIN.HTML) #}
+  {{ script_nonce("""
+    (function(){const OPEN='block',CLOSED='hidden';
+    function qs(r,s){return r.querySelector(s)}function qsa(r,s){return Array.from(r.querySelectorAll(s))}
+    function setState(modal,state){modal.dataset.state=state;const isOpen=state==='open';modal.classList.toggle(CLOSED,!isOpen);modal.classList.toggle(OPEN,isOpen);
+      const backdrop=qs(modal,'[data-backdrop]');const panel=qs(modal,'[data-panel]');
+      requestAnimationFrame(()=>{if(backdrop){backdrop.classList.toggle('opacity-100',isOpen);backdrop.classList.toggle('opacity-0',!isOpen)}
+        if(panel){panel.classList.toggle('opacity-100',isOpen);panel.classList.toggle('opacity-0',!isOpen);panel.classList.toggle('scale-100',isOpen);panel.classList.toggle('scale-95',!isOpen)}});
+      if(isOpen) trapFocus(modal); else releaseFocus(modal);}
+    const FOCUSABLE='a[href], area[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, audio[controls], video[controls], [contenteditable], [tabindex]:not([tabindex=\"-1\"])';
+    const focusStack=new Map();
+    function trapFocus(modal){const focusables=qsa(modal,FOCUSABLE);if(!focusables.length) return;focusStack.set(modal,document.activeElement);
+      const panel=qs(modal,'[data-panel]');(panel||focusables[0]).focus({preventScroll:true});
+      function onKey(e){if(e.key==='Escape'){close(modal.id)}
+        if(e.key==='Tab'){const items=qsa(modal,FOCUSABLE).filter(el=>el.offsetParent!==null);if(!items.length) return;
+          const first=items[0], last=items[items.length-1];
+          if(e.shiftKey && document.activeElement===first){last.focus();e.preventDefault();}
+          else if(!e.shiftKey && document.activeElement===last){first.focus();e.preventDefault();}}}
+      modal._onKey=onKey;document.addEventListener('keydown',onKey);
+      const backdrop=qs(modal,'[data-backdrop]');function onClick(e){const panel=qs(modal,'[data-panel]');if(e.target===backdrop) close(modal.id)}
+      if(backdrop){backdrop.addEventListener('mousedown',onClick);modal._onClick=onClick;modal._backdropEl=backdrop;}}
+    function releaseFocus(modal){document.removeEventListener('keydown',modal._onKey);
+      if(modal._backdropEl && modal._onClick) modal._backdropEl.removeEventListener('mousedown',modal._onClick);
+      const prev=focusStack.get(modal);if(prev && prev.focus) prev.focus({preventScroll:true});focusStack.delete(modal);}
+    function open(id){const modal=document.getElementById(id);if(!modal) return;setState(modal,'open');}
+    function close(id){const modal=document.getElementById(id);if(!modal) return;setState(modal,'closed');}
+    document.addEventListener('click',(e)=>{const t=e.target.closest('[data-modal-target]');const c=e.target.closest('[data-modal-close]');
+      if(t){open(t.getAttribute('data-modal-target'));}if(c){const modal=e.target.closest('[data-modal]');if(modal) close(modal.id);}});
+    window.modal={open,close};})();
+  """) }}
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

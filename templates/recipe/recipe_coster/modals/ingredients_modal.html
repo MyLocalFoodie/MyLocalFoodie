@@ -1,0 +1,110 @@
+{# templates/recipe/recipe_coster/modals/ingredients_modal.html #}
+{% from 'base/modal_base.html' import modal %}
+{% from 'macros/csp.html' import script_nonce %}
+
+{% set ingredients_footer %}
+  <button type="button" class="px-4 py-2 rounded-md border bg-slate-100 border-slate-500 text-black font-medium hover:bg-red-600 hover:border-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50" data-modal-close>Close</button>
+  <button id="save-ingredients-btn" type="button" class="px-4 py-2 rounded-md bg-amber-500 border border-amber-500 text-white font-medium hover:bg-green-600 hover:border-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50">Save</button>
+{% endset %}
+
+{% call modal('ingredients-modal', title='Add Ingredients', size='3xl', footer_html=ingredients_footer) %}
+  <div class="w-full flex flex-wrap lg:flex-nowrap items-start lg:items-center justify-between gap-4 mb-4">
+    <div class="min-w-[16rem]">
+      <p class="text-slate-500 text-sm">Search ingredients globally or filter by supplier, then add items and see costings in real time.</p>
+    </div>
+    <div class="w-full lg:w-auto">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="w-full max-w-sm min-w-[220px] relative">
+          <label for="supplierFilter" class="sr-only">Supplier filter</label>
+          <input id="supplierFilter" name="supplierFilter" class="w-full h-10 pl-3 pr-10 rounded text-sm text-slate-700 bg-white border-2 border-slate-300 focus:border-amber-600 focus:ring-0" placeholder="Supplier filter" type="text" autocomplete="off" inputmode="search" />
+          <span class="pointer-events-none absolute right-2 top-2.5 text-slate-500">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.25A.75.75 0 0 1 3.75 4.5h16.5a.75.75 0 0 1 .53 1.28l-6.03 6.03v5.69a.75.75 0 0 1-1.2.6l-3-2.25a.75.75 0 0 1-.3-.6v-3.44L3.22 5.78A.75.75 0 0 1 3 5.25Z"/></svg>
+          </span>
+        </div>
+        <div class="w-full max-w-sm min-w-[260px] relative">
+          <label for="product-search-input" class="sr-only">Search products</label>
+          <input id="product-search-input" class="w-full h-10 pl-10 pr-3 rounded text-sm text-slate-700 bg-white border-2 border-slate-300 focus:border-amber-600 focus:ring-0" placeholder="Type to search products..." type="text" autocomplete="off" inputmode="search" />
+          <span class="pointer-events-none absolute left-2.5 top-2.5 text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </span>
+        </div>
+      </div>
+      <div id="product-search-results" class="mt-2 hidden rounded-md border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <ul id="product-results-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="w-full">
+    <div class="rounded-lg border border-slate-200 bg-white p-4">
+      <div class="relative w-full overflow-x-auto max-h-[min(28rem,calc(100vh-24rem))]">
+        <table class="w-full text-left table-fixed min-w-max text-sm text-gray-700">
+          <colgroup>
+            <col class="w-[14%]" />
+            <col class="w-[26%]" />
+            <col class="w-[8%]"  />
+            <col class="w-[8%]"  />
+            <col class="w-[8%]"  />
+            <col class="w-[8%]"  />
+            <col class="w-[8%]"  />
+            <col class="w-[7%]"  />
+            <col class="w-[8%]"  />
+            <col class="w-[17%]" />
+            <col class="w-[6%]"  />
+          </colgroup>
+          <thead>
+            <tr class="bg-slate-50">
+              <th class="p-3 border-b border-slate-300"><span class="text-slate-500 font-normal">Supplier</span></th>
+              <th class="p-3 border-b border-slate-300"><span class="text-slate-500 font-normal">Ingredient</span></th>
+              <th class="p-3 border-b border-slate-300"><span class="text-slate-500 font-normal">PU</span></th>
+              <th class="p-3 border-b border-slate-300"><span class="text-slate-500 font-normal">SU</span></th>
+              <th class="p-3 border-b border-slate-300 text-right"><span class="text-slate-500 font-normal">SUC</span></th>
+              <th class="p-3 border-b border-slate-300"><span class="text-slate-500 font-normal">RU</span></th>
+              <th class="p-3 border-b border-slate-300 text-right"><span class="text-slate-500 font-normal">RUC</span></th>
+              <th class="p-3 border-b border-slate-300 text-center"><span class="text-slate-500 font-normal">Qty</span></th>
+              <th class="p-3 border-b border-slate-300 text-right"><span class="text-slate-500 font-normal">Sub&nbsp;Total</span></th>
+              <th class="p-3 border-b border-slate-300"><span class="text-slate-500 font-normal">Comment</span></th>
+              <th class="p-3 border-b border-slate-300"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="costings-table-body"></tbody>
+          <tfoot class="bg-slate-50">
+            <tr>
+              <td colspan="8" class="p-3 text-left font-semibold text-slate-700 border-t border-slate-300">Total items: <span id="items-count">0</span></td>
+              <td id="grand-total" class="p-3 font-bold text-right text-slate-800 border-t border-slate-300">$0.00</td>
+              <td colspan="2" class="p-3 border-t border-slate-300"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endcall %}
+
+{{ script_nonce(body="""
+(function(){
+  const currency=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'});
+  function recalcTotals(){
+    const tbody=document.getElementById('costings-table-body');
+    if(!tbody) return;
+    const rows=Array.from(tbody.querySelectorAll('tr'));
+    const subTotals=rows.map(function(r){
+      var cell=r.querySelector('.sub-total');
+      var val=cell?parseFloat(cell.textContent||'0'):0;
+      return isNaN(val)?0:val;
+    });
+    const total=subTotals.reduce(function(a,b){return a+b;},0);
+    const items=rows.length;
+    var gt=document.getElementById('grand-total');
+    var ic=document.getElementById('items-count');
+    if(gt) gt.textContent=currency.format(total);
+    if(ic) ic.textContent=String(items);
+  }
+  document.addEventListener('ingredients:recalculate',recalcTotals);
+  document.addEventListener('ingredients:saved',recalcTotals);
+  var tbody=document.getElementById('costings-table-body');
+  if(tbody&&'MutationObserver'in window){
+    new MutationObserver(recalcTotals).observe(tbody,{childList:true,subtree:true,characterData:true});
+  }
+})();
+""") }}

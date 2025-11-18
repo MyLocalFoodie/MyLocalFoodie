@@ -1,0 +1,495 @@
+{% extends "base/main.html" %}
+
+{% block panels_container_class %}items-start{% endblock %}
+
+{% block extra_head %}
+{% from 'macros/csp.html' import style_nonce %}
+
+<!-- CSP-Compliant Utility Classes -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}" />
+
+<!-- Allergen Search Component CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/_allergen_search.css') }}" />
+
+<!-- Page-scoped, conflict-free CSS (additive; preserves original look) -->
+{{ style_nonce("""
+  /* Override panel sizing for coster page - left panel needs more space */
+  .coster-panels-container > section:first-child {
+    flex: 0 0 380px !important; /* Fixed width for left panel with all controls */
+    min-width: 380px !important;
+    max-width: 380px !important;
+  }
+
+  .coster-panels-container > section:last-child {
+    flex: 1 1 auto !important; /* Right panel takes remaining space */
+    min-width: 600px !important;
+  }
+
+  /* Responsive: stack panels on smaller screens */
+  @media (max-width: 1200px) {
+    .coster-panels-container {
+      flex-direction: column !important;
+    }
+    .coster-panels-container > section:first-child,
+    .coster-panels-container > section:last-child {
+      flex: 1 1 auto !important;
+      min-width: 100% !important;
+      max-width: 100% !important;
+    }
+  }
+
+  /* Keep hidden schema columns only within the Costing preview table */
+  #costing .schema-hidden { display: none; }
+
+  /* Left panel logo + header: constrain and prevent overflow */
+  .lr-logo-wrap { display:flex; align-items:center; overflow:hidden; margin-bottom:1.5rem; }
+  .lr-logo      { width:3.5rem; height:3.5rem; max-width:3.5rem; max-height:3.5rem; margin-right:.5rem; flex-shrink:0; }
+  .lr-title     { font-weight:600; font-size:1.125rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#1f2937; }
+
+  /* Ensure left panel scrolls if content grows */
+  .left-panel-scroll { overflow-y:auto; max-height:calc(100vh - 200px); }
+
+  /* Recipe/Costing tables */
+  .preview-table { border-collapse:collapse; width:100%; font-size:.875rem; }
+  .preview-table th, .preview-table td { padding:.5rem; border:1px solid #e5e7eb; }
+  .preview-table th { background-color:#f9fafb; font-weight:600; }
+
+  /* Recipe table ONLY - fixed layout for consistent column widths */
+  #recipeTable { table-layout: fixed; }
+
+  /* Tab styling */
+  .tab-button {
+    border:2px solid transparent;
+    font-weight:500;
+  }
+  .tab-button[aria-selected='true'] {
+    background-color:#f59e0b !important;
+    color:#fff !important;
+    border-color:#f59e0b;
+  }
+
+  /* Button styling consistency */
+  .btn-cancel {
+    background-color:#ef4444;
+    color:#fff;
+    font-weight:500;
+  }
+  .btn-cancel:hover { background-color:#dc2626; }
+  .btn-save {
+    background-color:#10b981;
+    color:#fff;
+    font-weight:500;
+  }
+  .btn-save:hover { background-color:#059669; }
+
+  /* Dark mode adjustments */
+  .dark .lr-title { color:#f3f4f6; }
+  .dark .preview-table th { background-color:#374151; color:#f3f4f6; }
+  .dark .preview-table td { border-color:#4b5563; }
+") }}
+{% endblock %}
+
+{% block extra_scripts %}
+{% from 'macros/csp.html' import script_nonce %}
+
+<!-- jQuery (deferred) -->
+{{ script_nonce(attrs='src="https://code.jquery.com/jquery-3.6.0.min.js" defer crossorigin="anonymous"') }}
+{{ script_nonce(attrs='src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js" defer crossorigin="anonymous"') }}
+
+<!-- Tags Search (enhanced) -->
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/components/tags/_tags_search.js') ~ '" defer') }}
+
+<!-- Allergen Search Component -->
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/components/allergen_search/allergen_search_component.js') ~ '" defer') }}
+
+<!-- Core Scripts (deferred) -->
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/ingredients_modal.js') ~ '" defer') }}
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/instructions_modal.js') ~ '" defer') }}
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/recipe_coster.js') ~ '" defer') }}
+
+<!-- Compatibility shim (kept external to avoid inline parsing) -->
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/compat_shim.js') ~ '" defer') }}
+
+<!-- Small bootstrap: configure tags_search to append ?fuzzy=true when enabled -->
+{{ script_nonce("""
+  window.TagsSearchConfig = {
+    // Base endpoint; the client appends ?query=... and toggles ?fuzzy=true if enabled
+    endpoint: '/api/v1/tags_search/suggest',
+    fuzzyToggleSelector: '#tags-fuzzy-toggle',
+    hiddenOutputSelector: '#source-tags-hidden',
+    selectors: {
+      input: '#source-tags-input',
+      chips: '#source-tag-container',
+      menu:  '#source-tag-suggestions',
+      recipePreview:  '#recipe-tags-container',
+      costingPreview: '#costing-tags-container'
+    }
+  };
+", type="application/javascript") }}
+{% endblock %}
+
+{% block left_panel %}
+<div class="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto">
+<div class="space-y-6 left-panel-scroll">
+  <!-- Logo / Brand -->
+  <div class="lr-logo-wrap">
+    <img
+      alt="Le Repertoire Logo"
+      class="lr-logo"
+      src="{{ url_for('static', filename='img/black-logo.png') }}"
+    >
+    <h2 class="lr-title">Recipe Coster</h2>
+  </div>
+
+  <!-- Cost Inputs -->
+  <div class="flex gap-4">
+    <div class="flex-1">
+      <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="food-cost-input">Food Cost %</label>
+      <input
+        type="text"
+        id="food-cost-input"
+        placeholder="FOOD COST %"
+        class="w-full bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 py-2 rounded text-center border-2 border-slate-300 dark:border-gray-600 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 transition-colors"
+      >
+    </div>
+    <div class="flex-1">
+      <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="wastage-input">Wastage Allowance %</label>
+      <input
+        type="text"
+        id="wastage-input"
+        placeholder="WASTAGE ALLOWANCE %"
+        class="w-full bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 py-2 rounded text-center border-2 border-slate-300 dark:border-gray-600 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 transition-colors"
+      >
+    </div>
+  </div>
+
+  <!-- Recipe Title -->
+  <div>
+    <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="title">Title</label>
+    <input
+      class="w-full border-2 border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 px-2 py-2 rounded transition-colors"
+      id="title"
+      type="text"
+      placeholder="Recipe Title"
+    >
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="space-y-3">
+    <button
+      type="button"
+      id="openIngredientsModal"
+      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 hover:bg-amber-600 hover:text-white focus:bg-green-600 focus:text-white font-medium py-2 px-4 rounded transition-colors"
+      aria-label="Add Ingredients"
+    >
+      <span class="flex items-center">
+        <i class="fas fa-utensils mr-2"></i> ADD INGREDIENTS
+      </span>
+    </button>
+    <button
+      type="button"
+      id="openInstructionsModal"
+      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 hover:bg-amber-600 hover:text-white focus:bg-green-600 focus:text-white font-medium py-2 px-4 rounded transition-colors"
+      aria-label="Add Instructions"
+    >
+      <span class="flex items-center">
+        <i class="fas fa-list mr-2"></i> ADD STEPS
+      </span>
+    </button>
+    <button
+      type="button"
+      id="addrecipeImage"
+      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 hover:bg-amber-600 hover:text-white focus:bg-green-600 focus:text-white font-medium py-2 px-4 rounded transition-colors"
+      aria-label="Add Image"
+    >
+      <span class="flex items-center">
+        <i class="fas fa-image mr-2"></i> ADD IMAGE
+      </span>
+    </button>
+  </div>
+
+  <!-- Recipe Details -->
+  <div class="flex gap-4">
+    <div class="flex-1">
+      <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="yield-input">Yield</label>
+      <input
+        type="text"
+        id="yield-input"
+        placeholder="YIELD"
+        class="w-full bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 py-2 rounded text-center border-2 border-slate-300 dark:border-gray-600 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 transition-colors"
+      >
+    </div>
+    <div class="flex-1">
+      <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="time-required">Time Required</label>
+      <input
+        type="text"
+        id="time-required"
+        placeholder="TIME REQUIRED"
+        class="w-full bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 py-2 rounded text-center border-2 border-slate-300 dark:border-gray-600 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 transition-colors"
+      >
+    </div>
+  </div>
+
+  <!-- About + Tags + Allergens -->
+  <div class="space-y-4">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">About the Recipe</h2>
+
+    <div>
+      <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="description">Description</label>
+      <input
+        class="w-full border-2 border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 px-2 py-2 rounded transition-colors"
+        id="description"
+        type="text"
+        placeholder="Recipe Description"
+      >
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between">
+        <label class="block text-gray-700 dark:text-gray-200 mb-1 text-sm font-medium" for="source-tags-input">Tags</label>
+
+        <!-- NEW: Smart fuzzy suggestions toggle (Atlas Search) -->
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <input id="tags-fuzzy-toggle" type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+          <span>Smart (fuzzy) suggestions</span>
+        </label>
+      </div>
+
+      <div class="relative">
+        <div
+          id="source-tag-container"
+          class="flex flex-wrap items-center border-2 border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-700 rounded px-1 focus-within:border-amber-600 dark:focus-within:border-amber-500 transition-colors"
+        >
+          <input
+            class="flex-1 hover:border-2 hover:border-amber-600 focus:border-2 focus:border-green-600 focus:outline-none focus:ring-0 px-2 py-1 bg-transparent text-gray-900 dark:text-gray-100"
+            id="source-tags-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Add tags..."
+            aria-label="Add tags"
+          >
+          <!-- NEW: Hidden field to submit selected tags as JSON -->
+          <input id="source-tags-hidden" name="tags_json" type="hidden" value="[]">
+          <!-- Hidden field to store instructions HTML -->
+          <input id="steps-hidden-input" name="instructions" type="hidden" value="">
+        </div>
+        <div
+          id="source-tag-suggestions"
+          class="absolute z-10 left-0 right-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 mt-1 max-h-40 overflow-auto hidden shadow-lg"
+          role="listbox"
+          aria-label="Tag Suggestions"
+        ></div>
+      </div>
+    </div>
+
+    <!-- Allergen Search Component (unchanged) -->
+    {% include 'components/_allergen_search.html' %}
+  </div>
+
+  <!-- Form Actions -->
+  <div class="flex gap-4 pt-2">
+    <button
+      type="button"
+      class="btn-cancel flex-1 rounded-md border-transparent bg-slate-200 text-black hover:border-red-600 hover:bg-red-600 hover:text-white font-medium py-2 transition-colors"
+      aria-label="Cancel Recipe"
+    >
+      CANCEL
+    </button>
+    <button
+      type="button"
+      class="btn-save flex-1 rounded-md border-transparent bg-slate-200 text-black py-2 transition-colors"
+      aria-label="Save Recipe"
+    >
+      SAVE RECIPE
+    </button>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block right_panel %}
+<div class="w-full space-y-4">
+  <!-- Tabs -->
+  <div class="flex gap-4">
+    <button
+      type="button"
+      id="recipeTabButton"
+      class="tab-button flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 py-2 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium"
+      aria-controls="recipe"
+      aria-selected="true"
+      data-tabroot="tabs"
+    >
+      Recipe
+    </button>
+    <button
+      type="button"
+      id="costingTabButton"
+      class="tab-button flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 py-2 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium"
+      aria-controls="costing"
+      aria-selected="false"
+      data-tabroot="tabs"
+    >
+      Costing
+    </button>
+  </div>
+
+  <!-- Content Area -->
+  <div class="bg-gray-200 dark:bg-gray-800 rounded-lg shadow-2xl p-4">
+    <!-- Recipe Tab -->
+    <div class="tab-content" id="recipe" role="tabpanel" aria-labelledby="recipeTabButton">
+      <div class="bg-white dark:bg-gray-900 border-2 border-gray-800 dark:border-gray-600 rounded-lg p-4">
+        <div class="text-center mb-4">
+          <h2 class="text-gray-600 dark:text-gray-400 text-sm uppercase tracking-widest">Recipe Preview</h2>
+          <h1 class="text-4xl font-bold mt-2 text-blue-800 dark:text-blue-400" id="recipe-title" data-placeholder="THIS IS A PLACEHOLDER TITLE">
+            THIS IS A PLACEHOLDER TITLE
+          </h1>
+          <p class="italic text-gray-600 dark:text-gray-400 mt-2" id="recipe-description" data-placeholder="This is the placeholder description.">
+            This is the placeholder description.
+          </p>
+        </div>
+
+        <!-- Ingredients Table -->
+        <div class="mb-4">
+          <table class="preview-table" id="recipeTable">
+            <colgroup>
+              <col style="width: 25%;" />
+              <col style="width: 12.5%;" />
+              <col style="width: 12.5%;" />
+              <col style="width: 50%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="text-blue-800 text-left text-lg uppercase">INGREDIENT</th>
+                <th class="text-blue-800 text-left text-lg uppercase">UNIT</th>
+                <th class="text-blue-800 text-left text-lg uppercase">QTY</th>
+                <th class="text-blue-800 text-left text-lg uppercase">MISE EN PLACE</th>
+              </tr>
+            </thead>
+            <tbody id="recipe-preview-body">
+              <!-- Filled by saveIngredients() + instructions modal -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 pt-4 text-center" id="recipe-tags-container"></div>
+        <div class="mt-2 pt-2 text-center" id="recipe-preview-footer-allergens"></div>
+      </div>
+    </div>
+
+    <!-- Costing Tab -->
+    <div class="tab-content hidden" id="costing" role="tabpanel" aria-labelledby="costingTabButton">
+      <div class="bg-white dark:bg-gray-900 border-2 border-gray-800 dark:border-gray-600 rounded-lg p-4 shadow-lg">
+        <div class="text-center mb-4">
+          <h2 class="text-gray-600 dark:text-gray-400 text-sm uppercase tracking-widest">Costing Preview</h2>
+          <h1 class="text-4xl font-bold mt-2 text-gray-900 dark:text-gray-100" id="costing-title">THIS IS A PLACEHOLDER TITLE</h1>
+        </div>
+
+        <!-- Cost Breakdown Summary -->
+        <div class="bg-slate-50 dark:bg-gray-800 border-2 border-gray-800 dark:border-gray-600 rounded shadow-2xl mx-auto w-[45%] mt-6">
+          <table class="w-full">
+            <tbody>
+              <tr class="border-b border-gray-300 dark:border-gray-600">
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">FOOD COST %</td>
+                <td class="font-semibold text-lg text-blue-700 dark:text-blue-400 text-right pt-2 pb-1 pr-2">
+                  <div id="food-cost-display" class="pl-4">0%</div>
+                </td>
+              </tr>
+              <tr class="border-b border-gray-300 dark:border-gray-600">
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">WASTAGE</td>
+                <td class="font-semibold text-lg text-blue-700 dark:text-blue-400 text-right pt-2 pb-1 pr-2">
+                  <div id="wastage-display" class="pl-4">0%</div>
+                </td>
+              </tr>
+              <tr class="border-b border-gray-300 dark:border-gray-600">
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">RECIPE YIELD</td>
+                <td class="font-semibold text-lg text-blue-700 dark:text-blue-400 text-right pt-2 pb-1 pr-2">
+                  <div id="recipe-yield-display" class="pl-10">0</div>
+                </td>
+              </tr>
+              <tr class="border-b border-gray-300 dark:border-gray-600">
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">COST PER PORTION</td>
+                <td class="font-semibold text-lg text-blue-700 dark:text-blue-400 text-right pt-2 pb-1 pr-2">
+                  <div id="portion-cost-display" class="pl-16">0.00</div>
+                </td>
+              </tr>
+              <tr class="border-b border-gray-300 dark:border-gray-600">
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">RECIPE COST</td>
+                <td class="font-semibold text-lg text-blue-700 dark:text-blue-400 text-right pt-2 pb-1 pr-2">
+                  <div id="recipe-cost-display" class="pl-20">0.00</div>
+                </td>
+              </tr>
+              <tr class="border-b border-gray-300 dark:border-gray-600">
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">PROPOSED MENU VALUE</td>
+                <td class="font-semibold text-lg text-blue-700 dark:text-blue-400 text-right pt-2 pb-1 pr-2">
+                  <div id="menu-value-display" class="pl-24">0.00</div>
+                </td>
+              </tr>
+              <tr>
+                <td class="font-semibold text-lg text-gray-700 dark:text-gray-300 text-left pt-2 pb-1 pl-2">GENERATED REVENUE</td>
+                <td class="font-semibold text-lg text-green-600 dark:text-green-400 text-right pt-2 pb-1 pr-2">
+                  <div id="revenue-display" class="pl-28">0.00</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Costing Table Preview -->
+        <div class="bg-slate-50 dark:bg-gray-800 border-2 border-gray-800 dark:border-gray-600 rounded p-4 shadow-2xl mx-auto w-[90%] mt-6">
+          <table class="preview-table">
+            <colgroup>
+              <col style="width: 12%;" />  <!-- Supplier -->
+              <col style="width: 18%;" />  <!-- Ingredient -->
+              <col class="schema-hidden" style="width: 8%;" />  <!-- PU (hidden) -->
+              <col class="schema-hidden" style="width: 8%;" />  <!-- SU (hidden) -->
+              <col class="schema-hidden" style="width: 8%;" />  <!-- SUC (hidden) -->
+              <col style="width: 10%;" />  <!-- Unit (RU) -->
+              <col style="width: 10%;" />  <!-- Unit Cost (RUC) -->
+              <col style="width: 8%;" />   <!-- Qty -->
+              <col style="width: 10%;" />  <!-- Sub Total -->
+              <col style="width: 16%;" />  <!-- Comments -->
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="border border-gray-200 p-2 text-center uppercase">Supplier</th>
+                <th class="border border-gray-200 p-2 text-center uppercase">Ingredient</th>
+
+                <!-- Schema headers (hidden in preview only) -->
+                <th class="border border-gray-200 p-2 text-center uppercase schema-hidden">PU</th>
+                <th class="border border-gray-200 p-2 text-center uppercase schema-hidden">SU</th>
+                <th class="border border-gray-200 p-2 text-center uppercase schema-hidden">SUC</th>
+
+                <!-- Visible columns (RU/RUC remapped as Unit / Unit Cost) -->
+                <th class="border border-gray-200 p-2 text-center uppercase">Unit</th>
+                <th class="border border-gray-200 p-2 text-center uppercase">Unit Cost</th>
+                <th class="border border-gray-200 p-2 text-center uppercase">Qty</th>
+                <th class="border border-gray-200 p-2 text-center uppercase">Sub Total</th>
+                <th class="border border-gray-200 p-2 text-center uppercase">Comments</th>
+              </tr>
+            </thead>
+            <tbody id="costing-preview-body">
+              <!-- Populated by JS (saveIngredients). All 10 cells match headers (PU/SU/SUC hidden via CSS). -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 pt-4 text-center" id="costing-tags-container"></div>
+        <div class="mt-2 pt-2 text-center" id="costing-preview-footer-allergens"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Include Modal Components (modal markup lives in these partials) -->
+{% include 'recipe/recipe_coster/modals/ingredients_modal.html' %}
+{% include 'recipe/recipe_coster/modals/instructions_modal.html' %}
+
+<!-- Small comment popover used by instructions modal -->
+<div
+  id="comment-popup"
+  class="hidden absolute bg-white p-1.5 border border-black z-50 rounded"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="comment-popup-label"
+></div>
+{% endblock %}
