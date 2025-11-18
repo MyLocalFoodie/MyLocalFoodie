@@ -1,0 +1,217 @@
+# Allergen Search API (v1)
+
+**Location:** `app/api/v1/features/allergen_search/`
+**Entry point:** `bp.py` (auto-discovered and registered by `app/registries/blueprint/blueprint_registry.py`)
+
+This feature provides a searchable interface for allergen data, supporting fuzzy text matching, severity and symptom filters, and pagination.
+It’s designed for use with MongoDB and is fully production-ready, following your centralized blueprint auto-registration system.
+
+---
+
+## Overview
+
+* **Blueprint name:** `feature_allergen_search`
+* **URL prefix (default):** `/api/v1/allergens`
+* **Exports (for registry):** `bp`, `__bpname__`, `__version__`, `__url_prefix__`
+* **Storage:** MongoDB collection `allergens`
+* **Dependencies:** `Flask`, `pymongo` (via `current_app.mongo.db`), `blueprint_registry`
+
+---
+
+## Endpoints
+
+### 1) Fetch allergens
+
+`GET /api/v1/allergens`
+
+Retrieve allergens with optional filters and pagination.
+
+#### Query Parameters
+
+| Parameter      | Type    | Description                                                                   |
+| -------------- | ------- | ----------------------------------------------------------------------------- |
+| `search_query` | string  | Fuzzy match on `ingredient` and `description` fields. Case-insensitive.       |
+| `severity`     | string  | Filter by severity. Accepts: `low`, `moderate`, `high`, `severe`, `critical`. |
+| `symptom`      | string  | Fuzzy match on `symptoms`.                                                    |
+| `page`         | integer | Pagination page (default: `1`).                                               |
+| `per_page`     | integer | Number of results per page (default: `20`, max: `100`).                       |
+
+#### Example
+
+```bash
+curl -s "http://localhost:5000/api/v1/allergens?search_query=peanut&severity=high&page=1"
+```
+
+#### Response
+
+```json
+{
+  "items": [
+    {
+      "_id": "671a44c201234567890abcde",
+      "ingredient": "Peanut",
+      "description": "Peanut allergy",
+      "severity": "high",
+      "symptoms": "Anaphylaxis",
+      "img_url": "https://via.placeholder.com/100"
+    }
+  ],
+  "page": 1,
+  "per_page": 20,
+  "pages": 1,
+  "total": 1
+}
+```
+
+#### Notes
+
+* Safe regex construction prevents ReDoS and injection.
+* Automatically escapes user input with `re.escape`.
+* Text search (`$text`) is attempted when an index exists.
+* Default placeholder image URL added if `img_url` is missing.
+
+---
+
+### 2) Health Check
+
+`GET /api/v1/allergens/health`
+
+Performs a lightweight readiness check to confirm database connectivity.
+
+#### Response
+
+```json
+{
+  "feature": "feature_allergen_search",
+  "status": "ok",
+  "version": "1.0.0"
+}
+```
+
+If degraded:
+
+```json
+{
+  "feature": "feature_allergen_search",
+  "status": "degraded"
+}
+```
+
+---
+
+## MongoDB Integration
+
+### Collection
+
+The blueprint operates on the `allergens` collection within the connected MongoDB database.
+
+### Indexing Recommendations
+
+For optimal performance:
+
+```js
+db.allergens.createIndex({ ingredient: 1 })
+db.allergens.createIndex({ severity: 1 })
+db.allergens.createIndex({ symptoms: 1 })
+db.allergens.createIndex(
+  { ingredient: "text", description: "text", symptoms: "text" },
+  { name: "allergen_text_search", default_language: "english" }
+)
+```
+
+---
+
+## Configuration & Environment
+
+* **Primary connection source:** `current_app.mongo.db`
+* **Fallback:** `app.config.mongo.mongoDB_config.get_database()`
+* No external configuration is required unless the collection name differs.
+
+If you’re using an environment-based Mongo setup:
+
+```bash
+export MONGODB_URI=mongodb://localhost:27017/mycookbook
+export MONGODB_DBNAME=mycookbook
+```
+
+---
+
+## Pagination Behavior
+
+* `page` starts from `1`.
+* `per_page` defaults to `20`, capped at `100`.
+* Response includes total item count and total pages.
+
+---
+
+## Error Handling
+
+All errors return structured JSON responses:
+
+| Code | Meaning      | Example                                    |
+| ---- | ------------ | ------------------------------------------ |
+| 400  | Bad request  | `{ "error": "Invalid query parameter" }`   |
+| 404  | Not found    | `{ "error": "Resource not found" }`        |
+| 500  | Server error | `{ "error": "Failed to fetch allergens" }` |
+
+Errors are logged to the application log via the `logger` configured in Flask.
+
+---
+
+## Security & Performance
+
+* **Regex-safe filters:** Prevents user-injected regex attacks.
+* **Pagination caps:** Avoids large unbounded queries.
+* **Field projection:** Minimizes payload and excludes sensitive data.
+* **Lazy DB loading:** No database connections at import time.
+* **Auto-registration:** Compatible with dynamic blueprint discovery via `blueprint_registry`.
+
+---
+
+## Example Queries
+
+```bash
+# All allergens (default pagination)
+curl -s "http://localhost:5000/api/v1/allergens"
+
+# Search by name
+curl -s "http://localhost:5000/api/v1/allergens?search_query=dairy"
+
+# Search by severity
+curl -s "http://localhost:5000/api/v1/allergens?severity=high"
+
+# Search by symptom
+curl -s "http://localhost:5000/api/v1/allergens?symptom=rash&page=2&per_page=10"
+
+# Health check
+curl -s "http://localhost:5000/api/v1/allergens/health"
+```
+
+---
+
+## Versioning
+
+* **Blueprint version:** `1.0.0`
+* Updates should bump the minor/major version when altering response shape or parameters.
+
+---
+
+## Troubleshooting
+
+| Issue                       | Likely Cause                      | Fix                                                                                                              |
+| --------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| “Failed to fetch allergens” | MongoDB connection unavailable    | Ensure `MongoDBManager` is initialized or environment variables are set.                                         |
+| Empty responses             | No match for filters              | Try removing query params or verify index coverage.                                                              |
+| Auto-registration failed    | Missing exports or incorrect path | Ensure file exports `bp`, `__bpname__`, `__version__`, and resides under `app/api/v1/features/allergen_search/`. |
+
+---
+
+## Maintainers
+
+* **Owner:** MyCookBook API Team
+* **Maintainer:** TechCorp25 Multi-Agent Development Suite
+* **Last reviewed:** October 2025
+* **Version:** 1.0.0
+
+**Code style:** Follows project-wide `PEP8` and Flask best practices.
+**Tests:** Add integration tests under `tests/api/v1/allergen_search/`.
