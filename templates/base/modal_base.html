@@ -3,17 +3,17 @@
 {% set chosen = size or data_size %}
 {% set maxw = size_map.get(chosen, '') %}
 {% set title_id = labelledby if labelledby else (id ~ '-title') %}
-<div id="{{ id }}" data-modal data-state="closed" role="dialog" aria-modal="true" aria-labelledby="{{ title_id if title else '' }}" aria-describedby="{{ describedby if describedby else '' }}" {% if chosen %} data-size="{{ chosen }}"{% endif %} class="fixed inset-0 z-50 hidden">
+<div id="{{ id }}" data-modal data-state="closed" role="dialog" aria-modal="true" aria-labelledby="{{ title_id if title else '' }}" aria-describedby="{{ describedby if describedby else '' }}" {% if chosen %} data-size="{{ chosen }}"{% endif %} class="fixed inset-0 z-[1100] hidden">
   <div data-backdrop class="fixed inset-0 bg-black/50 opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none"></div>
 
   <!-- Centering container with padding -->
-  <div data-wrapper class="fixed inset-0 flex items-center justify-center p-4 sm:p-6 md:p-8 pointer-events-none">
+  <div data-wrapper class="fixed inset-0 flex items-center justify-center p-4 sm:p-6 md:p-8 pointer-events-none overflow-y-auto">
     <div
       data-panel
       tabindex="-1"
-      class="relative w-full {{ maxw }} rounded-2xl bg-white border border-slate-200 shadow-xl/30 pointer-events-auto
+      class="relative w-full {{ maxw }} rounded-2xl bg-white border border-slate-200 shadow-xl pointer-events-auto
              opacity-0 scale-95 outline-none transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none
-             {{ panel_classes }}"
+             my-auto {{ panel_classes }}"
     >
     {% if title %}
     <div class="flex items-start gap-3 p-6">
