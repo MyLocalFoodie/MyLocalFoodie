@@ -1,0 +1,235 @@
+# app/routes/navigation/sidebar_routes.py 
+"""
+Sidebar Navigation Routes
+
+- Auto-discovery friendly: filename ends with `_routes.py`
+- Blueprint variable follows `-bp` convention: `sidebar_bp`
+- Provides routes for every item in the sidebar:
+    /home
+    /menu-development
+    /recipes
+    /rosters
+    /ordering
+    /reporting
+    /staff
+    /resources
+    /onboarding
+    /settings/profile
+    /settings/preferences
+    /settings/security
+
+Notes
+-----
+* `/` redirects to `/home` to make the Dashboard the logical landing page.
+* `home()` injects minimal context used by `templates/home.html` (time + greeting);
+  other pages render their respective dashboards without extra assumptions.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from flask import Blueprint, render_template, redirect, url_for, current_app
+from werkzeug.routing import BuildError
+
+# -----------------------------------------------------------------------------
+# Blueprint (no template_folder override; uses app-level templates config)
+# -----------------------------------------------------------------------------
+sidebar_bp = Blueprint(
+    "navigation",  # blueprint name (endpoint prefix: "navigation.*")
+    __name__,
+    url_prefix="",  # root-level routes
+)
+
+# Optional metadata for registries that read attributes (harmless if unused)
+BLUEPRINT_METADATA = {
+    "group": "navigation",
+    "label": "Sidebar Navigation",
+    "description": "Top-level navigation endpoints for sidebar links.",
+}
+
+
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
+def _time_greeting(now: datetime) -> str:
+    """
+    Return a time-based greeting approximating client-side logic:
+    - Morning: 04:00–11:29  (>=240 & <690 mins)
+    - Afternoon: 11:30–16:59 (>=690 & <1020 mins)
+    - Evening: otherwise
+    """
+    mins = now.hour * 60 + now.minute
+    if 240 <= mins < 690:
+        return "Good Morning"
+    if 690 <= mins < 1020:
+        return "Good Afternoon"
+    return "Good Evening"
+
+
+def _home_context() -> dict:
+    """
+    Minimal, safe context expected by templates/home.html.
+    If your app already injects these via a context_processor, this will
+    simply override with the same values.
+    """
+    now = datetime.now()
+    return {
+        "current_time": now.strftime("%I:%M %p").lstrip("0"),
+        "time_based_greeting": _time_greeting(now),
+        # `display_name` and others are read from session in the template if present.
+    }
+
+
+# -----------------------------------------------------------------------------
+# Root → Dashboard
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/")
+def root_redirect():
+    """Redirect base path to Dashboard."""
+    return redirect(url_for("navigation.home"))
+
+
+# -----------------------------------------------------------------------------
+# Dashboard
+#   Template: templates/home.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/home")
+def home():
+    return render_template("home.html", **_home_context())
+
+
+# -----------------------------------------------------------------------------
+# Menu Development
+#   Template: templates/menu_development/menu_dev_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/menu-development")
+def menu_development():
+    return render_template("menu_development/menu_dev_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Recipes
+#   Template: templates/recipe/recipe_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/recipes")
+def recipes():
+    return render_template("recipe/recipe_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Rosters
+#   Template: templates/rosters/rosters_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/rosters")
+def rosters():
+    return render_template("rosters/rosters_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Ordering
+#   Template: templates/inventory/ordering_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/ordering")
+def ordering():
+    return render_template("inventory/ordering_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Reporting
+#   Template: templates/reporting/reporting_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/reporting")
+def reporting():
+    return render_template("reporting/reporting_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Staff
+#   Template: templates/staff/staff_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/staff")
+def staff():
+    return render_template("staff/staff_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Resources
+#   Template: templates/resources/resources_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/resources")
+def resources():
+    return render_template("resources/resources_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Onboarding
+#   Template: templates/onboarding/onboarding_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/onboarding")
+def onboarding():
+    return render_template("onboarding/onboarding_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Settings
+#   Templates:
+#     - templates/settings/user/user_profile.html
+#     - templates/settings/system/system_settings.html
+#     - templates/account_settings.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/settings/profile")
+def settings_profile():
+    return render_template("settings/user/user_profile.html")
+
+
+@sidebar_bp.get("/settings/preferences")
+def settings_preferences():
+    # NB: Template name uses "system_settings.html" even though route is "preferences"
+    return render_template("settings/system/system_settings.html")
+
+
+@sidebar_bp.get("/settings/security")
+def settings_security():
+    return render_template("settings/account_settings.html")
+
+
+# -----------------------------------------------------------------------------
+# Maestro Chat page (renders template only; no personas logic here)
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/maestro-chat")
+def maestro_chat():
+    """
+    Render Maestro chat UI.
+
+    Resolves the backend send URL defensively so template rendering never
+    crashes if an endpoint is temporarily missing or renamed.
+    """
+    default_send_url = "/api/v1/maestro/chat"
+    send_url = default_send_url
+
+    # Prefer the compat endpoint first (what maestro.html originally used)
+    try:
+        send_url = url_for("maestro.respond")
+    except BuildError:
+        # Fallback to /chat endpoint if that's what the blueprint exposes
+        try:
+            send_url = url_for("maestro.chat")
+        except BuildError:
+            # As a last resort, use the hard-coded default and log a warning
+            current_app.logger.warning(
+                "Maestro send endpoint not found; falling back to %s",
+                default_send_url,
+            )
+
+    return render_template(
+        "chatbot/maestro.html",
+        maestro_send_url=send_url,
+    )
+
+# -----------------------------------------------------------------------------
+# (Optional) Backward-compatibility alias for misspelling "prefrences"
+#   If legacy links exist, keep this lightweight alias. Safe to remove if not needed.
+# -----------------------------------------------------------------------------
+# @sidebar_bp.get("/settings/preferences") 
+# def settings_prefrences_alias(): 
+#  return redirect(url_for("navigation.settings_preferences"))
