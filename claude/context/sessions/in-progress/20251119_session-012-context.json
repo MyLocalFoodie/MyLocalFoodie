@@ -1,0 +1,744 @@
+{
+  "session": {
+    "id": "012",
+    "date": "2025-11-19",
+    "feature": "onboarding_system",
+    "status": "planning",
+    "production_readiness": {
+      "current": "0%",
+      "target": "90%"
+    }
+  },
+  "executive_summary": {
+    "description": "Complete production-ready onboarding system enabling company registration, venue addition, and employee onboarding",
+    "components": [
+      "Company Onboarding - New business registration with admin user",
+      "Venue Onboarding - Add multiple venues to company",
+      "Employee Onboarding - Onboard employees with full RBAC integration"
+    ],
+    "approach": "Leverage existing infrastructure (auth, models, registries) and add missing onboarding services and APIs"
+  },
+  "existing_infrastructure": {
+    "authentication": {
+      "status": "75% production ready",
+      "components": {
+        "jwt_oauth": {
+          "file": "app/utils/auth/auth_utils.py",
+          "features": [
+            "JWT token generation/verification",
+            "Google OAuth integration",
+            "Session management",
+            "Rate limiting (5 attempts/5min)"
+          ]
+        },
+        "decorators": {
+          "file": "app/utils/auth/decorators.py",
+          "decorators": [
+            "@require_auth",
+            "@optional_auth",
+            "@require_permission",
+            "@require_role",
+            "@require_any_role"
+          ]
+        },
+        "password_manager": {
+          "file": "app/utils/security/passwordManager_utils.py",
+          "features": [
+            "BCrypt hashing",
+            "Password policy (12+ chars, upper/lower/digit/special)",
+            "Password rotation (90 days default)",
+            "History tracking (no reuse)"
+          ]
+        }
+      }
+    },
+    "models": {
+      "status": "100% production ready",
+      "business_entities": {
+        "companies": {
+          "file": "app/models/business_entities/companies_models.py",
+          "model": "BusinessEntity",
+          "features": [
+            "ACN validation",
+            "Entity types (multi-venue, multi-outlet, single-venue)",
+            "Unique index on company_id (CNY-XXXX)"
+          ]
+        },
+        "venues": {
+          "file": "app/models/business_entities/venues_models.py",
+          "model": "Venue",
+          "features": [
+            "Work areas embedding",
+            "Manager assignment",
+            "Location embedding",
+            "Unique index on venue_id (VEN-XXXX-XX)"
+          ]
+        },
+        "employees": {
+          "file": "app/models/business_entities/employees_models.py",
+          "model": "Employee",
+          "features": [
+            "Full employment details",
+            "Password security with history",
+            "Leave entitlements",
+            "Unique indexes on linking_id, payroll_id, work_email"
+          ]
+        }
+      },
+      "users": {
+        "business_users": {
+          "file": "app/models/users/business_users_models.py",
+          "model": "BusinessUser",
+          "features": [
+            "Employment details",
+            "Leave tracking",
+            "Security features",
+            "Payment history"
+          ]
+        }
+      }
+    },
+    "permissions": {
+      "status": "90% production ready",
+      "permission_system": {
+        "file": "app/modules/auth/permissions_system_module.py",
+        "classifications": [
+          "Employee",
+          "Sub-Dept Manager",
+          "Management",
+          "Dept Manager",
+          "Senior Management",
+          "Executive Management"
+        ],
+        "permissions_per_role": 18
+      },
+      "context_validator": {
+        "file": "app/modules/auth/context_validator.py",
+        "validates": [
+          "company_id (CNY-XXXX)",
+          "venue_id (VEN-XXXX-XX)",
+          "work_area_id (WAI-XXXX-XXXX)"
+        ]
+      }
+    },
+    "registries": {
+      "status": "100% production ready",
+      "types": [
+        "Blueprint Registry (auto-discovers Flask blueprints)",
+        "Models Registry (global model access)",
+        "Modules Registry (auto-discovers services)",
+        "Routes Registry (auto-discovers routes)"
+      ]
+    },
+    "database": {
+      "status": "100% production ready",
+      "file": "app/config/mongo/mongoDB_config.py",
+      "features": [
+        "Connection pooling (10-50 connections)",
+        "Health checks",
+        "Collection initialization",
+        "Text search indexes"
+      ]
+    }
+  },
+  "missing_components": {
+    "api_endpoints": {
+      "priority": 1,
+      "completion": "0%",
+      "location": "app/api/v1/features/onboarding/",
+      "files_needed": [
+        "__init__.py",
+        "bp.py",
+        "routes/company_routes.py",
+        "routes/venue_routes.py",
+        "routes/employee_routes.py",
+        "services/company_onboarding_service.py",
+        "services/venue_onboarding_service.py",
+        "services/employee_onboarding_service.py",
+        "schemas/company_schema.py",
+        "schemas/venue_schema.py",
+        "schemas/employee_schema.py",
+        "README.md"
+      ],
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/v1/onboarding/company",
+          "description": "Create new company with admin user",
+          "auth": "Public OR @require_permission('create_company')",
+          "input": "Company details + admin user credentials",
+          "output": "company_id, admin credentials, JWT token"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/onboarding/venue",
+          "description": "Add venue to existing company",
+          "auth": "@require_permission('create_locations')",
+          "input": "Venue details + manager assignment",
+          "output": "venue_id, confirmation"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/onboarding/employee",
+          "description": "Onboard new employee to venue/work area",
+          "auth": "@require_permission('onboard_new_hire')",
+          "input": "Employee details + employment terms",
+          "output": "linking_id, payroll_id, credentials"
+        }
+      ]
+    },
+    "services": {
+      "priority": 1,
+      "completion": "0%",
+      "company_service": {
+        "file": "app/api/v1/features/onboarding/services/company_onboarding_service.py",
+        "responsibilities": [
+          "Validate ACN (9 digits, checksums)",
+          "Generate unique company_id (CNY-XXXX)",
+          "Create BusinessEntity with head office",
+          "Create admin BusinessUser with role ADM-EXE-001",
+          "Generate admin credentials and JWT",
+          "Audit trail logging"
+        ]
+      },
+      "venue_service": {
+        "file": "app/api/v1/features/onboarding/services/venue_onboarding_service.py",
+        "responsibilities": [
+          "Validate company exists",
+          "Generate unique venue_id (VEN-{company_num}-{seq})",
+          "Create Venue with work areas",
+          "Assign venue manager (existing employee)",
+          "Update company venue references",
+          "Validate entity type constraints"
+        ]
+      },
+      "employee_service": {
+        "file": "app/api/v1/features/onboarding/services/employee_onboarding_service.py",
+        "responsibilities": [
+          "Validate venue and work area exist",
+          "Generate linking_id (EMP-{company}-{venue}-{seq})",
+          "Generate payroll_id (D{area_code}-{seq})",
+          "Create Employee with employment details",
+          "Generate work email ({payroll_id}@{company_domain})",
+          "Set initial password (temporary, force reset)",
+          "Assign role and permissions",
+          "Create leave entitlements (AU standards)"
+        ]
+      }
+    },
+    "validation_schemas": {
+      "priority": 2,
+      "completion": "0%",
+      "location": "app/api/v1/features/onboarding/schemas/",
+      "schemas": [
+        "CompanyRegistrationSchema",
+        "VenueCreationSchema",
+        "EmployeeOnboardingSchema"
+      ]
+    },
+    "frontend_ui": {
+      "priority": 3,
+      "completion": "0%",
+      "location": "app/templates/onboarding/",
+      "templates": [
+        "company_registration.html (multi-step: company → director → admin → confirm)",
+        "venue_creation.html (venue details → work areas → manager)",
+        "employee_onboarding.html (personal → employment → role)"
+      ],
+      "javascript": {
+        "location": "app/static/js/onboarding/",
+        "files": [
+          "company_registration.js",
+          "venue_creation.js",
+          "employee_onboarding.js",
+          "validation_helpers.js"
+        ]
+      }
+    },
+    "id_generators": {
+      "priority": 2,
+      "completion": "0%",
+      "file": "app/utils/id_generators.py",
+      "functions": [
+        "generate_company_id() → CNY-XXXX",
+        "generate_venue_id(company_id) → VEN-{company_num}-{seq}",
+        "generate_work_area_id(venue_id) → WAI-{venue_num}-{seq}",
+        "generate_linking_id(company_id, work_area_id) → EMP-{company}-{area}-{seq}",
+        "generate_payroll_id(work_area_code) → D{code}-{seq}",
+        "generate_role_id(department, classification) → FOH-EXE-001"
+      ],
+      "features": [
+        "Atomic counter increment (MongoDB $inc)",
+        "Collision detection and retry",
+        "Format validation"
+      ]
+    },
+    "audit_logging": {
+      "priority": 2,
+      "completion": "0%",
+      "file": "app/utils/audit/onboarding_audit.py",
+      "functions": [
+        "log_company_creation(company_id, admin_user_id, request_ip)",
+        "log_venue_creation(venue_id, company_id, created_by)",
+        "log_employee_onboarding(employee_id, venue_id, created_by)"
+      ],
+      "storage": {
+        "collection": "onboarding_audit_log",
+        "fields": [
+          "timestamp",
+          "event_type",
+          "entity_id",
+          "user_id",
+          "ip_address",
+          "metadata"
+        ]
+      }
+    },
+    "tests": {
+      "priority": 0,
+      "completion": "0%",
+      "critical": true,
+      "location": "tests/test_onboarding/",
+      "suites": {
+        "unit_tests": {
+          "file": "test_onboarding_services.py",
+          "target_coverage": "95%",
+          "tests": [
+            "ID generation (uniqueness, format)",
+            "Company creation (valid/invalid ACN)",
+            "Venue creation (entity type constraints)",
+            "Employee creation (payroll ID generation)",
+            "Validation schemas"
+          ]
+        },
+        "integration_tests": {
+          "file": "test_onboarding_api.py",
+          "target_coverage": "80%",
+          "tests": [
+            "Company registration flow (end-to-end)",
+            "Venue addition (auth required)",
+            "Employee onboarding (permissions check)",
+            "Error handling (duplicate IDs, invalid data)"
+          ]
+        },
+        "security_tests": {
+          "file": "test_onboarding_security.py",
+          "target_coverage": "90%",
+          "tests": [
+            "Auth decorators on endpoints",
+            "NoSQL injection prevention",
+            "CSRF protection",
+            "Rate limiting on registration"
+          ]
+        }
+      }
+    },
+    "documentation": {
+      "priority": 3,
+      "completion": "0%",
+      "files": [
+        "app/api/v1/features/onboarding/ONBOARDING_GUIDE.md",
+        "docs/ADMIN_ONBOARDING_GUIDE.md"
+      ],
+      "sections": [
+        "Overview",
+        "Architecture",
+        "API Reference",
+        "ID Formats",
+        "Permissions",
+        "Examples",
+        "Troubleshooting"
+      ]
+    }
+  },
+  "id_generation_rules": {
+    "company_id": {
+      "format": "CNY-XXXX",
+      "example": "CNY-0001",
+      "rule": "Sequential counter from 0001"
+    },
+    "venue_id": {
+      "format": "VEN-XXXX-XX",
+      "example": "VEN-0001-01",
+      "rule": "{company_num}-{seq from 01}"
+    },
+    "work_area_id": {
+      "format": "WAI-XXXX-XXXX",
+      "example": "WAI-0001-0001",
+      "rule": "{venue_num}-{seq from 0001}"
+    },
+    "linking_id": {
+      "format": "EMP-XXXX-XXXX-XXXXXX",
+      "example": "EMP-0001-0001-000001",
+      "rule": "{company}-{area}-{seq}"
+    },
+    "payroll_id": {
+      "format": "D{code}-XXXXXX",
+      "example": "DK-000001",
+      "rule": "{area_code}-{seq from 000001}",
+      "area_codes": {
+        "K": "Kitchen (BOH)",
+        "B": "Bar (FOH)",
+        "R": "Restaurant (FOH)",
+        "O": "Other (generic)",
+        "F": "Floor Service (FOH)",
+        "P": "Prep (BOH)",
+        "S": "Storage (BOH)",
+        "G": "General (GSH)",
+        "W": "Wash-up (GSH)"
+      }
+    },
+    "role_id": {
+      "format": "{dept}-{class}-XXX",
+      "example": "FOH-EXE-001",
+      "rule": "{FOH|BOH}-{EXE|SRM|MGT|EMP}-{seq}"
+    }
+  },
+  "rbac_matrix": {
+    "create_company": {
+      "permission": "Public OR create_company (custom)",
+      "roles": ["Anyone (first-time)", "System Admin"]
+    },
+    "add_venue": {
+      "permission": "create_locations",
+      "roles": ["Senior Management", "Executive Management"]
+    },
+    "onboard_employee": {
+      "permission": "onboard_new_hire",
+      "roles": ["Senior Management", "Executive Management"]
+    },
+    "edit_company": {
+      "permission": "edit_locations",
+      "roles": ["Senior Management", "Executive Management"]
+    },
+    "deactivate_employee": {
+      "permission": "add/edit_team_members",
+      "roles": ["Dept Manager", "Senior Management", "Executive Management"]
+    }
+  },
+  "database_changes": {
+    "new_collections": [
+      {
+        "name": "onboarding_audit_log",
+        "indexes": ["timestamp (desc)", "event_type", "entity_id"]
+      },
+      {
+        "name": "id_counters",
+        "fields": ["_id (counter name)", "seq (current value)"],
+        "operations": "Atomic increments with findAndModify"
+      }
+    ],
+    "modified_collections": [
+      "business_entity",
+      "venue",
+      "employee",
+      "business_users"
+    ]
+  },
+  "validation_schemas": {
+    "company_registration": {
+      "company_name": "str (2-100 chars)",
+      "director_name": "str (2-100 chars)",
+      "ACN": "str (9 digits, format: 'XXX XXX XXX')",
+      "head_office": {
+        "address": "str (5-200 chars)",
+        "suburb": "str (2-50 chars)",
+        "state": "str (2-50 chars, AU states only)",
+        "post_code": "str (4 digits)"
+      },
+      "admin_user": {
+        "first_name": "str (1-50 chars)",
+        "last_name": "str (1-50 chars)",
+        "email": "email",
+        "phone": "str (E.164 format)",
+        "password": "str (12+ chars, strong policy)"
+      }
+    },
+    "venue_creation": {
+      "company_id": "str (CNY-XXXX)",
+      "venue_name": "str (2-100 chars)",
+      "location": {
+        "address": "str",
+        "suburb": "str",
+        "state": "str",
+        "post_code": "str"
+      },
+      "work_areas": "array (min 1, {name: str, taxonomy_key: str})",
+      "venue_manager_id": "str (EMP-XXXX-XXXX-XXXXXX, must exist)"
+    },
+    "employee_onboarding": {
+      "company_id": "str",
+      "venue_id": "str",
+      "work_area_id": "str",
+      "role_id": "str (FOH-XXX-XXX or BOH-XXX-XXX)",
+      "personal": {
+        "first_name": "str",
+        "last_name": "str",
+        "preferred_name": "str (optional)",
+        "date_of_birth": "date",
+        "address": "str",
+        "suburb": "str",
+        "state": "str",
+        "post_code": "str",
+        "personal_contact": "str",
+        "next_of_kin": {
+          "name": "str",
+          "relationship": "str",
+          "contact": "str"
+        }
+      },
+      "employment": {
+        "hired_date": "date",
+        "employment_type": "enum ['full time', 'part time', 'casual']",
+        "pay_type": "enum ['salary', 'hourly']",
+        "hourly_rate": "float (if hourly)",
+        "currency": "str (default: 'AUD')"
+      }
+    }
+  },
+  "error_codes": [
+    {"code": "ONB001", "description": "Invalid ACN format", "http_status": 400},
+    {"code": "ONB002", "description": "Duplicate company (ACN exists)", "http_status": 409},
+    {"code": "ONB003", "description": "Company not found", "http_status": 404},
+    {"code": "ONB004", "description": "Venue limit exceeded (entity type)", "http_status": 400},
+    {"code": "ONB005", "description": "Manager not found", "http_status": 404},
+    {"code": "ONB006", "description": "Manager not authorized for venue", "http_status": 403},
+    {"code": "ONB007", "description": "Work area invalid (not in taxonomy)", "http_status": 400},
+    {"code": "ONB008", "description": "Employee already exists (linking_id collision)", "http_status": 409},
+    {"code": "ONB009", "description": "Payroll ID collision", "http_status": 409},
+    {"code": "ONB010", "description": "Permission denied (RBAC)", "http_status": 403},
+    {"code": "ONB011", "description": "Rate limit exceeded", "http_status": 429},
+    {"code": "ONB012", "description": "Invalid password (policy)", "http_status": 400}
+  ],
+  "success_criteria": {
+    "functional": [
+      "Company can be registered with valid ACN",
+      "Admin user created with Executive permissions",
+      "JWT returned for immediate login",
+      "Venues can be added to company",
+      "Entity type enforced (single-venue can't add 2nd venue)",
+      "Work areas validated against taxonomy",
+      "Employees can be onboarded with all IDs generated",
+      "Work email created ({payroll_id}@domain)",
+      "Role and permissions assigned",
+      "Leave entitlements initialized per AU standards",
+      "RBAC enforced on all endpoints",
+      "Audit trail complete for all events"
+    ],
+    "non_functional": {
+      "security": [
+        "NoSQL injection prevention (all inputs sanitized)",
+        "CSRF protection (Flask-WTF)",
+        "Rate limiting (5 attempts/5min)",
+        "Password hashing (BCrypt, 12+ chars)",
+        "Audit logs immutable"
+      ],
+      "performance": [
+        "Company creation < 500ms (p95)",
+        "Venue creation < 300ms (p95)",
+        "Employee creation < 400ms (p95)",
+        "ID generation atomic (no race conditions)",
+        "Database indexes on all foreign keys"
+      ],
+      "usability": [
+        "Forms accessible (ARIA labels, keyboard nav)",
+        "Real-time validation feedback",
+        "Clear error messages",
+        "Success confirmations with next steps",
+        "Responsive design (mobile-first)"
+      ],
+      "testing": [
+        "Unit tests: 85% coverage",
+        "Integration tests: 80% coverage",
+        "Security tests: 90% coverage",
+        "E2E tests: 100% critical paths"
+      ],
+      "documentation": [
+        "API reference (OpenAPI spec)",
+        "Admin guide (step-by-step)",
+        "Developer guide (architecture)",
+        "Error code reference"
+      ]
+    }
+  },
+  "dependencies": {
+    "required_modules": [
+      "Flask 2.3.2",
+      "MongoEngine 0.29.1",
+      "PyJWT 2.8.0",
+      "bcrypt 4.0.1",
+      "Flask-WTF"
+    ],
+    "infrastructure": [
+      "MongoDB Atlas connection",
+      "Database: MyCookBook",
+      "Collections: business_entity, venue, employee, business_users"
+    ],
+    "registries": [
+      "Blueprint registry",
+      "Models registry",
+      "Modules registry"
+    ],
+    "environment_variables": {
+      "MONGODB_URI": "<mongodb-atlas-uri>",
+      "MONGODB_DBNAME": "MyCookBook",
+      "SECRET_KEY": "<jwt-secret>",
+      "JWT_ISSUER": "MyLocalFoodie",
+      "JWT_AUDIENCE": "onboarding-api",
+      "PASSWORD_POLICY_MIN_LENGTH": "12",
+      "PASSWORD_ROTATION_DAYS": "90"
+    }
+  },
+  "risks": [
+    {
+      "name": "ID Collision",
+      "severity": "CRITICAL",
+      "description": "Two concurrent requests generate same ID",
+      "impact": "Duplicate key error, onboarding failure",
+      "mitigation": [
+        "Use MongoDB findAndModify with atomic increment",
+        "Retry logic (max 3 attempts)",
+        "Unique indexes on all ID fields",
+        "Unit tests for concurrency"
+      ]
+    },
+    {
+      "name": "ACN Validation",
+      "severity": "HIGH",
+      "description": "Invalid ACN accepted (fraud risk)",
+      "impact": "Illegal companies registered",
+      "mitigation": [
+        "Implement ACN checksum validation (ASIC algorithm)",
+        "Third-party ACN verification API (optional)",
+        "Manual review queue for flagged ACNs",
+        "Audit all ACN changes"
+      ]
+    },
+    {
+      "name": "Manager Assignment",
+      "severity": "MEDIUM",
+      "description": "Unauthorized employee assigned as venue manager",
+      "impact": "Security breach, incorrect permissions",
+      "mitigation": [
+        "Validate manager role (FOH-SRM or higher)",
+        "Check manager's company_id matches venue's company_id",
+        "Permission check before assignment",
+        "Audit manager assignments"
+      ]
+    },
+    {
+      "name": "Work Area Taxonomy",
+      "severity": "MEDIUM",
+      "description": "Invalid work area names accepted",
+      "impact": "Payroll ID generation fails",
+      "mitigation": [
+        "Validate against WORK_AREA_TAXONOMY",
+        "Return clear error with valid options",
+        "Frontend autocomplete from taxonomy",
+        "Fallback to 'Other' category if needed"
+      ]
+    },
+    {
+      "name": "Email Domain",
+      "severity": "LOW",
+      "description": "Work email domain not configured",
+      "impact": "Invalid emails generated",
+      "mitigation": [
+        "Store company domain in BusinessEntity",
+        "Default to @mylocalfoodie.com if not set",
+        "Admin can update domain after registration",
+        "Validation on email format"
+      ]
+    }
+  ],
+  "timeline": {
+    "phases": [
+      {
+        "phase": 1,
+        "name": "Core Services & ID Generation",
+        "estimate_hours": "6-8",
+        "complexity": "High",
+        "blockers": "None",
+        "tasks": [
+          "Create ID generation utilities",
+          "Create company onboarding service",
+          "Create venue onboarding service",
+          "Create employee onboarding service"
+        ]
+      },
+      {
+        "phase": 2,
+        "name": "API Endpoints & Validation",
+        "estimate_hours": "4-6",
+        "complexity": "Medium",
+        "blockers": "Phase 1 completion",
+        "tasks": [
+          "Create onboarding blueprint",
+          "Implement API routes",
+          "Create validation schemas",
+          "Add request/response serialization"
+        ]
+      },
+      {
+        "phase": 3,
+        "name": "Audit Logging & Security",
+        "estimate_hours": "3-4",
+        "complexity": "Medium",
+        "blockers": "Phase 2 completion",
+        "tasks": [
+          "Create audit logging system",
+          "Integrate audit logs into services",
+          "Add security hardening",
+          "Security tests"
+        ]
+      },
+      {
+        "phase": 4,
+        "name": "Frontend UI",
+        "estimate_hours": "6-8",
+        "complexity": "Medium",
+        "blockers": "Phase 2 completion",
+        "tasks": [
+          "Create company registration form",
+          "Create venue creation form",
+          "Create employee onboarding form",
+          "JavaScript validation and UX"
+        ]
+      },
+      {
+        "phase": 5,
+        "name": "Documentation & Integration Testing",
+        "estimate_hours": "3-4",
+        "complexity": "Low",
+        "blockers": "Phases 1-4 completion",
+        "tasks": [
+          "Write comprehensive API documentation",
+          "Create admin guide",
+          "End-to-end integration tests",
+          "Update project context"
+        ]
+      }
+    ],
+    "total_estimate_hours": "22-30",
+    "total_estimate_days": "3-4 working days",
+    "estimated_completion": "2025-11-23"
+  },
+  "next_steps": [
+    "Review this context with stakeholders",
+    "Approve ID generation rules and formats",
+    "Define company email domain strategy",
+    "Begin Phase 1 implementation",
+    "Set up test environment with sample data",
+    "Create project board for task tracking"
+  ],
+  "metadata": {
+    "version": "1.0",
+    "created": "2025-11-19",
+    "author": "Claude (Session 012)",
+    "status": "Planning Complete, Ready for Implementation",
+    "production_readiness": {
+      "current": "0%",
+      "target": "90%"
+    }
+  }
+}
