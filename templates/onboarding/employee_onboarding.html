@@ -1,157 +1,152 @@
-{% extends "base/modal_overlay_base.html" %}
-
-{% block title %}Employee Onboarding Dashboard{% endblock %}
-
-{% block body_classes %}bg-gray-100 min-h-screen flex items-center justify-center{% endblock %}
-
-{% block styles %}
-{{ style_nonce("""
-  body {
-    font-family: 'Open Sans', Arial, sans-serif;
-  }
-  /* Retain existing input & error styling */
-  .af-input {
-    width: 100%;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    padding: 0.5rem;
-    font-size: 1rem;
-    line-height: 1.5;
-    color: #374151;
-    background-color: #fff;
-    box-sizing: border-box;
-  }
-  .af-input:focus {
-    outline: 2px solid #6366f1;
-    outline-offset: -2px;
-    border-color: transparent;
-  }
-  .input-error {
-    border-color: #ef4444;
-  }
-  .error-message {
-    color: #ef4444;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
-    display: none;
-  }
-  /* Modal & autocomplete styling */
-  .modal-overlay {
-    background-color: rgba(0, 0, 0, 0.5);
-  }
-  .autocomplete-items {
-    position: absolute;
-    border: 1px solid #d4d4d4;
-    z-index: 99;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: #fff;
-  }
-  .autocomplete-active {
-    background-color: #e9e9e9 !important;
-  }
-  .venue-button.selected {
-    background-color: #4F46E5;
-    color: white;
-  }
-  .work-area-button.selected {
-    border-color: #10B981;
-    color: #10B981;
-    font-weight: 600;
-  }
-  /* System-generated field styling */
-  .system-generated {
-    background-color: #f3f4f6;
-    cursor: not-allowed;
-    border-color: #d1d5db;
-    color: #6b7280;
-  }
-  .system-generated-label {
-    display: flex;
-    align-items: center;
-  }
-  .system-generated-label::after {
-    content: "Auto-generated";
-    margin-left: 0.5rem;
-    font-size: 0.75rem;
-    color: #6b7280;
-    background-color: #e5e7eb;
-    padding: 0.125rem 0.375rem;
-    border-radius: 0.25rem;
-  }
-  .optional-label {
-    display: flex;
-    align-items: center;
-  }
-  .optional-label::after {
-    content: "Optional";
-    margin-left: 0.5rem;
-    font-size: 0.75rem;
-    color: #6b7280;
-    background-color: #e5e7eb;
-    padding: 0.125rem 0.375rem;
-    border-radius: 0.25rem;
-  }
-""") }}
-{% endblock %}
-
-{% block head_scripts %}
-<script src="https://unpkg.com/@googlemaps/extended-component-library@0.6"></script>
-{% endblock %}
-
-{% block content %}
-<!-- Google Extended Component Loader for Address Selection -->
-<gmpx-api-loader key="AIzaSyBcgQJ39fhrQhn1TxraDIoZyp8JHs6d_zk" solution-channel="GMP_QB_addressselection_v4_cABC"></gmpx-api-loader>
-
-<!-- Main Modal Container -->
-<div class="modal-overlay fixed inset-0 flex items-center justify-center">
-  <div class="bg-white w-full max-w-[2070px] h-[600px] rounded-lg shadow-xl flex relative overflow-auto">
-    <a href="#" id="backBtn" class="absolute top-4 left-4 text-orange-500 text-sm flex items-center" style="display: none;">
-      <i class="fas fa-chevron-left mr-2"></i>Back
-    </a>
-    <div id="leftSection" class="w-2/5 p-10 flex flex-col justify-between bg-white"></div>
-    <div id="rightSection" class="w-3/5 p-10 bg-gray-50 flex flex-col justify-center items-center"></div>
-    <a href="#" id="nextBtn" class="absolute bottom-4 right-4 text-orange-500 text-sm flex items-center">
-      Next <i class="fas fa-chevron-right ml-2"></i>
-    </a>
-  </div>
-</div>
-
-<!-- Employee Address Selection Modal (Hidden by default) -->
-<div id="employeeAddressModal" class="hidden fixed inset-0 z-50">
-  <div class="bg-white w-full max-w-3xl h-[500px] rounded-lg shadow-xl relative overflow-auto flex items-center justify-center">
-    <a href="#" id="closeEmployeeAddressModal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-xl">
-      <i class="fas fa-times"></i>
-    </a>
-    <div class="w-full h-full">
-      <gmpx-split-layout row-layout-min-width="600" class="w-full h-full">
-        <div class="panel p-4" slot="fixed">
-          <div class="flex items-center mb-2">
-            <img class="w-6 h-6 mr-2" src="https://fonts.gstatic.com/s/i/googlematerialicons/location_pin/v5/24px.svg" alt="">
-            <span class="font-medium">Address Selection</span>
-          </div>
-          <input type="text" placeholder="Address" id="employee-location-input" class="w-full p-2 border rounded mb-2"/>
-          <input type="text" placeholder="Apt, Suite, etc (optional)" id="employee-apt-input" class="w-full p-2 border rounded mb-2"/>
-          <input type="text" placeholder="City" id="employee-locality-input" class="w-full p-2 border rounded mb-2"/>
-          <div class="flex space-x-2 mb-2">
-            <input type="text" placeholder="State/Province" id="employee-administrative_area_level_1-input" class="w-1/2 p-2 border rounded"/>
-            <input type="text" placeholder="Zip/Postal code" id="employee-postal_code-input" class="w-1/2 p-2 border rounded"/>
-          </div>
-          <input type="text" placeholder="Country" id="employee-country-input" class="w-full p-2 border rounded mb-2"/>
-          <button id="employee-use-address-btn" class="bg-purple-600 text-white px-4 py-2 rounded w-full">Use Address</button>
-        </div>
-        <gmp-map slot="main" class="w-full h-full">
-          <gmp-advanced-marker></gmp-advanced-marker>
-        </gmp-map>
-      </gmpx-split-layout>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Employee Onboarding Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Open Sans', Arial, sans-serif;
+    }
+    /* Retain existing input & error styling */
+    .af-input {
+      width: 100%;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+      padding: 0.5rem;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #374151;
+      background-color: #fff;
+      box-sizing: border-box;
+    }
+    .af-input:focus {
+      outline: 2px solid #6366f1;
+      outline-offset: -2px;
+      border-color: transparent;
+    }
+    .input-error {
+      border-color: #ef4444;
+    }
+    .error-message {
+      color: #ef4444;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+      display: none;
+    }
+    /* Modal & autocomplete styling */
+    .modal-overlay {
+      background-color: rgba(0, 0, 0, 0.5);
+    }
+    .autocomplete-items {
+      position: absolute;
+      border: 1px solid #d4d4d4;
+      z-index: 99;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+    }
+    .autocomplete-active {
+      background-color: #e9e9e9 !important;
+    }
+    .venue-button.selected {
+      background-color: #4F46E5;
+      color: white;
+    }
+    .work-area-button.selected {
+      border-color: #10B981;
+      color: #10B981;
+      font-weight: 600;
+    }
+    /* System-generated field styling */
+    .system-generated {
+      background-color: #f3f4f6;
+      cursor: not-allowed;
+      border-color: #d1d5db;
+      color: #6b7280;
+    }
+    .system-generated-label {
+      display: flex;
+      align-items: center;
+    }
+    .system-generated-label::after {
+      content: "Auto-generated";
+      margin-left: 0.5rem;
+      font-size: 0.75rem;
+      color: #6b7280;
+      background-color: #e5e7eb;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+    }
+    .optional-label {
+      display: flex;
+      align-items: center;
+    }
+    .optional-label::after {
+      content: "Optional";
+      margin-left: 0.5rem;
+      font-size: 0.75rem;
+      color: #6b7280;
+      background-color: #e5e7eb;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+  <!-- Google Extended Component Loader for Address Selection -->
+  <gmpx-api-loader key="AIzaSyBcgQJ39fhrQhn1TxraDIoZyp8JHs6d_zk" solution-channel="GMP_QB_addressselection_v4_cABC"></gmpx-api-loader>
+  
+  <!-- Main Modal Container -->
+  <div class="modal-overlay fixed inset-0 flex items-center justify-center">
+    <div class="bg-white w-full max-w-[2070px] h-[600px] rounded-lg shadow-xl flex relative overflow-auto">
+      <a href="#" id="backBtn" class="absolute top-4 left-4 text-orange-500 text-sm flex items-center" style="display: none;">
+        <i class="fas fa-chevron-left mr-2"></i>Back
+      </a>
+      <div id="leftSection" class="w-2/5 p-10 flex flex-col justify-between bg-white"></div>
+      <div id="rightSection" class="w-3/5 p-10 bg-gray-50 flex flex-col justify-center items-center"></div>
+      <a href="#" id="nextBtn" class="absolute bottom-4 right-4 text-orange-500 text-sm flex items-center">
+        Next <i class="fas fa-chevron-right ml-2"></i>
+      </a>
     </div>
   </div>
-</div>
-{% endblock %}
 
-{% block scripts %}
-{{ script_nonce("""
+  <!-- Employee Address Selection Modal (Hidden by default) -->
+  <div id="employeeAddressModal" class="hidden fixed inset-0 z-50">
+    <div class="bg-white w-full max-w-3xl h-[500px] rounded-lg shadow-xl relative overflow-auto flex items-center justify-center">
+      <a href="#" id="closeEmployeeAddressModal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-xl">
+        <i class="fas fa-times"></i>
+      </a>
+      <div class="w-full h-full">
+        <gmpx-split-layout row-layout-min-width="600" class="w-full h-full">
+          <div class="panel p-4" slot="fixed">
+            <div class="flex items-center mb-2">
+              <img class="w-6 h-6 mr-2" src="https://fonts.gstatic.com/s/i/googlematerialicons/location_pin/v5/24px.svg" alt="">
+              <span class="font-medium">Address Selection</span>
+            </div>
+            <input type="text" placeholder="Address" id="employee-location-input" class="w-full p-2 border rounded mb-2"/>
+            <input type="text" placeholder="Apt, Suite, etc (optional)" id="employee-apt-input" class="w-full p-2 border rounded mb-2"/>
+            <input type="text" placeholder="City" id="employee-locality-input" class="w-full p-2 border rounded mb-2"/>
+            <div class="flex space-x-2 mb-2">
+              <input type="text" placeholder="State/Province" id="employee-administrative_area_level_1-input" class="w-1/2 p-2 border rounded"/>
+              <input type="text" placeholder="Zip/Postal code" id="employee-postal_code-input" class="w-1/2 p-2 border rounded"/>
+            </div>
+            <input type="text" placeholder="Country" id="employee-country-input" class="w-full p-2 border rounded mb-2"/>
+            <button id="employee-use-address-btn" class="bg-purple-600 text-white px-4 py-2 rounded w-full">Use Address</button>
+          </div>
+          <gmp-map slot="main" class="w-full h-full">
+            <gmp-advanced-marker></gmp-advanced-marker>
+          </gmp-map>
+        </gmpx-split-layout>
+      </div>
+    </div>
+  </div>
+
+  <script>
 /**
  * Employee Onboarding System JavaScript
  * Production-ready implementation with dynamic role fetching and ID consistency
@@ -162,54 +157,54 @@ const state = {
   // Company selection
   selectedCompany: null,
   companies: [],
-
+  
   // Venue selection
   selectedVenue: null,
   venues: [],
-
+  
   // Work area selection
   selectedWorkArea: null,
   workAreas: [],
-
+  
   // Role selection
   selectedRole: null,
   roles: [],
-
+  
   // Employee details
   employee: {
     // System generated
-    linking_id: \"\",
-    payroll_id: \"\",
-
+    linking_id: "",
+    payroll_id: "",
+    
     // Required fields
-    first_name: \"\",
-    last_name: \"\",
-    preferred_name: \"\",
-    date_of_birth: \"\",
-    personal_contact: \"\",
-    work_email: \"\",
-    password: \"\",
-
+    first_name: "",
+    last_name: "",
+    preferred_name: "",
+    date_of_birth: "",
+    personal_contact: "",
+    work_email: "",
+    password: "",
+    
     // Address fields
-    address: \"\",
-    apt: \"\",
-    suburb: \"\",
-    state: \"\",
-    post_code: \"\",
-    country: \"\",
-
+    address: "",
+    apt: "",
+    suburb: "",
+    state: "",
+    post_code: "",
+    country: "",
+    
     // Next of kin
     next_of_kin: {
-      name: \"\",
-      relationship: \"\",
-      contact: \"\"
+      name: "",
+      relationship: "",
+      contact: ""
     },
-
+    
     // Employment details
     employment_details: {
-      hired_date: \"\",
-      employment_type: \"\",
-      pay_type: \"\",
+      hired_date: "",
+      employment_type: "",
+      pay_type: "",
       pay_rate: {
         hourly_rate: 0,
         weekly_rate: 0,
@@ -218,7 +213,7 @@ const state = {
         per_annum_rate: 0
       }
     },
-
+    
     // Optional fields
     leave_entitlements: {
       holiday_accrued: 0,
@@ -233,7 +228,7 @@ const state = {
       maternity_taken: 0,
       unpaid_leave_taken: 0
     },
-
+    
     accrued_employment: {
       days_employed: 0,
       unpaid_leave: 0,
@@ -241,10 +236,10 @@ const state = {
       salary_ytd: 0,
       tax_withheld_ytd: 0
     },
-
+    
     permissions: []
   },
-
+  
   // Current admin user ID (retrieved from session or URL)
   currentUserId: null
 };
@@ -254,43 +249,43 @@ const totalSteps = 7;
 
 // Area code mapping for validation (matches the Python IDService)
 const AREA_CODES = {
-  \"admin\": \"A\",
-  \"bar\": \"B\",
-  \"cleaners\": \"C\",
-  \"functions\": \"F\",
-  \"guest services\": \"G\",
-  \"house keeping\": \"H\",
-  \"kitchen\": \"K\",
-  \"maintenance\": \"M\",
-  \"operations\": \"O\",
-  \"restaurant\": \"R\",
-  \"store room\": \"S\",
-  \"venue\": \"V\"
+  "admin": "A",
+  "bar": "B",
+  "cleaners": "C",
+  "functions": "F",
+  "guest services": "G",
+  "house keeping": "H",
+  "kitchen": "K",
+  "maintenance": "M",
+  "operations": "O",
+  "restaurant": "R",
+  "store room": "S",
+  "venue": "V"
 };
 
 // Employment types
 const EMPLOYMENT_TYPES = [
-  \"full time\",
-  \"part time\",
-  \"casual\",
-  \"contractor\"
+  "full time",
+  "part time",
+  "casual",
+  "contractor"
 ];
 
 // Pay types
 const PAY_TYPES = [
-  \"hourly\",
-  \"salary\"
+  "hourly",
+  "salary"
 ];
 
 // Relationships for next of kin
 const RELATIONSHIPS = [
-  \"Parent\",
-  \"Spouse\",
-  \"Partner\",
-  \"Sibling\",
-  \"Child\",
-  \"Friend\",
-  \"Other\"
+  "Parent",
+  "Spouse",
+  "Partner",
+  "Sibling",
+  "Child",
+  "Friend",
+  "Other"
 ];
 
 // Define ROLES as an empty array initially - will be populated from API
@@ -309,20 +304,20 @@ async function fetchCompaniesFromAPI() {
   try {
     const userId = getCurrentUserId();
     const response = await fetch(`/onboarding/api/companies?user_id=${userId}`);
-
+    
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to fetch companies');
     }
-
+    
     return await response.json();
   } catch (error) {
     console.error('Error fetching companies:', error);
     // Fallback to mock data if API is not available
     return [
-      { company_id: \"CNY-2976\", company_name: \"Melbourne Venue Co\" },
-      { company_id: \"CNY-3487\", company_name: \"Sydney Hospitality Group\" },
-      { company_id: \"CNY-5621\", company_name: \"Brisbane Restaurant Collective\" }
+      { company_id: "CNY-2976", company_name: "Melbourne Venue Co" },
+      { company_id: "CNY-3487", company_name: "Sydney Hospitality Group" },
+      { company_id: "CNY-5621", company_name: "Brisbane Restaurant Collective" }
     ];
   }
 }
@@ -332,24 +327,24 @@ async function fetchVenuesFromAPI(companyId) {
   try {
     const userId = getCurrentUserId();
     const response = await fetch(`/onboarding/api/venues?user_id=${userId}&company_id=${companyId}`);
-
+    
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to fetch venues');
     }
-
+    
     return await response.json();
   } catch (error) {
     console.error('Error fetching venues:', error);
     // Fallback to mock data
-    if (companyId === \"CNY-2976\") {
+    if (companyId === "CNY-2976") {
       return [
-        { venue_id: \"VEN-2976-30\", venue_name: \"Black Jacks Smokehouse\" },
-        { venue_id: \"VEN-2976-31\", venue_name: \"Gather & Graze\" }
+        { venue_id: "VEN-2976-30", venue_name: "Black Jacks Smokehouse" },
+        { venue_id: "VEN-2976-31", venue_name: "Gather & Graze" }
       ];
     } else {
       return [
-        { venue_id: `VEN-${companyId.split('-')[1]}-01`, venue_name: \"Main Venue\" }
+        { venue_id: `VEN-${companyId.split('-')[1]}-01`, venue_name: "Main Venue" }
       ];
     }
   }
@@ -360,33 +355,33 @@ async function fetchWorkAreasFromAPI(venueId) {
   try {
     const userId = getCurrentUserId();
     const response = await fetch(`/onboarding/api/work-areas?user_id=${userId}&venue_id=${venueId}`);
-
+    
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to fetch work areas');
     }
-
+    
     return await response.json();
   } catch (error) {
     console.error('Error fetching work areas:', error);
     // Fallback to mock data
-    if (venueId === \"VEN-2976-30\") {
+    if (venueId === "VEN-2976-30") {
       return [
-        { work_area_id: \"WAI-2976-3087\", work_area_name: \"venue\" },
-        { work_area_id: \"WAI-2976-3088\", work_area_name: \"kitchen\" },
-        { work_area_id: \"WAI-2976-3089\", work_area_name: \"bar\" }
+        { work_area_id: "WAI-2976-3087", work_area_name: "venue" },
+        { work_area_id: "WAI-2976-3088", work_area_name: "kitchen" },
+        { work_area_id: "WAI-2976-3089", work_area_name: "bar" }
       ];
-    } else if (venueId === \"VEN-2976-31\") {
+    } else if (venueId === "VEN-2976-31") {
       return [
-        { work_area_id: \"WAI-2976-3187\", work_area_name: \"venue\" },
-        { work_area_id: \"WAI-2976-3188\", work_area_name: \"kitchen\" },
-        { work_area_id: \"WAI-2976-3189\", work_area_name: \"bar\" },
-        { work_area_id: \"WAI-2976-3190\", work_area_name: \"restaurant\" }
+        { work_area_id: "WAI-2976-3187", work_area_name: "venue" },
+        { work_area_id: "WAI-2976-3188", work_area_name: "kitchen" },
+        { work_area_id: "WAI-2976-3189", work_area_name: "bar" },
+        { work_area_id: "WAI-2976-3190", work_area_name: "restaurant" }
       ];
     } else {
       return [
-        { work_area_id: `WAI-${venueId.split('-')[1]}-001`, work_area_name: \"venue\" },
-        { work_area_id: `WAI-${venueId.split('-')[1]}-002`, work_area_name: \"kitchen\" }
+        { work_area_id: `WAI-${venueId.split('-')[1]}-001`, work_area_name: "venue" },
+        { work_area_id: `WAI-${venueId.split('-')[1]}-002`, work_area_name: "kitchen" }
       ];
     }
   }
@@ -394,30 +389,30 @@ async function fetchWorkAreasFromAPI(venueId) {
 
 /**
  * Fetch roles from the backend API
- *
+ * 
  * @returns {Promise<Array>} Array of role objects
  */
 async function fetchRolesFromAPI() {
   try {
     const userId = getCurrentUserId();
-
+    
     // Show loading indicator in the console
     console.log('Fetching roles from API...');
-
+    
     const response = await fetch(`/onboarding/api/roles?user_id=${userId}`);
-
+    
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.error || 'Failed to fetch roles');
     }
-
+    
     const roles = await response.json();
-
+    
     console.log(`Successfully fetched ${roles.length} roles from API`);
     return roles;
   } catch (error) {
     console.error('Error fetching roles:', error);
-
+    
     // Return fallback roles in case the API fails
     return getFallbackRoles();
   }
@@ -426,28 +421,28 @@ async function fetchRolesFromAPI() {
 /**
  * Get fallback roles in case the API fails
  * These are just the most common roles for development/testing
- *
+ * 
  * @returns {Array} Array of fallback role objects
  */
 function getFallbackRoles() {
   return [
-    { role_id: \"FOH-EXE-307\", role_name: \"Venue Manager\", department: \"Front of House\", level: \"Executive Management\" },
-    { role_id: \"FOH-MGT-301\", role_name: \"Front of House Manager\", department: \"Front of House\", level: \"Management\" },
-    { role_id: \"FOH-TL-201\", role_name: \"Front of House Team Leader\", department: \"Front of House\", level: \"Team Leader\" },
-    { role_id: \"FOH-EMP-301\", role_name: \"Wait Staff\", department: \"Front of House\", level: \"Employee\" },
-    { role_id: \"BOH-EXE-207\", role_name: \"Head Chef\", department: \"Back of House\", level: \"Executive Management\" },
-    { role_id: \"BOH-MGT-201\", role_name: \"Junior Sous Chef\", department: \"Back of House\", level: \"Management\" },
-    { role_id: \"BOH-EMP-201\", role_name: \"Commis Chef\", department: \"Back of House\", level: \"Employee\" },
-    { role_id: \"BOH-EMP-204\", role_name: \"Kitchen Hand\", department: \"Back of House\", level: \"Employee\" },
-    { role_id: \"FOH-MGT-304\", role_name: \"Bar Manager\", department: \"Front of House\", level: \"Management\" },
-    { role_id: \"FOH-EMP-304\", role_name: \"Bartender\", department: \"Front of House\", level: \"Employee\" }
+    { role_id: "FOH-EXE-307", role_name: "Venue Manager", department: "Front of House", level: "Executive Management" },
+    { role_id: "FOH-MGT-301", role_name: "Front of House Manager", department: "Front of House", level: "Management" },
+    { role_id: "FOH-TL-201", role_name: "Front of House Team Leader", department: "Front of House", level: "Team Leader" },
+    { role_id: "FOH-EMP-301", role_name: "Wait Staff", department: "Front of House", level: "Employee" },
+    { role_id: "BOH-EXE-207", role_name: "Head Chef", department: "Back of House", level: "Executive Management" },
+    { role_id: "BOH-MGT-201", role_name: "Junior Sous Chef", department: "Back of House", level: "Management" },
+    { role_id: "BOH-EMP-201", role_name: "Commis Chef", department: "Back of House", level: "Employee" },
+    { role_id: "BOH-EMP-204", role_name: "Kitchen Hand", department: "Back of House", level: "Employee" },
+    { role_id: "FOH-MGT-304", role_name: "Bar Manager", department: "Front of House", level: "Management" },
+    { role_id: "FOH-EMP-304", role_name: "Bartender", department: "Front of House", level: "Employee" }
   ];
 }
 
 /**
  * Generate employee IDs from the API with validation for consistency
  * This ensures the payroll ID uses the last 6 digits of the linking ID
- *
+ * 
  * @param {string} companyId - The company ID
  * @param {string} workAreaId - The work area ID
  * @param {string} workAreaName - The work area name
@@ -470,37 +465,37 @@ async function generateEmployeeIdsFromAPI(companyId, workAreaId, workAreaName) {
         work_area_name: workAreaName
       })
     });
-
+    
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to generate employee IDs');
     }
-
+    
     let idData = await response.json();
-
+    
     // Ensure IDs follow the correct pattern - payroll ID should use last 6 digits of linking ID
     idData = ensureIdConsistency(idData, workAreaName);
-
+    
     return idData;
   } catch (error) {
     console.error('Error generating employee IDs:', error);
-
+    
     // For demo/development fallback only
     console.warn('Using fallback client-side ID generation (NOT FOR PRODUCTION)');
-
+    
     // Generate temp linking ID
     const linkingId = _tempGenerateLinkingId(companyId, workAreaId);
-
+    
     // Extract last 6 digits for the payroll ID
     const lastSixDigits = linkingId.split('-')[3] || '100000';
-
+    
     // Generate payroll ID using the area code and last 6 digits
-    const areaCode = AREA_CODES[workAreaName.toLowerCase()] || \"X\";
+    const areaCode = AREA_CODES[workAreaName.toLowerCase()] || "X";
     const payrollId = `D${areaCode}-${lastSixDigits}`;
-
+    
     // Create work email from payroll ID
     const workEmail = `${payrollId}@gmail.com`;
-
+    
     return {
       linking_id: linkingId,
       payroll_id: payrollId,
@@ -513,56 +508,56 @@ async function generateEmployeeIdsFromAPI(companyId, workAreaId, workAreaName) {
  * Ensure consistency between linking ID and payroll ID
  * Linking ID format: EMP-XXXX-XXXX-XXXXXX
  * Payroll ID format: D[AreaCode]-XXXXXX (last 6 digits of linking ID)
- *
+ * 
  * @param {Object} idData - Object containing linking_id and payroll_id
  * @param {string} workAreaName - The work area name
  * @returns {Object} - Corrected idData
  */
 function ensureIdConsistency(idData, workAreaName) {
   if (!idData.linking_id || !idData.payroll_id) {
-    console.warn(\"Missing IDs, cannot ensure consistency\");
+    console.warn("Missing IDs, cannot ensure consistency");
     return idData;
   }
-
+  
   try {
     // Extract components
     const linkingParts = idData.linking_id.split('-');
-
+    
     if (linkingParts.length !== 4) {
-      console.warn(\"Invalid linking ID format, cannot ensure consistency\");
+      console.warn("Invalid linking ID format, cannot ensure consistency");
       return idData;
     }
-
+    
     // Get the last 6 digits from the linking ID
     const lastSixDigits = linkingParts[3];
-
+    
     // Get the area code for the work area
-    const areaCode = AREA_CODES[workAreaName.toLowerCase()] || \"X\";
-
+    const areaCode = AREA_CODES[workAreaName.toLowerCase()] || "X";
+    
     // Correct payroll ID format
     const correctPayrollId = `D${areaCode}-${lastSixDigits}`;
-
+    
     // Check if current payroll ID is inconsistent
     if (idData.payroll_id !== correctPayrollId) {
       console.warn(`Correcting inconsistent payroll ID: ${idData.payroll_id} → ${correctPayrollId}`);
-
+      
       // Update the payroll ID
       idData.payroll_id = correctPayrollId;
-
+      
       // Also update the work email to match
       idData.work_email = `${correctPayrollId}@gmail.com`;
     }
-
+    
     return idData;
   } catch (error) {
-    console.error(\"Error ensuring ID consistency:\", error);
+    console.error("Error ensuring ID consistency:", error);
     return idData; // Return original in case of error
   }
 }
 
 // TEMPORARY fallback functions (should not be used in production)
 function _tempGeneratePayrollId(workAreaName) {
-  const areaCode = AREA_CODES[workAreaName.toLowerCase()] || \"X\";
+  const areaCode = AREA_CODES[workAreaName.toLowerCase()] || "X";
   const employeeNumber = Math.floor(100000 + Math.random() * 900000);
   return `D${areaCode}-${employeeNumber}`;
 }
@@ -590,12 +585,12 @@ async function submitEmployeeDataToAPI(employeeData) {
         created_by: userId
       })
     });
-
+    
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to submit employee data');
     }
-
+    
     return await response.json();
   } catch (error) {
     console.error('Error submitting employee data:', error);
@@ -605,26 +600,26 @@ async function submitEmployeeDataToAPI(employeeData) {
 
 /***** VALIDATION FUNCTIONS *****/
 function validateEmail(email) {
-  const re = /\\S+@\\S+\\.\\S+/;
+  const re = /\S+@\S+\.\S+/;
   return re.test(email);
 }
 
 function validateWorkEmail(email, payrollId) {
   if (!email || !payrollId) return false;
   if (!validateEmail(email)) return false;
-
+  
   const [localPart] = email.split('@');
   return localPart === payrollId;
 }
 
 function validateAusPhone(phone) {
-  const normalized = phone.replace(/[\\s\\-\\(\\)]/g, '');
+  const normalized = phone.replace(/[\s\-\(\)]/g, '');
   const patterns = [
-    /^0[2378]\\d{8}$/,
-    /^04\\d{8}$/,
-    /^(1300|1800)\\d{6}$/,
-    /^\\+61[2378]\\d{8}$/,
-    /^\\+614\\d{8}$/
+    /^0[2378]\d{8}$/,
+    /^04\d{8}$/,
+    /^(1300|1800)\d{6}$/,
+    /^\+61[2378]\d{8}$/,
+    /^\+614\d{8}$/
   ];
   return patterns.some(p => p.test(normalized));
 }
@@ -637,31 +632,31 @@ function calculatePayRates(baseRate, payType) {
     monthly_rate: 0,
     per_annum_rate: 0
   };
-
-  if (payType === \"hourly\") {
+  
+  if (payType === "hourly") {
     payRate.hourly_rate = parseFloat(baseRate);
     payRate.weekly_rate = payRate.hourly_rate * 38;
     payRate.fortnight_rate = payRate.weekly_rate * 2;
     payRate.monthly_rate = (payRate.weekly_rate * 52) / 12;
     payRate.per_annum_rate = payRate.weekly_rate * 52;
-  } else if (payType === \"salary\") {
+  } else if (payType === "salary") {
     payRate.per_annum_rate = parseFloat(baseRate);
     payRate.monthly_rate = payRate.per_annum_rate / 12;
     payRate.fortnight_rate = payRate.per_annum_rate / 26;
     payRate.weekly_rate = payRate.per_annum_rate / 52;
     payRate.hourly_rate = payRate.weekly_rate / 38;
   }
-
+  
   // Round all values to 2 decimal places
   for (const key in payRate) {
     payRate[key] = Math.round(payRate[key] * 100) / 100;
   }
-
+  
   return payRate;
 }
 
 function validateRequired(value) {
-  return value !== null && value !== undefined && value !== \"\";
+  return value !== null && value !== undefined && value !== "";
 }
 
 function validateStep(step) {
@@ -677,29 +672,29 @@ function validateStep(step) {
       return state.selectedVenue !== null && state.selectedWorkArea !== null;
     case 4:
       // Role & basic details
-      return validateRequired(state.selectedRole) &&
-             validateRequired(state.employee.first_name) &&
-             validateRequired(state.employee.last_name) &&
-             validateRequired(state.employee.preferred_name) &&
-             validateRequired(state.employee.date_of_birth) &&
+      return validateRequired(state.selectedRole) && 
+             validateRequired(state.employee.first_name) && 
+             validateRequired(state.employee.last_name) && 
+             validateRequired(state.employee.preferred_name) && 
+             validateRequired(state.employee.date_of_birth) && 
              validateAusPhone(state.employee.personal_contact);
     case 5:
       // Address details
-      return validateRequired(state.employee.address) &&
-             validateRequired(state.employee.suburb) &&
-             validateRequired(state.employee.state) &&
+      return validateRequired(state.employee.address) && 
+             validateRequired(state.employee.suburb) && 
+             validateRequired(state.employee.state) && 
              validateRequired(state.employee.post_code);
     case 6:
       // Employment details
-      return validateRequired(state.employee.employment_details.hired_date) &&
-             validateRequired(state.employee.employment_details.employment_type) &&
-             validateRequired(state.employee.employment_details.pay_type) &&
-             (state.employee.employment_details.pay_type === \"hourly\" && validateRequired(state.employee.employment_details.pay_rate.hourly_rate) ||
-              state.employee.employment_details.pay_type === \"salary\" && validateRequired(state.employee.employment_details.pay_rate.per_annum_rate));
+      return validateRequired(state.employee.employment_details.hired_date) && 
+             validateRequired(state.employee.employment_details.employment_type) && 
+             validateRequired(state.employee.employment_details.pay_type) && 
+             (state.employee.employment_details.pay_type === "hourly" && validateRequired(state.employee.employment_details.pay_rate.hourly_rate) ||
+              state.employee.employment_details.pay_type === "salary" && validateRequired(state.employee.employment_details.pay_rate.per_annum_rate));
     case 7:
       // Next of kin
-      return validateRequired(state.employee.next_of_kin.name) &&
-             validateRequired(state.employee.next_of_kin.relationship) &&
+      return validateRequired(state.employee.next_of_kin.name) && 
+             validateRequired(state.employee.next_of_kin.relationship) && 
              validateAusPhone(state.employee.next_of_kin.contact);
     default:
       return true;
@@ -755,14 +750,14 @@ function updateModalContent(step) {
 function renderWelcome(leftSection, rightSection) {
   leftSection.innerHTML = `
     <div>
-      <div class=\"text-gray-500 flex items-center mb-4\">
-        <i class=\"fas fa-clock mr-2\"></i>
+      <div class="text-gray-500 flex items-center mb-4">
+        <i class="fas fa-clock mr-2"></i>
         <span>3 mins</span>
       </div>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">
         Employee Onboarding Process
       </h1>
-      <p class=\"text-gray-700 mb-6 leading-relaxed\">
+      <p class="text-gray-700 mb-6 leading-relaxed">
         Welcome to the employee onboarding process. We'll guide you through:
         <br/><br/>
         1. Company Selection
@@ -781,34 +776,34 @@ function renderWelcome(leftSection, rightSection) {
       </p>
     </div>
     <div>
-      <button class=\"bg-purple-600 text-white px-6 py-3 rounded hover:bg-purple-700 transition-colors\" onclick=\"updateModalContent(2)\">
+      <button class="bg-purple-600 text-white px-6 py-3 rounded hover:bg-purple-700 transition-colors" onclick="updateModalContent(2)">
         Get started
       </button>
     </div>
   `;
   rightSection.innerHTML = `
-    <div class=\"bg-white p-8 rounded-lg shadow-lg w-full max-w-md\">
-      <div class=\"text-center mb-6\">
-        <i class=\"fas fa-user-plus text-5xl text-purple-600 mb-4\"></i>
-        <h2 class=\"text-2xl font-bold text-gray-800\">Employee Registration</h2>
+    <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+      <div class="text-center mb-6">
+        <i class="fas fa-user-plus text-5xl text-purple-600 mb-4"></i>
+        <h2 class="text-2xl font-bold text-gray-800">Employee Registration</h2>
       </div>
-      <div class=\"space-y-4\">
-        <div class=\"flex items-center text-gray-600\">
-          <i class=\"fas fa-check-circle text-green-500 mr-3\"></i>
+      <div class="space-y-4">
+        <div class="flex items-center text-gray-600">
+          <i class="fas fa-check-circle text-green-500 mr-3"></i>
           <span>Simple & Quick Process</span>
         </div>
-        <div class=\"flex items-center text-gray-600\">
-          <i class=\"fas fa-check-circle text-green-500 mr-3\"></i>
+        <div class="flex items-center text-gray-600">
+          <i class="fas fa-check-circle text-green-500 mr-3"></i>
           <span>Secure Data Handling</span>
         </div>
-        <div class=\"flex items-center text-gray-600\">
-          <i class=\"fas fa-check-circle text-green-500 mr-3\"></i>
+        <div class="flex items-center text-gray-600">
+          <i class="fas fa-check-circle text-green-500 mr-3"></i>
           <span>Immediate Employee Setup</span>
         </div>
       </div>
     </div>
   `;
-
+  
   // Initialize current user ID
   state.currentUserId = getCurrentUserId();
 }
@@ -816,46 +811,46 @@ function renderWelcome(leftSection, rightSection) {
 async function renderCompanySelection(leftSection, rightSection) {
   leftSection.innerHTML = `
     <div>
-      <h2 class=\"text-sm text-gray-500 uppercase mb-2\">Step 2 of ${totalSteps}</h2>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Select Company</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h2 class="text-sm text-gray-500 uppercase mb-2">Step 2 of ${totalSteps}</h2>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Select Company</h1>
+      <p class="text-gray-700 mb-6">
         Please select the company this employee will be working for.
       </p>
     </div>
   `;
   rightSection.innerHTML = `
-    <div class=\"w-full max-w-lg\">
-      <div class=\"bg-white p-6 rounded-lg shadow-md w-full mb-4\">
-        <div class=\"flex items-center mb-4\">
-          <i class=\"fas fa-building text-purple-600 mr-3 text-xl\"></i>
-          <h2 class=\"text-xl font-bold text-gray-800\">Available Companies</h2>
+    <div class="w-full max-w-lg">
+      <div class="bg-white p-6 rounded-lg shadow-md w-full mb-4">
+        <div class="flex items-center mb-4">
+          <i class="fas fa-building text-purple-600 mr-3 text-xl"></i>
+          <h2 class="text-xl font-bold text-gray-800">Available Companies</h2>
         </div>
-        <div id=\"companiesList\" class=\"space-y-2\">
-          <div class=\"flex justify-center\">
-            <div class=\"animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600\"></div>
+        <div id="companiesList" class="space-y-2">
+          <div class="flex justify-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
           </div>
         </div>
       </div>
     </div>
   `;
-
+  
   // Fetch companies from API
   const companies = await fetchCompaniesFromAPI();
   state.companies = companies;
-
+  
   const companiesList = document.getElementById('companiesList');
   companiesList.innerHTML = '';
-
+  
   companies.forEach(company => {
     const button = document.createElement('button');
     button.className = `w-full py-3 rounded text-left px-4 flex justify-between items-center ${
-      state.selectedCompany?.company_id === company.company_id
-        ? 'bg-purple-600 text-white'
+      state.selectedCompany?.company_id === company.company_id 
+        ? 'bg-purple-600 text-white' 
         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
     }`;
     button.innerHTML = `
       <span>${company.company_name}</span>
-      <span class=\"text-sm opacity-70\">${company.company_id}</span>
+      <span class="text-sm opacity-70">${company.company_id}</span>
     `;
     button.onclick = () => {
       state.selectedCompany = company;
@@ -868,106 +863,106 @@ async function renderCompanySelection(leftSection, rightSection) {
 async function renderVenueWorkAreaSelection(leftSection, rightSection) {
   leftSection.innerHTML = `
     <div>
-      <h2 class=\"text-sm text-gray-500 uppercase mb-2\">Step 3 of ${totalSteps}</h2>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Select Venue & Work Area</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h2 class="text-sm text-gray-500 uppercase mb-2">Step 3 of ${totalSteps}</h2>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Select Venue & Work Area</h1>
+      <p class="text-gray-700 mb-6">
         Please select the venue and work area where this employee will be assigned.
       </p>
     </div>
   `;
   rightSection.innerHTML = `
-    <div class=\"w-full max-w-lg space-y-6\">
+    <div class="w-full max-w-lg space-y-6">
       <!-- Venue Selection -->
-      <div class=\"bg-white p-6 rounded-lg shadow-md w-full\">
-        <div class=\"flex items-center mb-4\">
-          <i class=\"fas fa-store text-purple-600 mr-3 text-xl\"></i>
-          <h2 class=\"text-xl font-bold text-gray-800\">Select Venue</h2>
+      <div class="bg-white p-6 rounded-lg shadow-md w-full">
+        <div class="flex items-center mb-4">
+          <i class="fas fa-store text-purple-600 mr-3 text-xl"></i>
+          <h2 class="text-xl font-bold text-gray-800">Select Venue</h2>
         </div>
-        <div id=\"venuesList\" class=\"space-y-2\">
-          <div class=\"flex justify-center\">
-            <div class=\"animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600\"></div>
+        <div id="venuesList" class="space-y-2">
+          <div class="flex justify-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
           </div>
         </div>
       </div>
-
+      
       <!-- Work Area Selection (Hidden until venue is selected) -->
-      <div id=\"workAreaContainer\" class=\"bg-white p-6 rounded-lg shadow-md w-full ${!state.selectedVenue ? 'opacity-50' : ''}\">
-        <div class=\"flex items-center mb-4\">
-          <i class=\"fas fa-map-marker-alt text-purple-600 mr-3 text-xl\"></i>
-          <h2 class=\"text-xl font-bold text-gray-800\">Select Work Area</h2>
+      <div id="workAreaContainer" class="bg-white p-6 rounded-lg shadow-md w-full ${!state.selectedVenue ? 'opacity-50' : ''}">
+        <div class="flex items-center mb-4">
+          <i class="fas fa-map-marker-alt text-purple-600 mr-3 text-xl"></i>
+          <h2 class="text-xl font-bold text-gray-800">Select Work Area</h2>
         </div>
-        <div id=\"workAreasList\" class=\"space-y-2\">
-          ${!state.selectedVenue ?
-            '<p class=\"text-gray-500 text-center\">Please select a venue first</p>' :
-            '<div class=\"flex justify-center\"><div class=\"animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600\"></div></div>'
+        <div id="workAreasList" class="space-y-2">
+          ${!state.selectedVenue ? 
+            '<p class="text-gray-500 text-center">Please select a venue first</p>' : 
+            '<div class="flex justify-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div></div>'
           }
         </div>
       </div>
     </div>
   `;
-
+  
   if (state.selectedCompany) {
     // Fetch venues for the selected company
     const venues = await fetchVenuesFromAPI(state.selectedCompany.company_id);
     state.venues = venues;
-
+    
     const venuesList = document.getElementById('venuesList');
     venuesList.innerHTML = '';
-
+    
     venues.forEach(venue => {
       const button = document.createElement('button');
       button.className = `w-full py-3 rounded text-left px-4 ${
-        state.selectedVenue?.venue_id === venue.venue_id
-          ? 'bg-purple-600 text-white'
+        state.selectedVenue?.venue_id === venue.venue_id 
+          ? 'bg-purple-600 text-white' 
           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
       }`;
       button.textContent = venue.venue_name;
       button.onclick = async () => {
         state.selectedVenue = venue;
         state.selectedWorkArea = null; // Reset work area when venue changes
-
+        
         // Reset the IDs when venue changes
-        state.employee.linking_id = \"\";
-        state.employee.payroll_id = \"\";
-        state.employee.work_email = \"\";
-
+        state.employee.linking_id = "";
+        state.employee.payroll_id = "";
+        state.employee.work_email = "";
+        
         // Update the venue button styles
         const venueButtons = venuesList.querySelectorAll('button');
         venueButtons.forEach(btn => {
           btn.className = `w-full py-3 rounded text-left px-4 ${
-            btn.textContent === venue.venue_name
-              ? 'bg-purple-600 text-white'
+            btn.textContent === venue.venue_name 
+              ? 'bg-purple-600 text-white' 
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`;
         });
-
+        
         // Show the work areas for this venue
         const workAreaContainer = document.getElementById('workAreaContainer');
         workAreaContainer.classList.remove('opacity-50');
-
+        
         const workAreasList = document.getElementById('workAreasList');
-        workAreasList.innerHTML = '<div class=\"flex justify-center\"><div class=\"animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600\"></div></div>';
-
+        workAreasList.innerHTML = '<div class="flex justify-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div></div>';
+        
         // Fetch work areas for the selected venue
         const workAreas = await fetchWorkAreasFromAPI(venue.venue_id);
         state.workAreas = workAreas;
-
+        
         workAreasList.innerHTML = '';
-
+        
         workAreas.forEach(workArea => {
           const button = document.createElement('button');
           button.className = `w-full py-3 rounded text-left px-4 ${
-            state.selectedWorkArea?.work_area_id === workArea.work_area_id
-              ? 'bg-purple-600 text-white'
+            state.selectedWorkArea?.work_area_id === workArea.work_area_id 
+              ? 'bg-purple-600 text-white' 
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`;
-
+          
           // Capitalize the first letter of each word
           const formattedName = workArea.work_area_name
             .split(' ')
             .map(word => word.charAt(0).toUpperCase() + word.slice(1))
             .join(' ');
-
+          
           button.textContent = formattedName;
           button.addEventListener('click', async function() {
             // Clear the previous selection
@@ -976,39 +971,39 @@ async function renderVenueWorkAreaSelection(leftSection, rightSection) {
               btn.className = `w-full py-3 rounded text-left px-4 bg-gray-100 text-gray-700 hover:bg-gray-200`;
               btn.disabled = false;
             });
-
+            
             // Add loading spinner to button
             this.disabled = true;
             this.className = `w-full py-3 rounded text-left px-4 bg-purple-600 text-white`;
             const loadingSpinner = document.createElement('span');
             loadingSpinner.className = 'loading-spinner';
             this.appendChild(loadingSpinner);
-
+            
             try {
               // Store the selected work area
               state.selectedWorkArea = workArea;
-
+              
               // Generate employee IDs using the backend API
               const ids = await generateEmployeeIdsFromAPI(
                 state.selectedCompany.company_id,
                 workArea.work_area_id,
                 workArea.work_area_name
               );
-
+              
               // Update state with the generated IDs
               state.employee.linking_id = ids.linking_id;
               state.employee.payroll_id = ids.payroll_id;
               state.employee.work_email = ids.work_email;
-
+              
               // Remove loading spinner and update button styles
               this.removeChild(loadingSpinner);
-
+              
               // Update all button styles
               workAreaButtons.forEach(btn => {
                 btn.disabled = false;
                 btn.className = `w-full py-3 rounded text-left px-4 ${
                   btn.textContent === formattedName
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-purple-600 text-white' 
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`;
               });
@@ -1024,7 +1019,7 @@ async function renderVenueWorkAreaSelection(leftSection, rightSection) {
       };
       venuesList.appendChild(button);
     });
-
+    
     // If a venue was previously selected, reselect it
     if (state.selectedVenue) {
       const venueButton = Array.from(venuesList.querySelectorAll('button'))
@@ -1039,95 +1034,95 @@ async function renderVenueWorkAreaSelection(leftSection, rightSection) {
 function renderEmployeeBasics(leftSection, rightSection) {
   leftSection.innerHTML = `
     <div>
-      <h2 class=\"text-sm text-gray-500 uppercase mb-2\">Step 4 of ${totalSteps}</h2>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Basic Employee Details</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h2 class="text-sm text-gray-500 uppercase mb-2">Step 4 of ${totalSteps}</h2>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Basic Employee Details</h1>
+      <p class="text-gray-700 mb-6">
         Please enter the basic details for this employee.
       </p>
     </div>
   `;
   rightSection.innerHTML = `
-    <form id=\"employeeBasicsForm\" class=\"w-full max-w-lg bg-white p-6 rounded-lg shadow-md\">
-      <div class=\"space-y-4\">
+    <form id="employeeBasicsForm" class="w-full max-w-lg bg-white p-6 rounded-lg shadow-md">
+      <div class="space-y-4">
         <!-- System Generated IDs -->
-        <div class=\"grid grid-cols-2 gap-4\">
+        <div class="grid grid-cols-2 gap-4">
           <div>
-            <label for=\"linkingId\" class=\"block text-gray-700 mb-2 system-generated-label\">Linking ID</label>
-            <input type=\"text\" id=\"linkingId\" class=\"w-full p-2 border rounded system-generated\" value=\"${state.employee.linking_id}\" readonly>
+            <label for="linkingId" class="block text-gray-700 mb-2 system-generated-label">Linking ID</label>
+            <input type="text" id="linkingId" class="w-full p-2 border rounded system-generated" value="${state.employee.linking_id}" readonly>
           </div>
           <div>
-            <label for=\"payrollId\" class=\"block text-gray-700 mb-2 system-generated-label\">Payroll ID</label>
-            <input type=\"text\" id=\"payrollId\" class=\"w-full p-2 border rounded system-generated\" value=\"${state.employee.payroll_id}\" readonly>
+            <label for="payrollId" class="block text-gray-700 mb-2 system-generated-label">Payroll ID</label>
+            <input type="text" id="payrollId" class="w-full p-2 border rounded system-generated" value="${state.employee.payroll_id}" readonly>
           </div>
         </div>
-
+        
         <!-- More Horizontally Arranged Layout -->
-        <div class=\"grid grid-cols-2 gap-4\">
+        <div class="grid grid-cols-2 gap-4">
           <!-- Left Column -->
-          <div class=\"space-y-4\">
+          <div class="space-y-4">
             <!-- Role Selection -->
             <div>
-              <label for=\"roleSelect\" class=\"block text-gray-700 mb-2\">Role</label>
-              <select id=\"roleSelect\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required>
-                <option value=\"\" ${!state.selectedRole ? 'selected' : ''} disabled>Select a role</option>
+              <label for="roleSelect" class="block text-gray-700 mb-2">Role</label>
+              <select id="roleSelect" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required>
+                <option value="" ${!state.selectedRole ? 'selected' : ''} disabled>Select a role</option>
                 ${ROLES.map(role => `
-                  <option value=\"${role.role_id}\" ${state.selectedRole?.role_id === role.role_id ? 'selected' : ''}>
+                  <option value="${role.role_id}" ${state.selectedRole?.role_id === role.role_id ? 'selected' : ''}>
                     ${role.role_name} (${role.department})
                   </option>
                 `).join('')}
               </select>
             </div>
-
+            
             <!-- First Name & Last Name -->
             <div>
-              <label for=\"firstName\" class=\"block text-gray-700 mb-2\">First Name</label>
-              <input type=\"text\" id=\"firstName\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.first_name}\">
+              <label for="firstName" class="block text-gray-700 mb-2">First Name</label>
+              <input type="text" id="firstName" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.first_name}">
             </div>
-
+            
             <div>
-              <label for=\"lastName\" class=\"block text-gray-700 mb-2\">Last Name</label>
-              <input type=\"text\" id=\"lastName\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.last_name}\">
+              <label for="lastName" class="block text-gray-700 mb-2">Last Name</label>
+              <input type="text" id="lastName" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.last_name}">
             </div>
-
+            
             <div>
-              <label for=\"preferredName\" class=\"block text-gray-700 mb-2\">Preferred Name</label>
-              <input type=\"text\" id=\"preferredName\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.preferred_name}\">
+              <label for="preferredName" class="block text-gray-700 mb-2">Preferred Name</label>
+              <input type="text" id="preferredName" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.preferred_name}">
             </div>
           </div>
-
+          
           <!-- Right Column -->
-          <div class=\"space-y-4\">
+          <div class="space-y-4">
             <div>
-              <label for=\"dateOfBirth\" class=\"block text-gray-700 mb-2\">Date of Birth</label>
-              <input type=\"date\" id=\"dateOfBirth\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.date_of_birth}\">
+              <label for="dateOfBirth" class="block text-gray-700 mb-2">Date of Birth</label>
+              <input type="date" id="dateOfBirth" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.date_of_birth}">
             </div>
-
+            
             <div>
-              <label for=\"personalContact\" class=\"block text-gray-700 mb-2\">Personal Contact Phone</label>
-              <input type=\"tel\" id=\"personalContact\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required placeholder=\"+61 4XX XXX XXX\" value=\"${state.employee.personal_contact}\">
-              <div id=\"phoneError\" class=\"error-message\">Please enter a valid Australian phone number</div>
+              <label for="personalContact" class="block text-gray-700 mb-2">Personal Contact Phone</label>
+              <input type="tel" id="personalContact" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required placeholder="+61 4XX XXX XXX" value="${state.employee.personal_contact}">
+              <div id="phoneError" class="error-message">Please enter a valid Australian phone number</div>
             </div>
-
+            
             <div>
-              <label for=\"workEmail\" class=\"block text-gray-700 mb-2 system-generated-label\">Work Email</label>
-              <input type=\"email\" id=\"workEmail\" class=\"w-full p-2 border rounded system-generated\" required value=\"${state.employee.work_email}\" readonly>
+              <label for="workEmail" class="block text-gray-700 mb-2 system-generated-label">Work Email</label>
+              <input type="email" id="workEmail" class="w-full p-2 border rounded system-generated" required value="${state.employee.work_email}" readonly>
             </div>
-
+            
             <div>
-              <label for=\"password\" class=\"block text-gray-700 mb-2\">Temporary Password</label>
-              <div class=\"flex\">
-                <input type=\"password\" id=\"password\" class=\"w-full p-2 border rounded-l focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.password}\">
-                <button type=\"button\" id=\"generatePasswordBtn\" class=\"bg-gray-200 text-gray-700 px-3 rounded-r\">Generate</button>
+              <label for="password" class="block text-gray-700 mb-2">Temporary Password</label>
+              <div class="flex">
+                <input type="password" id="password" class="w-full p-2 border rounded-l focus:ring-2 focus:ring-purple-500" required value="${state.employee.password}">
+                <button type="button" id="generatePasswordBtn" class="bg-gray-200 text-gray-700 px-3 rounded-r">Generate</button>
               </div>
             </div>
           </div>
         </div>
-
-        <button type=\"submit\" class=\"hidden\">Submit</button>
+        
+        <button type="submit" class="hidden">Submit</button>
       </div>
     </form>
   `;
-
+  
   // Group and sort roles for better UX in the dropdown
   const groupedRoles = ROLES.reduce((groups, role) => {
     const department = role.department || 'Other';
@@ -1137,7 +1132,7 @@ function renderEmployeeBasics(leftSection, rightSection) {
     groups[department].push(role);
     return groups;
   }, {});
-
+  
   // Create the options HTML for the role dropdown with optgroups
   const roleOptionsHTML = Object.keys(groupedRoles).sort().map(department => {
     // Sort roles by level with executives first, then management levels, then employees
@@ -1149,45 +1144,45 @@ function renderEmployeeBasics(leftSection, rightSection) {
       'Sub-Dept Manager': 5,
       'Employee': 6
     };
-
+    
     const sortedRoles = groupedRoles[department].sort((a, b) => {
       const levelA = levelOrder[a.level] || 99;
       const levelB = levelOrder[b.level] || 99;
       return levelA - levelB || a.role_name.localeCompare(b.role_name);
     });
-
+    
     return `
-      <optgroup label=\"${department}\">
+      <optgroup label="${department}">
         ${sortedRoles.map(role => `
-          <option value=\"${role.role_id}\" ${state.selectedRole?.role_id === role.role_id ? 'selected' : ''}>
+          <option value="${role.role_id}" ${state.selectedRole?.role_id === role.role_id ? 'selected' : ''}>
             ${role.role_name} ${role.level ? `(${role.level})` : ''}
           </option>
         `).join('')}
       </optgroup>
     `;
   }).join('');
-
+  
   // Update the select element in the form with the grouped options
   const roleSelectHTML = `
-    <select id=\"roleSelect\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required>
-      <option value=\"\" ${!state.selectedRole ? 'selected' : ''} disabled>Select a role</option>
+    <select id="roleSelect" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required>
+      <option value="" ${!state.selectedRole ? 'selected' : ''} disabled>Select a role</option>
       ${roleOptionsHTML}
     </select>
   `;
-
+  
   // Replace the existing role select in the HTML
   rightSection.querySelector('#employeeBasicsForm').innerHTML = rightSection.querySelector('#employeeBasicsForm').innerHTML.replace(
-    /<select id=\"roleSelect\"[\\s\\S]*?<\\/select>/,
+    /<select id="roleSelect"[\s\S]*?<\/select>/,
     roleSelectHTML
   );
-
+  
   // Set up event handlers
   const roleSelect = document.getElementById('roleSelect');
   roleSelect.addEventListener('change', function() {
     const roleId = this.value;
     state.selectedRole = ROLES.find(role => role.role_id === roleId);
   });
-
+  
   const personalContact = document.getElementById('personalContact');
   const phoneError = document.getElementById('phoneError');
   personalContact.addEventListener('blur', function() {
@@ -1199,7 +1194,7 @@ function renderEmployeeBasics(leftSection, rightSection) {
       this.classList.remove('input-error');
     }
   });
-
+  
   const generatePasswordBtn = document.getElementById('generatePasswordBtn');
   generatePasswordBtn.addEventListener('click', function() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
@@ -1210,25 +1205,25 @@ function renderEmployeeBasics(leftSection, rightSection) {
     document.getElementById('password').value = password;
     state.employee.password = password;
   });
-
+  
   const employeeBasicsForm = document.getElementById('employeeBasicsForm');
   employeeBasicsForm.addEventListener('submit', function(e) {
     e.preventDefault();
-
+    
     const firstName = document.getElementById('firstName').value;
     const lastName = document.getElementById('lastName').value;
     const preferredName = document.getElementById('preferredName').value;
     const dateOfBirth = document.getElementById('dateOfBirth').value;
     const personalContact = document.getElementById('personalContact').value;
     const password = document.getElementById('password').value;
-
+    
     // Validate
     if (!validateAusPhone(personalContact)) {
       document.getElementById('phoneError').style.display = 'block';
       document.getElementById('personalContact').classList.add('input-error');
       return;
     }
-
+    
     // Update state
     state.employee.first_name = firstName;
     state.employee.last_name = lastName;
@@ -1236,7 +1231,7 @@ function renderEmployeeBasics(leftSection, rightSection) {
     state.employee.date_of_birth = dateOfBirth;
     state.employee.personal_contact = personalContact;
     state.employee.password = password;
-
+    
     // Move to next step
     updateModalContent(5);
   });
@@ -1245,65 +1240,65 @@ function renderEmployeeBasics(leftSection, rightSection) {
 function renderEmployeeAddress(leftSection, rightSection) {
   leftSection.innerHTML = `
     <div>
-      <h2 class=\"text-sm text-gray-500 uppercase mb-2\">Step 5 of ${totalSteps}</h2>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Employee Address</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h2 class="text-sm text-gray-500 uppercase mb-2">Step 5 of ${totalSteps}</h2>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Employee Address</h1>
+      <p class="text-gray-700 mb-6">
         Please enter the employee's residential address.
       </p>
     </div>
   `;
   rightSection.innerHTML = `
-    <form id=\"employeeAddressForm\" class=\"w-full max-w-lg bg-white p-6 rounded-lg shadow-md\">
-      <div class=\"space-y-4\">
+    <form id="employeeAddressForm" class="w-full max-w-lg bg-white p-6 rounded-lg shadow-md">
+      <div class="space-y-4">
         <div>
-          <label for=\"address\" class=\"block text-gray-700 mb-2\">Street Address</label>
-          <div class=\"flex\">
-            <input type=\"text\" id=\"address\" class=\"w-full p-2 border rounded-l focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.address}\" readonly>
-            <button type=\"button\" id=\"selectAddressBtn\" class=\"bg-purple-600 text-white px-4 rounded-r\">Select Address</button>
+          <label for="address" class="block text-gray-700 mb-2">Street Address</label>
+          <div class="flex">
+            <input type="text" id="address" class="w-full p-2 border rounded-l focus:ring-2 focus:ring-purple-500" required value="${state.employee.address}" readonly>
+            <button type="button" id="selectAddressBtn" class="bg-purple-600 text-white px-4 rounded-r">Select Address</button>
           </div>
         </div>
-
-        <div class=\"grid grid-cols-2 gap-4\">
+        
+        <div class="grid grid-cols-2 gap-4">
           <div>
-            <label for=\"suburb\" class=\"block text-gray-700 mb-2\">Suburb</label>
-            <input type=\"text\" id=\"suburb\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.suburb}\">
+            <label for="suburb" class="block text-gray-700 mb-2">Suburb</label>
+            <input type="text" id="suburb" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.suburb}">
           </div>
           <div>
-            <label for=\"postCode\" class=\"block text-gray-700 mb-2\">Post Code</label>
-            <input type=\"text\" id=\"postCode\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.post_code}\">
+            <label for="postCode" class="block text-gray-700 mb-2">Post Code</label>
+            <input type="text" id="postCode" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.post_code}">
           </div>
         </div>
-
-        <div class=\"relative\">
-          <label for=\"state\" class=\"block text-gray-700 mb-2\">State</label>
-          <input type=\"text\" id=\"state\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.state}\">
-          <div id=\"stateList\" class=\"autocomplete-items\"></div>
+        
+        <div class="relative">
+          <label for="state" class="block text-gray-700 mb-2">State</label>
+          <input type="text" id="state" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.state}">
+          <div id="stateList" class="autocomplete-items"></div>
         </div>
-
-        <button type=\"submit\" class=\"hidden\">Submit</button>
+        
+        <button type="submit" class="hidden">Submit</button>
       </div>
     </form>
   `;
-
+  
   // Set up autocomplete for state
   setTimeout(() => {
     autocompleteState(document.getElementById('state'));
   }, 50);
-
+  
   // Set up the address selection button
   document.getElementById('selectAddressBtn').addEventListener('click', openEmployeeAddressModal);
-
+  
   // Set up form submission
   const employeeAddressForm = document.getElementById('employeeAddressForm');
   employeeAddressForm.addEventListener('submit', function(e) {
     e.preventDefault();
-
+    
     // Update state
     state.employee.address = document.getElementById('address').value;
     state.employee.suburb = document.getElementById('suburb').value;
     state.employee.state = document.getElementById('state').value;
     state.employee.post_code = document.getElementById('postCode').value;
-
+    
     // Move to next step
     updateModalContent(6);
   });
@@ -1312,135 +1307,135 @@ function renderEmployeeAddress(leftSection, rightSection) {
 function renderEmploymentDetails(leftSection, rightSection) {
   // Format the employed date field
   let hiredDateValue = state.employee.employment_details.hired_date;
-
+  
   leftSection.innerHTML = `
     <div>
-      <h2 class=\"text-sm text-gray-500 uppercase mb-2\">Step 6 of ${totalSteps}</h2>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Employment Details</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h2 class="text-sm text-gray-500 uppercase mb-2">Step 6 of ${totalSteps}</h2>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Employment Details</h1>
+      <p class="text-gray-700 mb-6">
         Please enter the employment details for this employee.
       </p>
     </div>
   `;
   rightSection.innerHTML = `
-    <form id=\"employmentDetailsForm\" class=\"w-full max-w-lg bg-white p-6 rounded-lg shadow-md\">
-      <div class=\"space-y-6\">
+    <form id="employmentDetailsForm" class="w-full max-w-lg bg-white p-6 rounded-lg shadow-md">
+      <div class="space-y-6">
         <!-- Basic Employment Details -->
-        <div class=\"space-y-4\">
-          <h3 class=\"text-lg font-semibold text-gray-800 border-b pb-2\">Basic Employment Details</h3>
-
+        <div class="space-y-4">
+          <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Basic Employment Details</h3>
+          
           <div>
-            <label for=\"hiredDate\" class=\"block text-gray-700 mb-2\">Hired Date</label>
-            <input type=\"date\" id=\"hiredDate\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${hiredDateValue}\">
+            <label for="hiredDate" class="block text-gray-700 mb-2">Hired Date</label>
+            <input type="date" id="hiredDate" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${hiredDateValue}">
           </div>
-
+          
           <div>
-            <label for=\"employmentType\" class=\"block text-gray-700 mb-2\">Employment Type</label>
-            <select id=\"employmentType\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required>
-              <option value=\"\" ${!state.employee.employment_details.employment_type ? 'selected' : ''} disabled>Select employment type</option>
+            <label for="employmentType" class="block text-gray-700 mb-2">Employment Type</label>
+            <select id="employmentType" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required>
+              <option value="" ${!state.employee.employment_details.employment_type ? 'selected' : ''} disabled>Select employment type</option>
               ${EMPLOYMENT_TYPES.map(type => `
-                <option value=\"${type}\" ${state.employee.employment_details.employment_type === type ? 'selected' : ''}>
+                <option value="${type}" ${state.employee.employment_details.employment_type === type ? 'selected' : ''}>
                   ${type.charAt(0).toUpperCase() + type.slice(1)}
                 </option>
               `).join('')}
             </select>
           </div>
-
+          
           <div>
-            <label for=\"payType\" class=\"block text-gray-700 mb-2\">Pay Type</label>
-            <select id=\"payType\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required>
-              <option value=\"\" ${!state.employee.employment_details.pay_type ? 'selected' : ''} disabled>Select pay type</option>
+            <label for="payType" class="block text-gray-700 mb-2">Pay Type</label>
+            <select id="payType" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required>
+              <option value="" ${!state.employee.employment_details.pay_type ? 'selected' : ''} disabled>Select pay type</option>
               ${PAY_TYPES.map(type => `
-                <option value=\"${type}\" ${state.employee.employment_details.pay_type === type ? 'selected' : ''}>
+                <option value="${type}" ${state.employee.employment_details.pay_type === type ? 'selected' : ''}>
                   ${type.charAt(0).toUpperCase() + type.slice(1)}
                 </option>
               `).join('')}
             </select>
           </div>
-
+          
           <!-- Pay Rate (conditionally shown based on pay type) -->
-          <div id=\"hourlyRateContainer\" class=\"${state.employee.employment_details.pay_type === 'hourly' ? '' : 'hidden'}\">
-            <label for=\"hourlyRate\" class=\"block text-gray-700 mb-2\">Hourly Rate ($)</label>
-            <input type=\"number\" id=\"hourlyRate\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.employment_details.pay_rate.hourly_rate || ''}\">
+          <div id="hourlyRateContainer" class="${state.employee.employment_details.pay_type === 'hourly' ? '' : 'hidden'}">
+            <label for="hourlyRate" class="block text-gray-700 mb-2">Hourly Rate ($)</label>
+            <input type="number" id="hourlyRate" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.employment_details.pay_rate.hourly_rate || ''}">
           </div>
-
-          <div id=\"salaryContainer\" class=\"${state.employee.employment_details.pay_type === 'salary' ? '' : 'hidden'}\">
-            <label for=\"annualSalary\" class=\"block text-gray-700 mb-2\">Annual Salary ($)</label>
-            <input type=\"number\" id=\"annualSalary\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.employment_details.pay_rate.per_annum_rate || ''}\">
+          
+          <div id="salaryContainer" class="${state.employee.employment_details.pay_type === 'salary' ? '' : 'hidden'}">
+            <label for="annualSalary" class="block text-gray-700 mb-2">Annual Salary ($)</label>
+            <input type="number" id="annualSalary" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.employment_details.pay_rate.per_annum_rate || ''}">
           </div>
         </div>
-
+        
         <!-- Optional Employment History -->
-        <div class=\"space-y-4\">
-          <div class=\"flex items-center border-b pb-2\">
-            <h3 class=\"text-lg font-semibold text-gray-800\">Pre-existing Employment History</h3>
-            <span class=\"ml-2 text-xs bg-gray-200 rounded px-2 py-1 text-gray-600\">Optional</span>
+        <div class="space-y-4">
+          <div class="flex items-center border-b pb-2">
+            <h3 class="text-lg font-semibold text-gray-800">Pre-existing Employment History</h3>
+            <span class="ml-2 text-xs bg-gray-200 rounded px-2 py-1 text-gray-600">Optional</span>
           </div>
-
-          <div class=\"grid grid-cols-2 gap-4\">
+          
+          <div class="grid grid-cols-2 gap-4">
             <div>
-              <label for=\"daysEmployed\" class=\"block text-gray-700 mb-2 optional-label\">Days Employed</label>
-              <input type=\"number\" id=\"daysEmployed\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" value=\"${state.employee.accrued_employment.days_employed || 0}\">
+              <label for="daysEmployed" class="block text-gray-700 mb-2 optional-label">Days Employed</label>
+              <input type="number" id="daysEmployed" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" value="${state.employee.accrued_employment.days_employed || 0}">
             </div>
             <div>
-              <label for=\"unpaidLeave\" class=\"block text-gray-700 mb-2 optional-label\">Unpaid Leave</label>
-              <input type=\"number\" id=\"unpaidLeave\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" value=\"${state.employee.accrued_employment.unpaid_leave || 0}\">
+              <label for="unpaidLeave" class="block text-gray-700 mb-2 optional-label">Unpaid Leave</label>
+              <input type="number" id="unpaidLeave" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" value="${state.employee.accrued_employment.unpaid_leave || 0}">
             </div>
           </div>
-
-          <div class=\"grid grid-cols-2 gap-4\">
+          
+          <div class="grid grid-cols-2 gap-4">
             <div>
-              <label for=\"salaryYTD\" class=\"block text-gray-700 mb-2 optional-label\">Salary YTD ($)</label>
-              <input type=\"number\" id=\"salaryYTD\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.accrued_employment.salary_ytd || 0}\">
+              <label for="salaryYTD" class="block text-gray-700 mb-2 optional-label">Salary YTD ($)</label>
+              <input type="number" id="salaryYTD" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.accrued_employment.salary_ytd || 0}">
             </div>
             <div>
-              <label for=\"taxWithheldYTD\" class=\"block text-gray-700 mb-2 optional-label\">Tax Withheld YTD ($)</label>
-              <input type=\"number\" id=\"taxWithheldYTD\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.accrued_employment.tax_withheld_ytd || 0}\">
+              <label for="taxWithheldYTD" class="block text-gray-700 mb-2 optional-label">Tax Withheld YTD ($)</label>
+              <input type="number" id="taxWithheldYTD" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.accrued_employment.tax_withheld_ytd || 0}">
             </div>
           </div>
         </div>
-
+        
         <!-- Optional Leave Entitlements -->
-        <div class=\"space-y-4\">
-          <div class=\"flex items-center border-b pb-2\">
-            <h3 class=\"text-lg font-semibold text-gray-800\">Pre-existing Leave Entitlements</h3>
-            <span class=\"ml-2 text-xs bg-gray-200 rounded px-2 py-1 text-gray-600\">Optional</span>
+        <div class="space-y-4">
+          <div class="flex items-center border-b pb-2">
+            <h3 class="text-lg font-semibold text-gray-800">Pre-existing Leave Entitlements</h3>
+            <span class="ml-2 text-xs bg-gray-200 rounded px-2 py-1 text-gray-600">Optional</span>
           </div>
-
-          <div class=\"grid grid-cols-2 gap-4\">
+          
+          <div class="grid grid-cols-2 gap-4">
             <div>
-              <label for=\"holidayAccrued\" class=\"block text-gray-700 mb-2 optional-label\">Holiday Accrued (days)</label>
-              <input type=\"number\" id=\"holidayAccrued\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.leave_entitlements.holiday_accrued || 0}\">
+              <label for="holidayAccrued" class="block text-gray-700 mb-2 optional-label">Holiday Accrued (days)</label>
+              <input type="number" id="holidayAccrued" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.leave_entitlements.holiday_accrued || 0}">
             </div>
             <div>
-              <label for=\"holidayTaken\" class=\"block text-gray-700 mb-2 optional-label\">Holiday Taken (days)</label>
-              <input type=\"number\" id=\"holidayTaken\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.leave_entitlements.holiday_taken || 0}\">
+              <label for="holidayTaken" class="block text-gray-700 mb-2 optional-label">Holiday Taken (days)</label>
+              <input type="number" id="holidayTaken" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.leave_entitlements.holiday_taken || 0}">
             </div>
           </div>
-
-          <div class=\"grid grid-cols-2 gap-4\">
+          
+          <div class="grid grid-cols-2 gap-4">
             <div>
-              <label for=\"sickAccrued\" class=\"block text-gray-700 mb-2 optional-label\">Sick Leave Accrued (days)</label>
-              <input type=\"number\" id=\"sickAccrued\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.leave_entitlements.sick_accrued || 0}\">
+              <label for="sickAccrued" class="block text-gray-700 mb-2 optional-label">Sick Leave Accrued (days)</label>
+              <input type="number" id="sickAccrued" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.leave_entitlements.sick_accrued || 0}">
             </div>
             <div>
-              <label for=\"sickTaken\" class=\"block text-gray-700 mb-2 optional-label\">Sick Leave Taken (days)</label>
-              <input type=\"number\" id=\"sickTaken\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" min=\"0\" step=\"0.01\" value=\"${state.employee.leave_entitlements.sick_taken || 0}\">
+              <label for="sickTaken" class="block text-gray-700 mb-2 optional-label">Sick Leave Taken (days)</label>
+              <input type="number" id="sickTaken" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" min="0" step="0.01" value="${state.employee.leave_entitlements.sick_taken || 0}">
             </div>
           </div>
         </div>
-
-        <button type=\"submit\" class=\"hidden\">Submit</button>
+        
+        <button type="submit" class="hidden">Submit</button>
       </div>
     </form>
   `;
-
+  
   // Set up event handlers
   const payTypeSelect = document.getElementById('payType');
   payTypeSelect.addEventListener('change', function() {
     const hourlyContainer = document.getElementById('hourlyRateContainer');
     const salaryContainer = document.getElementById('salaryContainer');
-
+    
     if (this.value === 'hourly') {
       hourlyContainer.classList.remove('hidden');
       salaryContainer.classList.add('hidden');
@@ -1449,43 +1444,43 @@ function renderEmploymentDetails(leftSection, rightSection) {
       salaryContainer.classList.remove('hidden');
     }
   });
-
+  
   // Set up form submission
   const employmentDetailsForm = document.getElementById('employmentDetailsForm');
   employmentDetailsForm.addEventListener('submit', function(e) {
     e.preventDefault();
-
+    
     const hiredDate = document.getElementById('hiredDate').value;
     const employmentType = document.getElementById('employmentType').value;
     const payType = document.getElementById('payType').value;
-
+    
     let basePayRate = 0;
     if (payType === 'hourly') {
       basePayRate = parseFloat(document.getElementById('hourlyRate').value) || 0;
     } else if (payType === 'salary') {
       basePayRate = parseFloat(document.getElementById('annualSalary').value) || 0;
     }
-
+    
     // Calculate all pay rates
     const payRates = calculatePayRates(basePayRate, payType);
-
+    
     // Update state - required fields
     state.employee.employment_details.hired_date = hiredDate;
     state.employee.employment_details.employment_type = employmentType;
     state.employee.employment_details.pay_type = payType;
     state.employee.employment_details.pay_rate = payRates;
-
+    
     // Update state - optional fields
     state.employee.accrued_employment.days_employed = parseInt(document.getElementById('daysEmployed').value) || 0;
     state.employee.accrued_employment.unpaid_leave = parseInt(document.getElementById('unpaidLeave').value) || 0;
     state.employee.accrued_employment.salary_ytd = parseFloat(document.getElementById('salaryYTD').value) || 0;
     state.employee.accrued_employment.tax_withheld_ytd = parseFloat(document.getElementById('taxWithheldYTD').value) || 0;
-
+    
     state.employee.leave_entitlements.holiday_accrued = parseFloat(document.getElementById('holidayAccrued').value) || 0;
     state.employee.leave_entitlements.holiday_taken = parseFloat(document.getElementById('holidayTaken').value) || 0;
     state.employee.leave_entitlements.sick_accrued = parseFloat(document.getElementById('sickAccrued').value) || 0;
     state.employee.leave_entitlements.sick_taken = parseFloat(document.getElementById('sickTaken').value) || 0;
-
+    
     // Move to next step
     updateModalContent(7);
   });
@@ -1494,46 +1489,46 @@ function renderEmploymentDetails(leftSection, rightSection) {
 function renderNextOfKin(leftSection, rightSection) {
   leftSection.innerHTML = `
     <div>
-      <h2 class=\"text-sm text-gray-500 uppercase mb-2\">Step 7 of ${totalSteps}</h2>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Next of Kin</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h2 class="text-sm text-gray-500 uppercase mb-2">Step 7 of ${totalSteps}</h2>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Next of Kin</h1>
+      <p class="text-gray-700 mb-6">
         Please provide emergency contact information for this employee.
       </p>
     </div>
   `;
   rightSection.innerHTML = `
-    <form id=\"nextOfKinForm\" class=\"w-full max-w-lg bg-white p-6 rounded-lg shadow-md\">
-      <div class=\"space-y-4\">
+    <form id="nextOfKinForm" class="w-full max-w-lg bg-white p-6 rounded-lg shadow-md">
+      <div class="space-y-4">
         <div>
-          <label for=\"kinName\" class=\"block text-gray-700 mb-2\">Next of Kin Name</label>
-          <input type=\"text\" id=\"kinName\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required value=\"${state.employee.next_of_kin.name}\">
+          <label for="kinName" class="block text-gray-700 mb-2">Next of Kin Name</label>
+          <input type="text" id="kinName" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required value="${state.employee.next_of_kin.name}">
         </div>
-
+        
         <div>
-          <label for=\"kinRelationship\" class=\"block text-gray-700 mb-2\">Relationship</label>
-          <select id=\"kinRelationship\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required>
-            <option value=\"\" ${!state.employee.next_of_kin.relationship ? 'selected' : ''} disabled>Select relationship</option>
+          <label for="kinRelationship" class="block text-gray-700 mb-2">Relationship</label>
+          <select id="kinRelationship" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required>
+            <option value="" ${!state.employee.next_of_kin.relationship ? 'selected' : ''} disabled>Select relationship</option>
             ${RELATIONSHIPS.map(relation => `
-              <option value=\"${relation}\" ${state.employee.next_of_kin.relationship === relation ? 'selected' : ''}>
+              <option value="${relation}" ${state.employee.next_of_kin.relationship === relation ? 'selected' : ''}>
                 ${relation}
               </option>
             `).join('')}
           </select>
         </div>
-
+        
         <div>
-          <label for=\"kinContact\" class=\"block text-gray-700 mb-2\">Contact Number</label>
-          <input type=\"tel\" id=\"kinContact\" class=\"w-full p-2 border rounded focus:ring-2 focus:ring-purple-500\" required placeholder=\"+61 4XX XXX XXX\" value=\"${state.employee.next_of_kin.contact}\">
-          <div id=\"kinPhoneError\" class=\"error-message\">Please enter a valid Australian phone number</div>
+          <label for="kinContact" class="block text-gray-700 mb-2">Contact Number</label>
+          <input type="tel" id="kinContact" class="w-full p-2 border rounded focus:ring-2 focus:ring-purple-500" required placeholder="+61 4XX XXX XXX" value="${state.employee.next_of_kin.contact}">
+          <div id="kinPhoneError" class="error-message">Please enter a valid Australian phone number</div>
         </div>
-
-        <button type=\"submit\" class=\"w-full py-3 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors\">
+        
+        <button type="submit" class="w-full py-3 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors">
           Complete Registration
         </button>
       </div>
     </form>
   `;
-
+  
   // Set up event handlers
   const kinContact = document.getElementById('kinContact');
   const kinPhoneError = document.getElementById('kinPhoneError');
@@ -1546,28 +1541,28 @@ function renderNextOfKin(leftSection, rightSection) {
       this.classList.remove('input-error');
     }
   });
-
+  
   // Set up form submission
   const nextOfKinForm = document.getElementById('nextOfKinForm');
   nextOfKinForm.addEventListener('submit', function(e) {
     e.preventDefault();
-
+    
     const kinName = document.getElementById('kinName').value;
     const kinRelationship = document.getElementById('kinRelationship').value;
     const kinContact = document.getElementById('kinContact').value;
-
+    
     // Validate
     if (!validateAusPhone(kinContact)) {
       kinPhoneError.style.display = 'block';
       document.getElementById('kinContact').classList.add('input-error');
       return;
     }
-
+    
     // Update state
     state.employee.next_of_kin.name = kinName;
     state.employee.next_of_kin.relationship = kinRelationship;
     state.employee.next_of_kin.contact = kinContact;
-
+    
     // Move to summary
     updateModalContent(8);
   });
@@ -1580,124 +1575,124 @@ function renderSummary(leftSection, rightSection) {
   const venue = state.selectedVenue;
   const workArea = state.selectedWorkArea;
   const role = state.selectedRole;
-
+  
   // Format the date of birth
   const dobDate = new Date(employee.date_of_birth);
   const formattedDOB = dobDate.toLocaleDateString('en-AU');
-
+  
   // Format the hired date
   const hiredDate = new Date(employee.employment_details.hired_date);
   const formattedHiredDate = hiredDate.toLocaleDateString('en-AU');
-
+  
   leftSection.innerHTML = `
     <div>
-      <h1 class=\"text-3xl font-bold text-gray-900 mb-4\">Employee Summary</h1>
-      <p class=\"text-gray-700 mb-6\">
+      <h1 class="text-3xl font-bold text-gray-900 mb-4">Employee Summary</h1>
+      <p class="text-gray-700 mb-6">
         Review the employee information before final submission.
       </p>
-
-      <div class=\"mt-6\">
-        <button id=\"submitEmployeeBtn\" class=\"bg-purple-600 text-white px-6 py-3 rounded hover:bg-purple-700 transition-colors w-full\">
+      
+      <div class="mt-6">
+        <button id="submitEmployeeBtn" class="bg-purple-600 text-white px-6 py-3 rounded hover:bg-purple-700 transition-colors w-full">
           Submit Employee
         </button>
       </div>
     </div>
   `;
   rightSection.innerHTML = `
-    <div class=\"w-full max-w-lg bg-white p-6 rounded-lg shadow-md\">
-      <div class=\"space-y-6\">
+    <div class="w-full max-w-lg bg-white p-6 rounded-lg shadow-md">
+      <div class="space-y-6">
         <!-- System IDs -->
-        <div class=\"bg-gray-50 p-4 rounded-lg\">
-          <h3 class=\"text-md font-semibold text-gray-700 mb-2\">System Generated IDs</h3>
-          <div class=\"grid grid-cols-2 gap-x-4 gap-y-2\">
-            <div class=\"text-sm text-gray-500\">Linking ID:</div>
-            <div class=\"text-sm font-medium\">${employee.linking_id}</div>
-
-            <div class=\"text-sm text-gray-500\">Payroll ID:</div>
-            <div class=\"text-sm font-medium\">${employee.payroll_id}</div>
+        <div class="bg-gray-50 p-4 rounded-lg">
+          <h3 class="text-md font-semibold text-gray-700 mb-2">System Generated IDs</h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div class="text-sm text-gray-500">Linking ID:</div>
+            <div class="text-sm font-medium">${employee.linking_id}</div>
+            
+            <div class="text-sm text-gray-500">Payroll ID:</div>
+            <div class="text-sm font-medium">${employee.payroll_id}</div>
           </div>
         </div>
-
+        
         <!-- Work Assignment -->
         <div>
-          <h3 class=\"text-md font-semibold text-gray-700 mb-2\">Work Assignment</h3>
-          <div class=\"grid grid-cols-2 gap-x-4 gap-y-2\">
-            <div class=\"text-sm text-gray-500\">Company:</div>
-            <div class=\"text-sm\">${company.company_name}</div>
-
-            <div class=\"text-sm text-gray-500\">Venue:</div>
-            <div class=\"text-sm\">${venue.venue_name}</div>
-
-            <div class=\"text-sm text-gray-500\">Work Area:</div>
-            <div class=\"text-sm\">${workArea.work_area_name.charAt(0).toUpperCase() + workArea.work_area_name.slice(1)}</div>
-
-            <div class=\"text-sm text-gray-500\">Role:</div>
-            <div class=\"text-sm\">${role.role_name}</div>
+          <h3 class="text-md font-semibold text-gray-700 mb-2">Work Assignment</h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div class="text-sm text-gray-500">Company:</div>
+            <div class="text-sm">${company.company_name}</div>
+            
+            <div class="text-sm text-gray-500">Venue:</div>
+            <div class="text-sm">${venue.venue_name}</div>
+            
+            <div class="text-sm text-gray-500">Work Area:</div>
+            <div class="text-sm">${workArea.work_area_name.charAt(0).toUpperCase() + workArea.work_area_name.slice(1)}</div>
+            
+            <div class="text-sm text-gray-500">Role:</div>
+            <div class="text-sm">${role.role_name}</div>
           </div>
         </div>
-
+        
         <!-- Personal Information -->
         <div>
-          <h3 class=\"text-md font-semibold text-gray-700 mb-2\">Personal Information</h3>
-          <div class=\"grid grid-cols-2 gap-x-4 gap-y-2\">
-            <div class=\"text-sm text-gray-500\">Name:</div>
-            <div class=\"text-sm\">${employee.first_name} ${employee.last_name}</div>
-
-            <div class=\"text-sm text-gray-500\">Preferred Name:</div>
-            <div class=\"text-sm\">${employee.preferred_name}</div>
-
-            <div class=\"text-sm text-gray-500\">Date of Birth:</div>
-            <div class=\"text-sm\">${formattedDOB}</div>
-
-            <div class=\"text-sm text-gray-500\">Personal Contact:</div>
-            <div class=\"text-sm\">${employee.personal_contact}</div>
-
-            <div class=\"text-sm text-gray-500\">Work Email:</div>
-            <div class=\"text-sm\">${employee.work_email}</div>
-
-            <div class=\"text-sm text-gray-500\">Address:</div>
-            <div class=\"text-sm\">${employee.address}, ${employee.suburb}, ${employee.state} ${employee.post_code}</div>
+          <h3 class="text-md font-semibold text-gray-700 mb-2">Personal Information</h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div class="text-sm text-gray-500">Name:</div>
+            <div class="text-sm">${employee.first_name} ${employee.last_name}</div>
+            
+            <div class="text-sm text-gray-500">Preferred Name:</div>
+            <div class="text-sm">${employee.preferred_name}</div>
+            
+            <div class="text-sm text-gray-500">Date of Birth:</div>
+            <div class="text-sm">${formattedDOB}</div>
+            
+            <div class="text-sm text-gray-500">Personal Contact:</div>
+            <div class="text-sm">${employee.personal_contact}</div>
+            
+            <div class="text-sm text-gray-500">Work Email:</div>
+            <div class="text-sm">${employee.work_email}</div>
+            
+            <div class="text-sm text-gray-500">Address:</div>
+            <div class="text-sm">${employee.address}, ${employee.suburb}, ${employee.state} ${employee.post_code}</div>
           </div>
         </div>
-
+        
         <!-- Employment Details -->
         <div>
-          <h3 class=\"text-md font-semibold text-gray-700 mb-2\">Employment Details</h3>
-          <div class=\"grid grid-cols-2 gap-x-4 gap-y-2\">
-            <div class=\"text-sm text-gray-500\">Hired Date:</div>
-            <div class=\"text-sm\">${formattedHiredDate}</div>
-
-            <div class=\"text-sm text-gray-500\">Employment Type:</div>
-            <div class=\"text-sm\">${employee.employment_details.employment_type.charAt(0).toUpperCase() + employee.employment_details.employment_type.slice(1)}</div>
-
-            <div class=\"text-sm text-gray-500\">Pay Type:</div>
-            <div class=\"text-sm\">${employee.employment_details.pay_type.charAt(0).toUpperCase() + employee.employment_details.pay_type.slice(1)}</div>
-
-            <div class=\"text-sm text-gray-500\">${employee.employment_details.pay_type === 'hourly' ? 'Hourly Rate:' : 'Annual Salary:'}</div>
-            <div class=\"text-sm\">$${employee.employment_details.pay_type === 'hourly' ?
-              employee.employment_details.pay_rate.hourly_rate.toFixed(2) :
+          <h3 class="text-md font-semibold text-gray-700 mb-2">Employment Details</h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div class="text-sm text-gray-500">Hired Date:</div>
+            <div class="text-sm">${formattedHiredDate}</div>
+            
+            <div class="text-sm text-gray-500">Employment Type:</div>
+            <div class="text-sm">${employee.employment_details.employment_type.charAt(0).toUpperCase() + employee.employment_details.employment_type.slice(1)}</div>
+            
+            <div class="text-sm text-gray-500">Pay Type:</div>
+            <div class="text-sm">${employee.employment_details.pay_type.charAt(0).toUpperCase() + employee.employment_details.pay_type.slice(1)}</div>
+            
+            <div class="text-sm text-gray-500">${employee.employment_details.pay_type === 'hourly' ? 'Hourly Rate:' : 'Annual Salary:'}</div>
+            <div class="text-sm">$${employee.employment_details.pay_type === 'hourly' ? 
+              employee.employment_details.pay_rate.hourly_rate.toFixed(2) : 
               employee.employment_details.pay_rate.per_annum_rate.toFixed(2)}</div>
           </div>
         </div>
-
+        
         <!-- Next of Kin -->
         <div>
-          <h3 class=\"text-md font-semibold text-gray-700 mb-2\">Emergency Contact</h3>
-          <div class=\"grid grid-cols-2 gap-x-4 gap-y-2\">
-            <div class=\"text-sm text-gray-500\">Name:</div>
-            <div class=\"text-sm\">${employee.next_of_kin.name}</div>
-
-            <div class=\"text-sm text-gray-500\">Relationship:</div>
-            <div class=\"text-sm\">${employee.next_of_kin.relationship}</div>
-
-            <div class=\"text-sm text-gray-500\">Contact:</div>
-            <div class=\"text-sm\">${employee.next_of_kin.contact}</div>
+          <h3 class="text-md font-semibold text-gray-700 mb-2">Emergency Contact</h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div class="text-sm text-gray-500">Name:</div>
+            <div class="text-sm">${employee.next_of_kin.name}</div>
+            
+            <div class="text-sm text-gray-500">Relationship:</div>
+            <div class="text-sm">${employee.next_of_kin.relationship}</div>
+            
+            <div class="text-sm text-gray-500">Contact:</div>
+            <div class="text-sm">${employee.next_of_kin.contact}</div>
           </div>
         </div>
       </div>
     </div>
   `;
-
+  
   // Set up event handler for the submit button
   document.getElementById('submitEmployeeBtn').addEventListener('click', submitEmployeeData);
 }
@@ -1708,15 +1703,15 @@ async function submitEmployeeData() {
     const loadingOverlay = document.createElement('div');
     loadingOverlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
     loadingOverlay.innerHTML = `
-      <div class=\"bg-white p-8 rounded-lg shadow-lg\">
-        <div class=\"flex items-center space-x-4\">
-          <div class=\"animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600\"></div>
-          <p class=\"text-lg text-gray-700\">Submitting employee data...</p>
+      <div class="bg-white p-8 rounded-lg shadow-lg">
+        <div class="flex items-center space-x-4">
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+          <p class="text-lg text-gray-700">Submitting employee data...</p>
         </div>
       </div>
     `;
     document.body.appendChild(loadingOverlay);
-
+    
     // Prepare the submission data
     const submissionData = {
       // Required fields
@@ -1730,7 +1725,7 @@ async function submitEmployeeData() {
       work_area_name: state.selectedWorkArea.work_area_name,
       role_id: state.selectedRole.role_id,
       role_name: state.selectedRole.role_name,
-
+      
       // Personal details
       first_name: state.employee.first_name,
       last_name: state.employee.last_name,
@@ -1743,30 +1738,30 @@ async function submitEmployeeData() {
       personal_contact: state.employee.personal_contact,
       work_email: state.employee.work_email,
       password: state.employee.password,
-
+      
       // Next of kin
       next_of_kin: state.employee.next_of_kin,
-
+      
       // Employment details
       employment_details: state.employee.employment_details,
-
+      
       // Optional fields
       leave_entitlements: state.employee.leave_entitlements,
       accrued_employment: state.employee.accrued_employment,
-
+      
       // Permissions (default to empty)
       permissions: state.employee.permissions
     };
-
+    
     // Submit the data to the API
     const result = await submitEmployeeDataToAPI(submissionData);
-
+    
     // Remove loading overlay
     document.body.removeChild(loadingOverlay);
-
+    
     // Show success message
     alert(`Employee successfully onboarded! Employee ID: ${result.employee_id}`);
-
+    
     // Redirect to the employees list
     window.location.href = '/employees';
   } catch (error) {
@@ -1775,7 +1770,7 @@ async function submitEmployeeData() {
     if (loadingOverlay) {
       document.body.removeChild(loadingOverlay);
     }
-
+    
     console.error('Error submitting employee data:', error);
     alert(`Error: ${error.message || 'Unknown error occurred'}`);
   }
@@ -1825,12 +1820,12 @@ async function initEmployeeAddressSelection() {
     state.employee.state = document.getElementById('employee-administrative_area_level_1-input').value;
     state.employee.post_code = document.getElementById('employee-postal_code-input').value;
     state.employee.country = document.getElementById('employee-country-input').value;
-
+    
     document.getElementById('address').value = state.employee.address;
     document.getElementById('suburb').value = state.employee.suburb;
     document.getElementById('state').value = state.employee.state;
     document.getElementById('postCode').value = state.employee.post_code;
-
+    
     closeEmployeeAddressModal();
   });
   employeeAddressInitialized = true;
@@ -1960,7 +1955,7 @@ function autocompleteState(input) {
 document.addEventListener('DOMContentLoaded', async () => {
   // Initialize current user ID
   state.currentUserId = getCurrentUserId();
-
+  
   // Fetch roles from API early to have them available
   try {
     const fetchedRoles = await fetchRolesFromAPI();
@@ -1975,10 +1970,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     ROLES = getFallbackRoles();
     console.warn('Using fallback roles due to error:', error);
   }
-
+  
   // Start with the welcome screen
   updateModalContent(1);
-
+  
   // Set up navigation event listeners
   document.getElementById('backBtn').addEventListener('click', (e) => {
     e.preventDefault();
@@ -1994,7 +1989,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (currentStep < totalSteps + 1) updateModalContent(currentStep + 1);
     }
   });
-
+  
   // Set up modal close button for employee address modal
   document.getElementById('closeEmployeeAddressModal').addEventListener('click', (e) => {
     e.preventDefault();
@@ -2002,9 +1997,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 });
 
-/***** INITIALIZATION *****/
-document.addEventListener('DOMContentLoaded', () => {
-  updateModalContent(1);
-});
-""") }}
-{% endblock %}
+    /***** INITIALIZATION *****/
+    document.addEventListener('DOMContentLoaded', () => {
+      updateModalContent(1);
+    });
+  </script>
+</body>
+</html>
