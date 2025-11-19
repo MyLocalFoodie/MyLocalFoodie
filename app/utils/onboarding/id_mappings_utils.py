@@ -8,6 +8,7 @@ It uses:
   - generate_linking_id_with_seq() and generate_payroll_id_with_seq() which accept a sequence number.
 """
 
+import os
 import re
 import logging
 from pymongo import MongoClient
@@ -15,7 +16,13 @@ from pymongo import MongoClient
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
-client = MongoClient("mongodb+srv://disco_stu:masterJ2013@mylocalfoodie.var8r.mongodb.net/")
+# SECURITY: Use environment variable for MongoDB connection
+# DO NOT hardcode credentials in source code
+MONGODB_URI = os.getenv("MONGODB_URI")
+if not MONGODB_URI:
+    raise RuntimeError("MONGODB_URI environment variable is not set. Cannot establish database connection.")
+
+client = MongoClient(MONGODB_URI)
 db = client["MyCookBook"]
 business_users = db["business_users"]
 

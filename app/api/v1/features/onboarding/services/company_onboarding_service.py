@@ -52,61 +52,15 @@ from app.utils.validation.input_validators import (
     validate_phone,
     ValidationError as InputValidationError,
 )
+from app.utils.onboarding.phoneNumber_validator_utils import validate_aus_phone_number
+from app.utils.onboarding.acn_validator_helper_utils import validate_acn
 
 logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# ACN Validation
+# ACN Normalization (utility function)
 # ---------------------------------------------------------------------------
-
-def validate_acn(acn: str) -> bool:
-    """
-    Validate Australian Company Number (ACN) format and checksum.
-
-    ACN format: XXX XXX XXX (9 digits)
-    Uses weighted checksum algorithm as per ASIC specifications.
-
-    Args:
-        acn: ACN string (can be with or without spaces)
-
-    Returns:
-        bool: True if valid, False otherwise
-
-    Example:
-        >>> validate_acn("123 456 782")  # Valid checksum
-        True
-        >>> validate_acn("123456782")     # Valid checksum (no spaces)
-        True
-        >>> validate_acn("123 456 789")   # Invalid checksum
-        False
-    """
-    if not acn:
-        return False
-
-    # Remove spaces and validate format
-    clean_acn = acn.replace(" ", "")
-
-    if len(clean_acn) != 9:
-        return False
-
-    if not clean_acn.isdigit():
-        return False
-
-    # ACN checksum validation (ASIC algorithm)
-    # Weights: 8, 7, 6, 5, 4, 3, 2, 1 for first 8 digits
-    weights = [8, 7, 6, 5, 4, 3, 2, 1]
-    digits = [int(d) for d in clean_acn]
-
-    # Calculate weighted sum of first 8 digits
-    weighted_sum = sum(digit * weight for digit, weight in zip(digits[:8], weights))
-
-    # Calculate check digit
-    remainder = weighted_sum % 10
-    check_digit = (10 - remainder) % 10
-
-    # Verify check digit matches the 9th digit
-    return check_digit == digits[8]
 
 
 def normalize_acn(acn: str) -> str:
@@ -218,6 +172,14 @@ class CompanyOnboardingService:
         existing = BusinessEntity.objects(ACN=normalized_acn).first()
         if existing:
             raise ValueError(f"Company with ACN {normalized_acn} already exists")
+
+        # Step 2a: Validate admin user phone number (Australian standards)
+        admin_phone = admin_user.get("phone")
+        if admin_phone and not validate_aus_phone_number(admin_phone):
+            raise ValueError(
+                f"Invalid admin phone number: {admin_phone}. "
+                f"Must be a valid Australian phone number (domestic, mobile, toll-free, or international)."
+            )
 
         # Step 3: Generate unique company ID
         company_id = generate_company_id(db)
