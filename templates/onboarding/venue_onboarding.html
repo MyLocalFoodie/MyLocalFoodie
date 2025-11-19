@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"/>
   <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
-  <style>
+  <style nonce="{{ csp_nonce() }}">
     body {
       font-family: 'Open Sans', Arial, sans-serif;
     }
@@ -109,7 +109,7 @@
   </div>
 
   <!-- Venue Address Selection Modal (Hidden by default) -->
-  <div id="venueAddressModal" style="display: none;" class="fixed inset-0 flex items-center justify-center z-50">
+  <div id="venueAddressModal" class="hidden fixed inset-0 flex items-center justify-center z-50">
     <div class="bg-white w-full max-w-3xl h-[575px] rounded-lg shadow-xl relative overflow-auto">
       <a href="#" id="closeVenueAddressModal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-xl">
         <i class="fas fa-times"></i>
@@ -139,7 +139,7 @@
     </div>
   </div>
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     /***** STATE & UTILITY FUNCTIONS *****/
     const state = {
       // Company details (will be filled from URL parameters or input)
