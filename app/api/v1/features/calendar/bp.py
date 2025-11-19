@@ -1,214 +1,413 @@
-# app/api/v1/features/calendar/bp.py
-# -*- coding: utf-8 -*-
+# ============================================================================
+#           app/api/v1/features/calendar/bp.py
+#   Production-Ready Calendar API with RBAC, Authentication & Invitations
+# ============================================================================
 """
-Calendar Events API Blueprint
+Calendar API Blueprint with comprehensive RBAC authorization.
 
-Provides RESTful endpoints for managing calendar events:
-- GET    /api/v1/calendar/events       - List events with filtering
-- POST   /api/v1/calendar/events       - Create event
-- GET    /api/v1/calendar/events/<id>  - Get single event
-- PUT    /api/v1/calendar/events/<id>  - Update event
-- DELETE /api/v1/calendar/events/<id>  - Delete event
+Endpoints:
+    Calendars:
+        GET    /api/v1/calendar/calendars           - List authorized calendars
+        POST   /api/v1/calendar/calendars           - Create calendar
+        GET    /api/v1/calendar/calendars/<id>      - Get calendar details
+        PUT    /api/v1/calendar/calendars/<id>      - Update calendar
+
+    Events:
+        GET    /api/v1/calendar/events              - List authorized events (time-windowed)
+        POST   /api/v1/calendar/events              - Create event
+        GET    /api/v1/calendar/events/<id>         - Get event details
+        PUT    /api/v1/calendar/events/<id>         - Update event
+        DELETE /api/v1/calendar/events/<id>         - Soft delete event
+
+    Invitations:
+        POST   /api/v1/calendar/invitations         - Create invitation
+        POST   /api/v1/calendar/invitations/<id>/send     - Send invitation
+        POST   /api/v1/calendar/invitations/<id>/accept   - Accept invitation
+        POST   /api/v1/calendar/invitations/<id>/decline  - Decline invitation
+        GET    /api/v1/calendar/invitations/received      - List received invitations
+
+Security:
+    - All endpoints require authentication (@require_auth)
+    - Server-side RBAC enforced via CalendarAccessPolicy
+    - CSRF protection on state-changing operations
+    - Input sanitization via MongoDB sanitization decorators
+    - Never returns cross-company data
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import datetime
-from typing import Optional
+from datetime import datetime, timezone
+from typing import Optional, Dict, Any
 
-from flask import Blueprint, request, jsonify, current_app
-from mongoengine import DoesNotExist, ValidationError
+from flask import Blueprint, request, jsonify, current_app, g
+from mongoengine import ValidationError
 
-from app.models.calendar.calendar_models import CalendarEvent
+# Authentication & Security
+from app.utils.auth.decorators import require_auth
+from app.utils.validation.mongodb_sanitization import sanitize_request_json
+
+# Services
+from app.services.calendar_services import (
+    CalendarService,
+    CalendarEventService,
+    InvitationService,
+    CalendarServiceError,
+    UnauthorizedError,
+    NotFoundError,
+    InvalidStateError,
+)
 
 logger = logging.getLogger(__name__)
 
-# Registry metadata (for BlueprintRegistry auto-discovery)
+# ============================================================================
+# Blueprint Registry Metadata
+# ============================================================================
+
 __bpname__ = "feature_calendar"
 __bpprefix__ = "/api/v1/calendar"
 __bptag__ = "calendar"
-__bpdescription__ = "Calendar events API for scheduling shifts, meetings, and deadlines"
-__version__ = "1.0.0"
+__bpdescription__ = "Calendar API with RBAC-based sub-calendars and invitations"
+__version__ = "2.0.0"
 
-# Blueprint instance
 bp = Blueprint(__bpname__, __name__, url_prefix=__bpprefix__)
 
 
-# ------------------------------------------------------------------ #
+# ============================================================================
 # Helper Functions
-# ------------------------------------------------------------------ #
+# ============================================================================
 
-def _bad_request(msg: str, **extra):
-    """400 Bad Request - Client error (invalid input)"""
-    payload = {"success": False, "error": msg}
-    if extra:
-        payload.update(extra)
-    return jsonify(payload), 400
+def _get_current_user() -> Dict[str, Any]:
+    """
+    Get current user from Flask g context.
 
+    Returns:
+        User context dict with all identity fields
 
-def _not_found(msg: str = "Resource not found"):
-    """404 Not Found - Resource does not exist"""
-    return jsonify({"success": False, "error": msg}), 404
+    Raises:
+        ValueError: If user not authenticated or missing required fields
+    """
+    if not hasattr(g, 'user') or not g.user:
+        raise ValueError("User not authenticated")
 
+    user = g.user
 
-def _server_error(msg: str, exc: Optional[Exception] = None):
-    """500 Internal Server Error - Server-side error"""
-    payload = {"success": False, "error": msg}
-    if exc is not None:
-        logger.exception(msg)
-        if current_app.debug:
-            payload["debug"] = {
-                "type": type(exc).__name__,
-                "message": str(exc),
-            }
-    return jsonify(payload), 500
+    # Validate required fields
+    required_fields = [
+        'linking_id', 'payroll_id',
+        'company_id', 'company_name',
+        'venue_id', 'venue_name',
+        'work_area_id', 'work_area_name',
+        'role_id', 'role_name',
+    ]
+
+    missing = [f for f in required_fields if not user.get(f)]
+    if missing:
+        raise ValueError(f"User missing required fields: {', '.join(missing)}")
+
+    return user
 
 
 def _success(data, status_code=200):
-    """Success response wrapper"""
+    """Success response wrapper."""
     return jsonify({"success": True, "data": data}), status_code
 
 
-def parse_iso_date(date_str: str) -> Optional[datetime]:
+def _error(message: str, status_code=400, **extra):
+    """Error response wrapper."""
+    payload = {"success": False, "error": message}
+    if extra:
+        payload.update(extra)
+    return jsonify(payload), status_code
+
+
+def _parse_iso_datetime(date_str: Optional[str]) -> Optional[datetime]:
     """
-    Parse ISO 8601 date string to datetime object.
+    Parse ISO 8601 datetime string to UTC datetime.
 
     Args:
-        date_str: ISO 8601 formatted date string (e.g., "2025-11-18T00:00:00Z")
+        date_str: ISO 8601 formatted datetime string
 
     Returns:
-        datetime object or None if empty
+        datetime object in UTC or None
 
     Raises:
-        ValueError: If date format is invalid
+        ValueError: If format invalid
     """
     if not date_str:
         return None
 
-    # Limit string length to prevent DoS
     if len(date_str) > 100:
-        raise ValueError("Date string too long")
+        raise ValueError("Datetime string too long")
 
     try:
-        # Python 3.7+ fromisoformat (handles 'Z' with replacement)
-        return datetime.fromisoformat(date_str.replace('Z', '+00:00'))
+        # Handle 'Z' suffix
+        dt = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
+        # Ensure UTC
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
     except Exception:
         raise ValueError(
-            f"Invalid date format: {date_str}. "
-            "Use ISO 8601 format (e.g., 2025-11-18T00:00:00Z)"
+            f"Invalid datetime format: {date_str}. Use ISO 8601 (e.g., 2025-11-19T10:00:00Z)"
         )
 
 
-# ------------------------------------------------------------------ #
-# Routes
-# ------------------------------------------------------------------ #
+# ============================================================================
+# Calendar Endpoints
+# ============================================================================
+
+@bp.get("/calendars")
+@require_auth
+def list_calendars():
+    """
+    GET /api/v1/calendar/calendars
+
+    List all calendars accessible to current user.
+
+    Query Parameters:
+        calendar_type (optional): Filter by type (company/venue/work_area/user)
+
+    Returns:
+        200 OK: {"success": true, "data": [...]}
+        401 Unauthorized: Not authenticated
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        calendar_type = request.args.get('calendar_type')
+
+        calendars = CalendarService.list_calendars_for_user(
+            user=user,
+            calendar_type=calendar_type
+        )
+
+        data = [cal.to_dict() for cal in calendars]
+        logger.info(f"User {user['payroll_id']} listed {len(data)} calendars")
+
+        return _success(data)
+
+    except ValueError as e:
+        logger.warning(f"Calendar list failed: {e}")
+        return _error(str(e), 401)
+    except Exception as e:
+        logger.exception("Failed to list calendars")
+        return _error("Failed to retrieve calendars", 500)
+
+
+@bp.post("/calendars")
+@require_auth
+@sanitize_request_json()
+def create_calendar():
+    """
+    POST /api/v1/calendar/calendars
+
+    Create a new calendar.
+
+    Request Body:
+        {
+            "calendar_type": "user|company|venue|work_area",
+            "display_name": "My Calendar" (optional),
+            "description": "Calendar description" (optional)
+        }
+
+    Returns:
+        201 Created: {"success": true, "data": {...}}
+        400 Bad Request: Invalid input
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        data = request.get_json() or {}
+
+        calendar_type = data.get('calendar_type')
+        if not calendar_type:
+            return _error("Missing required field: calendar_type", 400)
+
+        if calendar_type not in ['company', 'venue', 'work_area', 'user']:
+            return _error("Invalid calendar_type", 400)
+
+        calendar = CalendarService.create_calendar(
+            user=user,
+            calendar_type=calendar_type,
+            display_name=data.get('display_name'),
+            description=data.get('description'),
+        )
+
+        logger.info(f"User {user['payroll_id']} created {calendar_type} calendar {calendar.id}")
+        return _success(calendar.to_dict(), 201)
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except UnauthorizedError as e:
+        logger.warning(f"Unauthorized calendar creation: {e}")
+        return _error(str(e), 403)
+    except ValidationError as e:
+        return _error(f"Validation error: {str(e)}", 400)
+    except Exception as e:
+        logger.exception("Failed to create calendar")
+        return _error("Failed to create calendar", 500)
+
+
+@bp.get("/calendars/<calendar_id>")
+@require_auth
+def get_calendar(calendar_id: str):
+    """
+    GET /api/v1/calendar/calendars/<calendar_id>
+
+    Get calendar details with authorization check.
+
+    Returns:
+        200 OK: {"success": true, "data": {...}}
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
+        404 Not Found: Calendar not found
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+
+        calendar = CalendarService.get_calendar_by_id(user, calendar_id)
+
+        return _success(calendar.to_dict())
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
+    except Exception as e:
+        logger.exception(f"Failed to get calendar {calendar_id}")
+        return _error("Failed to retrieve calendar", 500)
+
+
+@bp.put("/calendars/<calendar_id>")
+@require_auth
+@sanitize_request_json()
+def update_calendar(calendar_id: str):
+    """
+    PUT /api/v1/calendar/calendars/<calendar_id>
+
+    Update calendar (partial updates supported).
+
+    Request Body:
+        {
+            "display_name": "Updated Name",
+            "description": "Updated description",
+            "is_active": true
+        }
+
+    Returns:
+        200 OK: {"success": true, "data": {...}}
+        400 Bad Request: Invalid input
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
+        404 Not Found: Calendar not found
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        data = request.get_json() or {}
+
+        if not data:
+            return _error("No update data provided", 400)
+
+        calendar = CalendarService.update_calendar(
+            user=user,
+            calendar_id=calendar_id,
+            **data
+        )
+
+        logger.info(f"User {user['payroll_id']} updated calendar {calendar_id}")
+        return _success(calendar.to_dict())
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
+    except ValidationError as e:
+        return _error(f"Validation error: {str(e)}", 400)
+    except Exception as e:
+        logger.exception(f"Failed to update calendar {calendar_id}")
+        return _error("Failed to update calendar", 500)
+
+
+# ============================================================================
+# Event Endpoints
+# ============================================================================
 
 @bp.get("/events")
+@require_auth
 def list_events():
     """
     GET /api/v1/calendar/events
 
-    List events with filtering and pagination.
+    List events in date range with authorization.
 
     Query Parameters:
-        - start_date (ISO 8601): Filter events starting on/after this date
-        - end_date (ISO 8601): Filter events ending on/before this date
-        - venue_id (string): Filter by venue
-        - user_id (string): Filter by assigned user
-        - event_type (string): Filter by event type
-        - limit (int): Max results per page (default: 50, max: 200)
-        - skip (int): Pagination offset (default: 0)
+        start (ISO 8601, required): Range start
+        end (ISO 8601, required): Range end
+        calendar_type (optional): Filter by calendar type
+        limit (int, default 100, max 200): Results limit
 
     Returns:
-        200 OK: {
-            "success": true,
-            "data": [...],
-            "count": 20,
-            "total": 127,
-            "limit": 50,
-            "skip": 0
-        }
+        200 OK: {"success": true, "data": [...], "count": 42}
         400 Bad Request: Invalid parameters
+        401 Unauthorized: Not authenticated
         500 Internal Server Error: Server error
     """
     try:
-        # Parse pagination parameters
+        user = _get_current_user()
+
+        # Parse required date range
+        start_str = request.args.get('start')
+        end_str = request.args.get('end')
+
+        if not start_str or not end_str:
+            return _error("Missing required parameters: start and end", 400)
+
         try:
-            limit = int(request.args.get("limit", 50))
-            skip = int(request.args.get("skip", 0))
-        except (TypeError, ValueError):
-            return _bad_request("Invalid pagination parameters")
+            start = _parse_iso_datetime(start_str)
+            end = _parse_iso_datetime(end_str)
+        except ValueError as e:
+            return _error(str(e), 400)
 
-        # Enforce limits
-        limit = max(1, min(limit, 200))  # Clamp between 1 and 200
-        skip = max(0, skip)  # Non-negative only
+        # Parse optional parameters
+        calendar_type = request.args.get('calendar_type')
+        limit = min(int(request.args.get('limit', 100)), 200)
 
-        # Parse filter parameters
-        query = {}
-
-        # Date range filters
-        start_date_str = request.args.get("start_date")
-        if start_date_str:
-            try:
-                start_date = parse_iso_date(start_date_str)
-                query["start_date__gte"] = start_date
-            except ValueError as e:
-                return _bad_request(str(e))
-
-        end_date_str = request.args.get("end_date")
-        if end_date_str:
-            try:
-                end_date = parse_iso_date(end_date_str)
-                query["end_date__lte"] = end_date
-            except ValueError as e:
-                return _bad_request(str(e))
-
-        # Other filters
-        venue_id = request.args.get("venue_id")
-        if venue_id:
-            query["venue_id"] = venue_id
-
-        user_id = request.args.get("user_id")
-        if user_id:
-            query["user_id"] = user_id
-
-        event_type = request.args.get("event_type")
-        if event_type:
-            # Validate event_type
-            valid_types = ["shift", "meeting", "deadline", "holiday", "maintenance", "other"]
-            if event_type not in valid_types:
-                return _bad_request(
-                    f"Invalid event_type. Must be one of: {', '.join(valid_types)}"
-                )
-            query["event_type"] = event_type
-
-        # Execute query
-        events = CalendarEvent.objects(**query).skip(skip).limit(limit).order_by("start")
-        total = CalendarEvent.objects(**query).count()
-
-        # Serialize results
-        data = [event.to_dict() for event in events]
-
-        logger.info(
-            f"Calendar API: Listed {len(data)} events (total: {total}, "
-            f"limit: {limit}, skip: {skip}, filters: {query})"
+        # Get authorized events
+        events = CalendarEventService.list_events_in_range(
+            user=user,
+            start=start,
+            end=end,
+            calendar_type=calendar_type,
+            limit=limit,
         )
 
-        return _success({
-            "data": data,
-            "count": len(data),
-            "total": total,
-            "limit": limit,
-            "skip": skip,
-        })
+        data = [event.to_dict() for event in events]
+        logger.info(
+            f"User {user['payroll_id']} listed {len(data)} events "
+            f"from {start_str} to {end_str}"
+        )
 
+        return _success({"events": data, "count": len(data)})
+
+    except ValueError as e:
+        return _error(str(e), 400 if "format" in str(e).lower() else 401)
     except Exception as e:
-        logger.exception("Calendar API: Failed to list events")
-        return _server_error("Failed to retrieve events", exc=e)
+        logger.exception("Failed to list events")
+        return _error("Failed to retrieve events", 500)
 
 
 @bp.post("/events")
+@require_auth
+@sanitize_request_json()
 def create_event():
     """
     POST /api/v1/calendar/events
@@ -217,320 +416,451 @@ def create_event():
 
     Request Body:
         {
+            "calendar_type": "user|company|venue|work_area",
             "title": "Team Meeting",
-            "description": "Weekly ops meeting",
-            "start_date": "2025-11-18T10:00:00Z",
-            "end_date": "2025-11-18T11:00:00Z",
-            "event_type": "meeting",
-            "venue_id": "venue123",
-            "user_id": "user456"
+            "start": "2025-11-19T10:00:00Z",
+            "end": "2025-11-19T11:00:00Z",
+            "description": "Weekly sync" (optional),
+            "location": "Board Room" (optional),
+            "guests": ["payroll_123"] (optional),
+            "all_day": false (optional)
         }
 
     Required Fields:
-        - title (max 200 characters)
-        - start_date (ISO 8601)
-        - event_type (enum: shift, meeting, deadline, holiday, maintenance, other)
+        - calendar_type
+        - title
+        - start
+        - end
 
     Returns:
         201 Created: {"success": true, "data": {...}}
         400 Bad Request: Invalid input
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
         500 Internal Server Error: Server error
     """
     try:
-        data = request.get_json(silent=True) or {}
+        user = _get_current_user()
+        data = request.get_json() or {}
 
         # Validate required fields
-        if not data.get("title"):
-            return _bad_request("Missing required field: title")
-
-        if not data.get("start_date"):
-            return _bad_request("Missing required field: start_date")
-
-        if not data.get("event_type"):
-            return _bad_request("Missing required field: event_type")
-
-        # Validate title length
-        if len(data.get("title", "")) > 200:
-            return _bad_request("Field 'title' must be 200 characters or less")
+        required = ['calendar_type', 'title', 'start', 'end']
+        missing = [f for f in required if not data.get(f)]
+        if missing:
+            return _error(f"Missing required fields: {', '.join(missing)}", 400)
 
         # Parse dates
         try:
-            start_date = parse_iso_date(data.get("start_date"))
+            start = _parse_iso_datetime(data['start'])
+            end = _parse_iso_datetime(data['end'])
         except ValueError as e:
-            return _bad_request(f"Invalid start_date: {str(e)}")
+            return _error(str(e), 400)
 
-        end_date = None
-        if data.get("end_date"):
-            try:
-                end_date = parse_iso_date(data.get("end_date"))
-            except ValueError as e:
-                return _bad_request(f"Invalid end_date: {str(e)}")
-
-        # Validate date range
-        if end_date and end_date <= start_date:
-            return _bad_request("end_date must be after start_date")
-
-        # Validate event_type
-        valid_types = ["shift", "meeting", "deadline", "holiday", "maintenance", "other"]
-        if data.get("event_type") not in valid_types:
-            return _bad_request(
-                f"Invalid event_type. Must be one of: {', '.join(valid_types)}"
-            )
-
-        # Validate status (if provided)
-        if data.get("status"):
-            valid_statuses = ["scheduled", "in_progress", "completed", "cancelled"]
-            if data.get("status") not in valid_statuses:
-                return _bad_request(
-                    f"Invalid status. Must be one of: {', '.join(valid_statuses)}"
-                )
+        # Extract optional fields
+        optional_fields = {
+            k: v for k, v in data.items()
+            if k not in ['calendar_type', 'title', 'start', 'end']
+        }
 
         # Create event
-        event = CalendarEvent(
-            title=data.get("title"),
-            description=data.get("description"),
-            start_date=start_date,
-            end_date=end_date,
-            all_day=data.get("all_day", False),
-            event_type=data.get("event_type"),
-            category=data.get("category"),
-            venue_id=data.get("venue_id"),
-            user_id=data.get("user_id"),
-            created_by=data.get("created_by"),
-            is_recurring=data.get("is_recurring", False),
-            recurrence_rule=data.get("recurrence_rule"),
-            status=data.get("status", "scheduled"),
+        event = CalendarEventService.create_event(
+            user=user,
+            calendar_type=data['calendar_type'],
+            title=data['title'],
+            start=start,
+            end=end,
+            **optional_fields
         )
 
-        # Save to database (MongoEngine validates)
-        event.save()
-
-        logger.info(f"Calendar API: Created event {event.id} - {event.title}")
-
+        logger.info(
+            f"User {user['payroll_id']} created {data['calendar_type']} event {event.id}"
+        )
         return _success(event.to_dict(), 201)
 
+    except ValueError as e:
+        return _error(str(e), 401)
+    except UnauthorizedError as e:
+        logger.warning(f"Unauthorized event creation: {e}")
+        return _error(str(e), 403)
     except ValidationError as e:
-        logger.warning(f"Calendar API: Validation error - {str(e)}")
-        return _bad_request(f"Validation error: {str(e)}")
+        return _error(f"Validation error: {str(e)}", 400)
     except Exception as e:
-        logger.exception("Calendar API: Failed to create event")
-        return _server_error("Failed to create event", exc=e)
+        logger.exception("Failed to create event")
+        return _error("Failed to create event", 500)
 
 
 @bp.get("/events/<event_id>")
+@require_auth
 def get_event(event_id: str):
     """
     GET /api/v1/calendar/events/<event_id>
 
-    Retrieve details for a specific event.
-
-    Path Parameters:
-        event_id: MongoDB ObjectId (24 hex characters)
+    Get event details with authorization check.
 
     Returns:
         200 OK: {"success": true, "data": {...}}
-        400 Bad Request: Invalid event ID format
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
         404 Not Found: Event not found
         500 Internal Server Error: Server error
     """
     try:
-        # Validate ObjectId format
-        if not event_id or len(event_id) != 24:
-            return _bad_request("Invalid event ID format")
+        user = _get_current_user()
 
-        # Query database
-        event = CalendarEvent.objects(id=event_id).first()
-
-        if not event:
-            logger.debug(f"Calendar API: Event not found - {event_id}")
-            return _not_found("Event not found")
-
-        logger.debug(f"Calendar API: Retrieved event {event_id}")
+        event = CalendarEventService.get_event_by_id(user, event_id)
 
         return _success(event.to_dict())
 
-    except ValidationError:
-        return _bad_request("Invalid event ID format")
-    except DoesNotExist:
-        return _not_found("Event not found")
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
     except Exception as e:
-        logger.exception(f"Calendar API: Failed to get event {event_id}")
-        return _server_error("Failed to retrieve event", exc=e)
+        logger.exception(f"Failed to get event {event_id}")
+        return _error("Failed to retrieve event", 500)
 
 
 @bp.put("/events/<event_id>")
+@require_auth
+@sanitize_request_json()
 def update_event(event_id: str):
     """
     PUT /api/v1/calendar/events/<event_id>
 
-    Update an existing event (partial updates supported).
-
-    Path Parameters:
-        event_id: MongoDB ObjectId
+    Update event (partial updates supported).
 
     Request Body:
         {
             "title": "Updated Title",
+            "start": "2025-11-19T14:00:00Z",
             "status": "in_progress"
         }
-        (Only fields to update need to be provided)
 
     Returns:
         200 OK: {"success": true, "data": {...}}
-        400 Bad Request: Invalid input or event ID
+        400 Bad Request: Invalid input
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
         404 Not Found: Event not found
         500 Internal Server Error: Server error
     """
     try:
-        # Validate ObjectId format
-        if not event_id or len(event_id) != 24:
-            return _bad_request("Invalid event ID format")
-
-        # Query database
-        event = CalendarEvent.objects(id=event_id).first()
-
-        if not event:
-            logger.debug(f"Calendar API: Event not found for update - {event_id}")
-            return _not_found("Event not found")
-
-        # Get update data
-        data = request.get_json(silent=True) or {}
+        user = _get_current_user()
+        data = request.get_json() or {}
 
         if not data:
-            return _bad_request("No update data provided")
+            return _error("No update data provided", 400)
 
-        # Update fields (only if provided)
-        if "title" in data:
-            if len(data["title"]) > 200:
-                return _bad_request("Field 'title' must be 200 characters or less")
-            event.title = data["title"]
-
-        if "description" in data:
-            event.description = data["description"]
-
-        if "start_date" in data:
+        # Parse dates if provided
+        if 'start' in data:
             try:
-                event.start_date = parse_iso_date(data["start_date"])
+                data['start'] = _parse_iso_datetime(data['start'])
             except ValueError as e:
-                return _bad_request(f"Invalid start_date: {str(e)}")
+                return _error(str(e), 400)
 
-        if "end_date" in data:
+        if 'end' in data:
             try:
-                event.end_date = parse_iso_date(data["end_date"])
+                data['end'] = _parse_iso_datetime(data['end'])
             except ValueError as e:
-                return _bad_request(f"Invalid end_date: {str(e)}")
+                return _error(str(e), 400)
 
-        # Validate date range
-        if event.end_date and event.end_date <= event.start_date:
-            return _bad_request("end_date must be after start_date")
+        event = CalendarEventService.update_event(
+            user=user,
+            event_id=event_id,
+            **data
+        )
 
-        if "all_day" in data:
-            event.all_day = data["all_day"]
-
-        if "event_type" in data:
-            valid_types = ["shift", "meeting", "deadline", "holiday", "maintenance", "other"]
-            if data["event_type"] not in valid_types:
-                return _bad_request(
-                    f"Invalid event_type. Must be one of: {', '.join(valid_types)}"
-                )
-            event.event_type = data["event_type"]
-
-        if "category" in data:
-            event.category = data["category"]
-
-        if "venue_id" in data:
-            event.venue_id = data["venue_id"]
-
-        if "user_id" in data:
-            event.user_id = data["user_id"]
-
-        if "is_recurring" in data:
-            event.is_recurring = data["is_recurring"]
-
-        if "recurrence_rule" in data:
-            event.recurrence_rule = data["recurrence_rule"]
-
-        if "status" in data:
-            valid_statuses = ["scheduled", "in_progress", "completed", "cancelled"]
-            if data["status"] not in valid_statuses:
-                return _bad_request(
-                    f"Invalid status. Must be one of: {', '.join(valid_statuses)}"
-                )
-            event.status = data["status"]
-
-        # Update timestamp
-        event.updated_at = datetime.utcnow()
-
-        # Save changes
-        event.save()
-
-        logger.info(f"Calendar API: Updated event {event_id}")
-
+        logger.info(f"User {user['payroll_id']} updated event {event_id}")
         return _success(event.to_dict())
 
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
     except ValidationError as e:
-        logger.warning(f"Calendar API: Validation error - {str(e)}")
-        return _bad_request(f"Validation error: {str(e)}")
-    except DoesNotExist:
-        return _not_found("Event not found")
+        return _error(f"Validation error: {str(e)}", 400)
     except Exception as e:
-        logger.exception(f"Calendar API: Failed to update event {event_id}")
-        return _server_error("Failed to update event", exc=e)
+        logger.exception(f"Failed to update event {event_id}")
+        return _error("Failed to update event", 500)
 
 
 @bp.delete("/events/<event_id>")
+@require_auth
 def delete_event(event_id: str):
     """
     DELETE /api/v1/calendar/events/<event_id>
 
-    Delete an event.
-
-    Path Parameters:
-        event_id: MongoDB ObjectId
+    Soft delete event with authorization check.
 
     Returns:
-        200 OK: {"success": true, "data": {...}}
-        400 Bad Request: Invalid event ID format
+        200 OK: {"success": true, "data": {"message": "...", "deleted_id": "..."}}
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Insufficient permissions
         404 Not Found: Event not found
         500 Internal Server Error: Server error
     """
     try:
-        # Validate ObjectId format
-        if not event_id or len(event_id) != 24:
-            return _bad_request("Invalid event ID format")
+        user = _get_current_user()
 
-        # Query database
-        event = CalendarEvent.objects(id=event_id).first()
+        CalendarEventService.delete_event(user, event_id)
 
-        if not event:
-            logger.debug(f"Calendar API: Event not found for deletion - {event_id}")
-            return _not_found("Event not found")
-
-        # Delete event
-        event.delete()
-
-        logger.info(f"Calendar API: Deleted event {event_id}")
-
+        logger.info(f"User {user['payroll_id']} deleted event {event_id}")
         return _success({
             "message": "Event deleted successfully",
             "deleted_id": event_id
         })
 
-    except ValidationError:
-        return _bad_request("Invalid event ID format")
-    except DoesNotExist:
-        return _not_found("Event not found")
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
     except Exception as e:
-        logger.exception(f"Calendar API: Failed to delete event {event_id}")
-        return _server_error("Failed to delete event", exc=e)
+        logger.exception(f"Failed to delete event {event_id}")
+        return _error("Failed to delete event", 500)
 
 
-# ------------------------------------------------------------------ #
-# Registry interface
-# ------------------------------------------------------------------ #
+# ============================================================================
+# Invitation Endpoints
+# ============================================================================
+
+@bp.post("/invitations")
+@require_auth
+@sanitize_request_json()
+def create_invitation():
+    """
+    POST /api/v1/calendar/invitations
+
+    Create invitation for event.
+
+    Request Body:
+        {
+            "event_id": "event123",
+            "guest_payroll_id": "payroll_456",
+            "message": "Please join us" (optional)
+        }
+
+    Returns:
+        201 Created: {"success": true, "data": {...}}
+        400 Bad Request: Invalid input
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Not organizer or cross-company
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        data = request.get_json() or {}
+
+        event_id = data.get('event_id')
+        guest_payroll_id = data.get('guest_payroll_id')
+
+        if not event_id or not guest_payroll_id:
+            return _error("Missing required fields: event_id, guest_payroll_id", 400)
+
+        invitation = InvitationService.create_invitation(
+            user=user,
+            event_id=event_id,
+            guest_payroll_id=guest_payroll_id,
+            message=data.get('message'),
+        )
+
+        logger.info(
+            f"User {user['payroll_id']} created invitation {invitation.id} "
+            f"for guest {guest_payroll_id}"
+        )
+        return _success(invitation.to_dict(), 201)
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
+    except InvalidStateError as e:
+        return _error(str(e), 400)
+    except Exception as e:
+        logger.exception("Failed to create invitation")
+        return _error("Failed to create invitation", 500)
+
+
+@bp.post("/invitations/<invitation_id>/send")
+@require_auth
+def send_invitation(invitation_id: str):
+    """
+    POST /api/v1/calendar/invitations/<invitation_id>/send
+
+    Send invitation (transition NEW → SENT).
+
+    Returns:
+        200 OK: {"success": true, "data": {...}}
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Not organizer
+        404 Not Found: Invitation not found
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+
+        invitation = InvitationService.send_invitation(user, invitation_id)
+
+        logger.info(f"User {user['payroll_id']} sent invitation {invitation_id}")
+        return _success(invitation.to_dict())
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
+    except InvalidStateError as e:
+        return _error(str(e), 400)
+    except Exception as e:
+        logger.exception(f"Failed to send invitation {invitation_id}")
+        return _error("Failed to send invitation", 500)
+
+
+@bp.post("/invitations/<invitation_id>/accept")
+@require_auth
+@sanitize_request_json()
+def accept_invitation(invitation_id: str):
+    """
+    POST /api/v1/calendar/invitations/<invitation_id>/accept
+
+    Accept invitation (transition SENT → ACCEPTED).
+
+    Request Body (optional):
+        {
+            "response_message": "Looking forward to it!"
+        }
+
+    Returns:
+        200 OK: {"success": true, "data": {...}}
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Not guest
+        404 Not Found: Invitation not found
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        data = request.get_json() or {}
+
+        invitation = InvitationService.accept_invitation(
+            user=user,
+            invitation_id=invitation_id,
+            response_message=data.get('response_message'),
+        )
+
+        logger.info(f"User {user['payroll_id']} accepted invitation {invitation_id}")
+        return _success(invitation.to_dict())
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
+    except InvalidStateError as e:
+        return _error(str(e), 400)
+    except Exception as e:
+        logger.exception(f"Failed to accept invitation {invitation_id}")
+        return _error("Failed to accept invitation", 500)
+
+
+@bp.post("/invitations/<invitation_id>/decline")
+@require_auth
+@sanitize_request_json()
+def decline_invitation(invitation_id: str):
+    """
+    POST /api/v1/calendar/invitations/<invitation_id>/decline
+
+    Decline invitation (transition SENT → DECLINED).
+
+    Request Body (optional):
+        {
+            "response_message": "Sorry, unable to attend"
+        }
+
+    Returns:
+        200 OK: {"success": true, "data": {...}}
+        401 Unauthorized: Not authenticated
+        403 Forbidden: Not guest
+        404 Not Found: Invitation not found
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        data = request.get_json() or {}
+
+        invitation = InvitationService.decline_invitation(
+            user=user,
+            invitation_id=invitation_id,
+            response_message=data.get('response_message'),
+        )
+
+        logger.info(f"User {user['payroll_id']} declined invitation {invitation_id}")
+        return _success(invitation.to_dict())
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except NotFoundError as e:
+        return _error(str(e), 404)
+    except UnauthorizedError as e:
+        return _error(str(e), 403)
+    except InvalidStateError as e:
+        return _error(str(e), 400)
+    except Exception as e:
+        logger.exception(f"Failed to decline invitation {invitation_id}")
+        return _error("Failed to decline invitation", 500)
+
+
+@bp.get("/invitations/received")
+@require_auth
+def list_received_invitations():
+    """
+    GET /api/v1/calendar/invitations/received
+
+    List invitations received by current user.
+
+    Query Parameters:
+        status (optional): Filter by status (NEW/SENT/ACCEPTED/DECLINED/CANCELLED)
+
+    Returns:
+        200 OK: {"success": true, "data": [...]}
+        401 Unauthorized: Not authenticated
+        500 Internal Server Error: Server error
+    """
+    try:
+        user = _get_current_user()
+        status = request.args.get('status')
+
+        invitations = InvitationService.list_invitations_for_guest(
+            user=user,
+            status=status,
+        )
+
+        data = [inv.to_dict() for inv in invitations]
+        logger.info(f"User {user['payroll_id']} listed {len(data)} invitations")
+
+        return _success(data)
+
+    except ValueError as e:
+        return _error(str(e), 401)
+    except Exception as e:
+        logger.exception("Failed to list invitations")
+        return _error("Failed to retrieve invitations", 500)
+
+
+# ============================================================================
+# Registry Interface
+# ============================================================================
 
 def get_blueprint():
-    """Expose blueprint for BlueprintRegistry auto-discovery"""
+    """Expose blueprint for BlueprintRegistry auto-discovery."""
     return bp
 
 

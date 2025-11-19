@@ -456,10 +456,12 @@ function getFallbackRoles() {
 async function generateEmployeeIdsFromAPI(companyId, workAreaId, workAreaName) {
   try {
     const userId = getCurrentUserId();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const response = await fetch('/onboarding/api/generate-employee-ids', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
       },
       body: JSON.stringify({
         user_id: userId,
@@ -576,10 +578,12 @@ function _tempGenerateLinkingId(companyId, workAreaId) {
 async function submitEmployeeDataToAPI(employeeData) {
   try {
     const userId = getCurrentUserId();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const response = await fetch('/onboarding/api/employee', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
       },
       body: JSON.stringify({
         ...employeeData,
