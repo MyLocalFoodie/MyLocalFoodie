@@ -85,9 +85,15 @@
   </style>
 </head>
 <body class="bg-gray-100 min-h-screen flex items-center justify-center">
+  <!-- Back to Dashboard Button -->
+  <a href="{{ url_for('navigation.onboarding') }}" class="fixed top-4 left-4 z-50 bg-white hover:bg-gray-100 text-gray-800 rounded-lg px-4 py-2 shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 flex items-center gap-2">
+    <i class="fas fa-arrow-left"></i>
+    <span>Back to Dashboard</span>
+  </a>
+
   <!-- Google Extended Component Loader for Address Selection -->
   <gmpx-api-loader key="AIzaSyBcgQJ39fhrQhn1TxraDIoZyp8JHs6d_zk" solution-channel="GMP_QB_addressselection_v4_cABC"></gmpx-api-loader>
-  
+
   <!-- Main Modal Container -->
   <div class="modal-overlay fixed inset-0 flex items-center justify-center">
     <div class="bg-white w-full max-w-[2070px] h-[600px] rounded-lg shadow-xl flex relative overflow-auto">
