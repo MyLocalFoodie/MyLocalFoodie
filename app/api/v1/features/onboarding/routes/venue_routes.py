@@ -19,12 +19,14 @@ from flask import request, jsonify, g
 from ..bp import onboarding_bp
 from ..services import VenueOnboardingService
 from app.utils.auth.decorators import require_auth
+from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
 logger = logging.getLogger(__name__)
 
 
 @onboarding_bp.route("/venue", methods=["POST"])
 @require_auth
+@sanitize_request_json(required=True)
 def add_venue():
     """
     Add a new venue to an existing company.

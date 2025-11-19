@@ -49,19 +49,36 @@ from app.utils.business_entities.id_generators import (
     generate_payroll_id,
 )
 from app.utils.auth.auth_utils import hash_password
+from app.utils.payroll.accrualRates_utils import (
+    LEAVE_ACCRUAL_RATES,
+    calculate_leave_accrual,
+)
+from app.utils.validation.input_validators import (
+    validate_string,
+    validate_email,
+    validate_phone,
+    ValidationError as InputValidationError,
+)
 
 logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# AU Leave Standards (Fair Work Australia)
+# AU Leave Standards (Fair Work Australia) - Using Official Rates
 # ---------------------------------------------------------------------------
 
+# Import official leave accrual rates from payroll utils
+# LEAVE_ACCRUAL_RATES from accrualRates_utils provides:
+# - holiday: 152 hours (4 weeks)
+# - sick: 76 hours (2 weeks)
+# - carers: 38 hours (1 week)
+# - bereavement: 15.2 hours (2 days)
+
 AU_LEAVE_STANDARDS = {
-    "annual_leave_hours": 4 * 38,  # 4 weeks × 38 hours/week = 152 hours
-    "sick_leave_hours": 10 * 7.6,  # 10 days × 7.6 hours/day = 76 hours
-    "carers_leave_hours": 10 * 7.6,  # 10 days × 7.6 hours/day = 76 hours (from sick leave)
-    "bereavement_leave_hours": 2 * 7.6,  # 2 days × 7.6 hours/day = 15.2 hours
+    "annual_leave_hours": float(LEAVE_ACCRUAL_RATES['holiday']),  # 152 hours
+    "sick_leave_hours": float(LEAVE_ACCRUAL_RATES['sick']),  # 76 hours
+    "carers_leave_hours": float(LEAVE_ACCRUAL_RATES['carers']),  # 38 hours
+    "bereavement_leave_hours": float(LEAVE_ACCRUAL_RATES['bereavement']),  # 15.2 hours
     "maternity_leave_weeks": 52,  # 52 weeks unpaid (basic entitlement)
     "maternity_leave_hours": 52 * 38,  # 52 weeks × 38 hours/week = 1976 hours
 }

@@ -20,12 +20,14 @@ from flask import request, jsonify, g
 from ..bp import onboarding_bp
 from ..services import EmployeeOnboardingService
 from app.utils.auth.decorators import require_auth
+from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
 logger = logging.getLogger(__name__)
 
 
 @onboarding_bp.route("/employee", methods=["POST"])
 @require_auth
+@sanitize_request_json(required=True)
 def onboard_employee():
     """
     Onboard a new employee to a venue and work area.

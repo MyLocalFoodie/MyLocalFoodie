@@ -18,11 +18,13 @@ from datetime import datetime
 from flask import request, jsonify
 from ..bp import onboarding_bp
 from ..services import CompanyOnboardingService, validate_acn, normalize_acn
+from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
 logger = logging.getLogger(__name__)
 
 
 @onboarding_bp.route("/company", methods=["POST"])
+@sanitize_request_json(required=True)
 def register_company():
     """
     Register a new company with admin user.
@@ -109,6 +111,7 @@ def register_company():
 
 
 @onboarding_bp.route("/company/validate-acn", methods=["POST"])
+@sanitize_request_json(required=True)
 def validate_acn_endpoint():
     """
     Validate an ACN (Australian Company Number).
