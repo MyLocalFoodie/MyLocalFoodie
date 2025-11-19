@@ -182,7 +182,7 @@ class BlueprintRegistry:
         # Bounded DFS over subpackages (includes the base package itself first)
         for feature_package, module_name in self._iter_feature_packages(package.__name__, max_depth=max_depth):
             # §7.2: Skip MongoDB-dependent packages if FEATURE_MONGO is disabled
-            mongo_packages = {'product_search', 'tags_search'}
+            mongo_packages = {'product_search', 'tags_search', 'recipe_search'}
             if module_name in mongo_packages and not FEATURE_MONGO_ENABLED:
                 self.logger.info(
                     f"[registry] component=blueprint action=skip key={module_name} "
@@ -255,43 +255,37 @@ class BlueprintRegistry:
 
     def _iter_feature_packages(self, base_name: str, max_depth: int) -> Iterable[Tuple[str, str]]:
         """
-        Scan both 'app.api.v1.feature' and 'app.api.v1.features', returning canonical list.
-        Prefers 'feature' on conflicts, sorts deterministically, logs remapping decisions.
+        Scan the provided base package name for feature modules.
         Yields (package_path, module_name) tuples for direct children + bounded recursion.
+
+        Args:
+            base_name: Base package to scan (e.g., 'app.api.v1.features')
+            max_depth: Maximum recursion depth for scanning subpackages
         """
-        # Compatibility scanner: scan both feature and features directories
-        bases_to_scan = ['app.api.v1.feature', 'app.api.v1.features']
-        seen: Dict[str, str] = {}  # canonical_key -> full_package_path
+        seen: Dict[str, str] = {}  # module_name -> full_package_path
 
-        for scan_base in bases_to_scan:
-            try:
-                base_mod = importlib.import_module(scan_base)
-            except Exception:
-                # Optional back-compat; log quietly
-                continue
+        try:
+            base_mod = importlib.import_module(base_name)
+        except Exception as exc:
+            self.logger.warning(f"Could not import base package '{base_name}': {exc}")
+            return
 
-            if not hasattr(base_mod, "__path__"):
-                continue
+        if not hasattr(base_mod, "__path__"):
+            self.logger.debug(f"Base '{base_name}' is not a package; skipping traversal")
+            return
 
-            # Depth 1: direct children, sorted for determinism
-            children = sorted([m for _, m, _ in pkgutil.iter_modules(base_mod.__path__, scan_base + ".")])
-            for name in children:
-                module_name = name.rsplit(".", 1)[-1]
-                canon_key = f"app.api.v1.feature.{module_name}"
+        # Depth 1: direct children, sorted for determinism
+        children = sorted([m for _, m, _ in pkgutil.iter_modules(base_mod.__path__, base_name + ".")])
+        for name in children:
+            module_name = name.rsplit(".", 1)[-1]
 
-                # Prefer canonical 'feature' over 'features' back-compat
-                if canon_key not in seen or scan_base == 'app.api.v1.feature':
-                    if canon_key in seen and scan_base == 'app.api.v1.feature':
-                        self.logger.info(
-                            f"[registry] component=blueprint action=remap key={canon_key} "
-                            f"decision=prefer_canonical reason=feature_over_features"
-                        )
-                    seen[canon_key] = name
+            # Store each unique module (avoid duplicates)
+            if module_name not in seen:
+                seen[module_name] = name
 
-        # Yield canonical packages sorted by key, with bounded recursion
-        for canon_key in sorted(seen.keys()):
-            full_path = seen[canon_key]
-            module_name = canon_key.rsplit(".", 1)[-1]
+        # Yield packages sorted by module name, with bounded recursion
+        for module_name in sorted(seen.keys()):
+            full_path = seen[module_name]
             yield (full_path, module_name)
 
             # Depth 2..N: bounded recursion into subpackages

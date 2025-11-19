@@ -24,7 +24,7 @@ Production-grade blueprint providing all sidebar endpoints.
 | `/rosters`               | Rosters            | `templates/rosters/rosters_dashboard.html`           |
 | `/ordering`              | Ordering           | `templates/inventory/ordering_dashboard.html`        |
 | `/reporting`             | Reporting          | `templates/reporting/reporting_dashboard.html`       |
-| `/staff`                 | Staff              | `templates/staff/staff_dashboard.html`               |
+| `/staff`                 | Staff              | `templates/staff_management/staff_dashboard.html`    |
 | `/resources`             | Resources          | `templates/resources/resources_dashboard.html`        |
 | `/onboarding`            | Onboarding         | `templates/onboarding/onboarding_dashboard.html`     |
 | `/settings/profile`      | Settings → Profile | `templates/settings/user/user_profile.html`          |
