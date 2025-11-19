@@ -1,0 +1,7 @@
+begin with opening and reading the contents of the following files in full in the following sequence:
+
+'claude\CLAUDE.md', 'claude/context/20251119_1930_project-context.md', 'claude/context/sessions/in-progress/20251119-2000_session-011-session-context.md' all files in the 'claude\docs' directory once all files have been read in full begin development session 1 as detailed in the, 'claude/context/sessions/in-progress/20251119-2000_session-011-session-context.md' file,
+
+ensure that effective and efficient token budgeting is observed at all times, ensure all code produced is crosschecked for compatibility, production readiness and validity, the introduction of breaking changes is strictly prohibited at all times,
+
+required '/plugins' for development session are available within the 'claude\plugins' directory
