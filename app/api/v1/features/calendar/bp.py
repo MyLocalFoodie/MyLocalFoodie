@@ -20,7 +20,7 @@ from typing import Optional
 from flask import Blueprint, request, jsonify, current_app
 from mongoengine import DoesNotExist, ValidationError
 
-from app.models.calendar.event_model import Event
+from app.models.calendar.calendar_models import CalendarEvent
 
 logger = logging.getLogger(__name__)
 
@@ -184,8 +184,8 @@ def list_events():
             query["event_type"] = event_type
 
         # Execute query
-        events = Event.objects(**query).skip(skip).limit(limit).order_by("start_date")
-        total = Event.objects(**query).count()
+        events = CalendarEvent.objects(**query).skip(skip).limit(limit).order_by("start")
+        total = CalendarEvent.objects(**query).count()
 
         # Serialize results
         data = [event.to_dict() for event in events]
@@ -286,7 +286,7 @@ def create_event():
                 )
 
         # Create event
-        event = Event(
+        event = CalendarEvent(
             title=data.get("title"),
             description=data.get("description"),
             start_date=start_date,
@@ -339,7 +339,7 @@ def get_event(event_id: str):
             return _bad_request("Invalid event ID format")
 
         # Query database
-        event = Event.objects(id=event_id).first()
+        event = CalendarEvent.objects(id=event_id).first()
 
         if not event:
             logger.debug(f"Calendar API: Event not found - {event_id}")
@@ -387,7 +387,7 @@ def update_event(event_id: str):
             return _bad_request("Invalid event ID format")
 
         # Query database
-        event = Event.objects(id=event_id).first()
+        event = CalendarEvent.objects(id=event_id).first()
 
         if not event:
             logger.debug(f"Calendar API: Event not found for update - {event_id}")
@@ -500,7 +500,7 @@ def delete_event(event_id: str):
             return _bad_request("Invalid event ID format")
 
         # Query database
-        event = Event.objects(id=event_id).first()
+        event = CalendarEvent.objects(id=event_id).first()
 
         if not event:
             logger.debug(f"Calendar API: Event not found for deletion - {event_id}")
