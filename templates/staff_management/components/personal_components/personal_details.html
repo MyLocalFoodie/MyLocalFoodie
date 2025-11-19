@@ -1,0 +1,64 @@
+<div class="tab-content" id="personalDetails">
+    <h2 class="text-2xl font-semibold mb-4">
+        Personal details
+    </h2>
+    <div class="flex items-start space-x-6 mb-6">
+        <div class="flex-shrink-0">
+            <img alt="User avatar" class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center text-4xl text-gray-500" 
+                 height="96" id="avatar" 
+                 src="https://storage.googleapis.com/a1aa/image/9Dsubf28IjVub6Bj0F9NJP3LAHX8rG3wLBAyJNq8jzWwm27JA.jpg" 
+                 width="96" />
+        </div>
+        <div>
+            <input accept="image/*" class="hidden" id="uploadPhoto" type="file" />
+            <button class="bg-purple-700 text-white px-4 py-2 rounded mb-2">
+                Upload photo
+            </button>
+            <p class="text-gray-500 text-sm">
+                Accepted file types: JPG, JPEG, PNG. Max file size 10MB
+            </p>
+        </div>
+    </div>
+    <form class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700">
+                First name
+            </label>
+            <input class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 
+                         focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" 
+                   id="firstName" placeholder="FIRST NAME" type="text" />
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700">
+                Last Name
+            </label>
+            <input class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 
+                         focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" 
+                   id="lastName" placeholder="LAST NAME" type="text" />
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700">
+                Preferred full name
+            </label>
+            <input class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 
+                         focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" 
+                   placeholder="PREFERRED NAME" type="text" />
+            <p class="text-gray-500 text-sm mt-1">
+                Their display name in Le Repertoire.
+            </p>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700">
+                Date of birth
+            </label>
+            <div class="relative mt-1">
+                <input class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 
+                             focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" 
+                       id="datepicker" type="text" />
+                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                    <i class="fas fa-calendar-alt text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,124 @@
+<div class="p-6">
+    <!-- Employment Details Section -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-semibold text-gray-800">Employment details</h2>
+            <button id="employment-edit-button" class="bg-purple-600 text-white px-4 py-2 rounded-md">
+                Edit
+            </button>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow">
+            <!-- Employment Details Content -->
+            <div class="grid grid-cols-4 gap-4">
+                <div class="relative top-4">
+                    <p class="text-gray-500">Le Rpertoire</p>
+                </div>
+                <div></div>
+                <div></div>
+                <div></div>
+
+                <div class="text-gray-500">Access level</div>
+                <div class="text-gray-500">Works at</div>
+                <div class="text-gray-500">Hired on</div>
+                <div class="text-gray-500">Training</div>
+
+                <div class="text-lg font-medium text-gray-800">Placeholder Text</div>
+                <div class="text-lg font-medium text-gray-800">Placeholder Text</div>
+                <div class="text-lg font-medium text-gray-800">DD/MM/YY</div>
+                <div class="text-lg font-medium text-purple-600">Placeholder Text</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pay Details Section -->
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Pay details</h2>
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500">Employment type</p>
+                    <p class="text-lg font-medium text-gray-800">Placeholder Text</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Payroll ID</p>
+                    <p class="text-lg font-medium text-purple-600">surnameDDMMYY</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Pay rate (Default)</p>
+                    <p class="text-lg font-medium text-gray-800">00.00</p>
+                </div>
+            </div>
+            <p id="toggle-button" class="text-sm text-purple-600 mt-4 cursor-pointer" onclick="toggleRates()">
+                Show all rates and allowances v
+            </p>
+            <div id="rates-section" class="mt-4" style="display: none;">
+                <div class="grid grid-cols-2 gap-4 text-gray-500 text-sm">
+                    <div>Weekday rate</div>
+                    <div class="text-gray-900 font-semibold">$20 per hour</div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 text-gray-500 text-sm mt-2">
+                    <div>Saturday rate</div>
+                    <div class="text-gray-900 font-semibold">$25 per hour</div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 text-gray-500 text-sm mt-2">
+                    <div>Sunday rate</div>
+                    <div class="text-gray-900 font-semibold">$30 per hour</div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 text-gray-500 text-sm mt-2">
+                    <div>Public holiday rate</div>
+                    <div class="text-gray-900 font-semibold">$50 per hour</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Regular Working Hours Section -->
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Regular working hours</h2>
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500">Work period</p>
+                    <p class="text-lg font-medium text-purple-600">Fortnight</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Hours per period</p>
+                    <p class="text-lg font-medium text-purple-600">72hrs</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Days per period</p>
+                    <p class="text-lg font-medium text-purple-600">14</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Stress profile</p>
+                    <p class="text-lg font-medium text-gray-800">Placeholder Text</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Entitlements Section -->
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Leave entitlements</h2>
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div>
+                <p class="text-sm text-gray-500">Leave entitlements</p>
+                <p class="text-lg font-medium text-gray-800">Placeholder Text</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleRates() {
+        const ratesSection = document.getElementById('rates-section');
+        const toggleButton = document.getElementById('toggle-button');
+        if (ratesSection.style.display === 'none') {
+            ratesSection.style.display = 'block';
+            toggleButton.innerHTML = 'Hide all rates and allowances ^';
+        } else {
+            ratesSection.style.display = 'none';
+            toggleButton.innerHTML = 'Show all rates and allowances v';
+        }
+    }
+</script>

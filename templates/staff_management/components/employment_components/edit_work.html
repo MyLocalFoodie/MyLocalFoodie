@@ -1,0 +1,67 @@
+<!-- templates/components/employee_profile/edit_work.html -->
+<div class="max-w-4xl mx-auto p-4" id="work-edit-container">
+    <div class="flex justify-between items-center">
+        <a href="#" class="text-purple-700 text-sm" onclick="workEditor.loadViewMode(); return false;">
+            Back to Profile
+        </a>
+        <button class="bg-gray-200 text-gray-700 px-4 py-2 rounded" onclick="workEditor.saveChanges()">
+            Save
+        </button>
+    </div>
+
+    <h1 class="text-3xl font-semibold mt-4">Employment Details</h1>
+    <p class="text-lg text-gray-500" id="employeeName">Loading...</p>
+
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-200 mt-6">
+        <nav class="flex space-x-8">
+            <button class="text-purple-700 border-b-2 border-purple-700 pb-2 tab-button" 
+                    data-tab="work_details" onclick="workEditor.loadTabContent('work_details');">
+                Work Details
+            </button>
+            <button class="text-gray-500 pb-2 tab-button" 
+                    data-tab="pay_details" onclick="workEditor.loadTabContent('pay_details');">
+                Pay Details
+            </button>
+            <button class="text-gray-500 pb-2 tab-button" 
+                    data-tab="working_hours" onclick="workEditor.loadTabContent('working_hours');">
+                Regular Working Hours
+            </button>
+            <button class="text-gray-500 pb-2 tab-button" 
+                    data-tab="leave_entitlements" onclick="workEditor.loadTabContent('leave_entitlements');">
+                Leave Entitlements
+            </button>
+        </nav>
+    </div>
+
+    <!-- Tab Content Container -->
+    <div id="tab-content" class="mt-8">
+        <!-- Dynamic tab content will be loaded here -->
+        <p class="text-gray-500 text-center">Select a tab to view details.</p>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="hidden fixed inset-0 bg-white bg-opacity-75 flex items-center justify-center z-50">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-700"></div>
+    </div>
+
+    <!-- Success Message -->
+    <div id="success-message" 
+         class="hidden fixed top-4 right-4 bg-green-50 text-green-800 px-4 py-3 rounded-md shadow-md z-50">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span class="message-text"></span>
+        </div>
+    </div>
+
+    <!-- Error Message -->
+    <div id="error-message" 
+         class="hidden fixed top-4 right-4 bg-red-50 text-red-800 px-4 py-3 rounded-md shadow-md z-50">
+        <div class="flex items-center">
+            <i class="fas fa-exclamation-circle mr-2"></i>
+            <span class="message-text"></span>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/employee_profile/work_editor.js" defer></script>

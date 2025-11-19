@@ -1,0 +1,130 @@
+<!-- templates/partials/personal.html -->
+<div class="space-y-6">
+    <!-- Header with Edit Button -->
+    <div class="flex justify-between items-center">
+        <h1 class="text-2xl font-semibold">Personal</h1>
+        <button 
+            class="edit-personal-button bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+            type="button">
+            Edit
+        </button>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex space-x-4">
+        <button 
+            class="bg-purple-100 text-purple-700 px-4 py-2 rounded hover:bg-purple-200 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+            type="button">
+            Message
+        </button>
+        <button 
+            class="bg-red-100 text-red-700 px-4 py-2 rounded hover:bg-red-200 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            type="button">
+            Archive team member
+        </button>
+        <button 
+            class="bg-blue-100 text-blue-700 px-4 py-2 rounded hover:bg-blue-200 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            type="button">
+            Onboard team member
+        </button>
+    </div>
+
+    <!-- Personal Details Section -->
+    <div class="space-y-4">
+        <h2 class="text-lg font-semibold">Personal details</h2>
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Name</div>
+                    <div id="display-name" class="text-gray-700">
+                        <span id="display-full-name" class="text-gray-300">FIRST LAST</span>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Preferred name</div>
+                    <div id="display-preferred-name" class="text-gray-700">
+                        <span class="text-gray-300">PREFERRED</span>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Date of birth</div>
+                    <div id="display-dob" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Add a date of birth
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Section -->
+    <div class="space-y-4">
+        <h2 class="text-lg font-semibold">Contact</h2>
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Email</div>
+                    <div id="display-email" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Add an email
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Mobile</div>
+                    <div id="display-mobile" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Add a mobile
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Address</div>
+                    <div id="display-address" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Add an address
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Emergency contact</div>
+                    <div id="display-emergency" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Add an emergency contact
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Contact details</div>
+                    <div id="display-contact-details" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Add contact details
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Information Section -->
+    <div class="space-y-4">
+        <h2 class="text-lg font-semibold">Login information</h2>
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Kiosk PIN</div>
+                    <div id="display-pin" class="text-blue-600 cursor-pointer hover:text-blue-700">
+                        Show
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Login username</div>
+                    <div id="display-username" class="text-gray-900">
+                        aapprentice
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">Device</div>
+                    <div id="display-device" class="text-gray-900">
+                        not-installed
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-gray-500 text-sm font-medium">2-Factor authentication</div>
+                    <div id="display-2fa" class="text-gray-900">
+                        Not set up
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

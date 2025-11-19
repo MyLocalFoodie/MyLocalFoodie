@@ -1,0 +1,37 @@
+<div class="w-full max-w-6xl mx-auto px-4">
+    <div class="flex justify-between items-center mt-8">
+        <h1 class="text-3xl font-semibold text-purple-900">Documents</h1>
+        <div class="flex items-center space-x-2">
+            <button class="bg-gray-100 text-gray-700 px-4 py-2 rounded-md">Send</button>
+            <div class="relative dropdown" id="dropdown">
+                <button onclick="toggleDropdown()" 
+                        class="bg-transparent border border-slate-200 text-gray-700 px-4 py-2 rounded-md flex items-center hover:bg-amber-500 hover:border-transparent hover:text-white active:bg-amber-500 active:border-transparent active:text-white">
+                    Add document
+                    <i class="fas fa-caret-down ml-2"></i>
+                </button>
+                <div class="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-md shadow-lg dropdown-content">
+                    <a class="block px-4 py-2 text-gray-700 hover:bg-gray-100" href="#">
+                        <i class="fas fa-paper-plane mr-2"></i>
+                        <span>Request documents</span>
+                        <p class="text-sm text-gray-500">Collect documents from your Team member</p>
+                    </a>
+                    <a class="block px-4 py-2 text-gray-700 hover:bg-gray-100" href="#">
+                        <i class="fas fa-upload mr-2"></i>
+                        Upload documents
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="flex flex-col items-center justify-center mt-32">
+        <img alt="Illustration of a document" class="w-24 h-24" src="https://via.placeholder.com/100x100.png?text=Document+Graphic" />
+        <p class="text-gray-700 mt-4">There are currently no documents</p>
+    </div>
+</div>
+
+<script>
+    function toggleDropdown() {
+        const dropdown = document.getElementById('dropdown');
+        dropdown.classList.toggle('active');
+    }
+</script>
