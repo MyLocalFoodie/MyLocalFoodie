@@ -59,6 +59,9 @@ from app.utils.validation.input_validators import (
     validate_phone,
     ValidationError as InputValidationError,
 )
+from app.utils.onboarding.phoneNumber_validator_utils import validate_aus_phone_number
+from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
+from app.utils.onboarding.role_aliases_utils import get_canonical_role
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +124,74 @@ PERMISSIONS_BY_CLASSIFICATION = {
         "edit_own_profile",
     ],
 }
+
+
+# ---------------------------------------------------------------------------
+# Role Mapping Helper Functions
+# ---------------------------------------------------------------------------
+
+def get_role_details_by_name(role_name: str, department: str) -> Optional[Dict[str, str]]:
+    """
+    Get role details from role name using role mappings.
+
+    Supports role aliases (e.g., "waitress" → "waiter / waitress").
+
+    Args:
+        role_name: Role name or alias (e.g., "Executive Chef", "waitress")
+        department: Department code ("admin_roles", "boh_roles", "foh_roles", "gsh_roles")
+
+    Returns:
+        Dict with keys "role" and "role_id", or None if not found
+
+    Example:
+        >>> get_role_details_by_name("Executive Chef", "boh_roles")
+        {"role": "Executive Chef", "role_id": "BOH-EXE-202"}
+    """
+    # Normalize role name using aliases
+    canonical_role = get_canonical_role(role_name)
+
+    # Load role mappings
+    role_mappings = load_role_mappings()
+
+    # Get department roles
+    dept_roles = role_mappings.get(department, {})
+
+    # Search all classifications for the role
+    for classification, roles in dept_roles.items():
+        for role_entry in roles:
+            if role_entry["role"].lower() == canonical_role.lower():
+                return role_entry
+
+    return None
+
+
+def validate_role_exists(role_name: str, department: str) -> bool:
+    """
+    Validate that a role exists in the role mappings.
+
+    Args:
+        role_name: Role name or alias
+        department: Department code
+
+    Returns:
+        bool: True if role exists, False otherwise
+    """
+    return get_role_details_by_name(role_name, department) is not None
+
+
+def get_role_id_from_name(role_name: str, department: str) -> Optional[str]:
+    """
+    Get role_id from role name.
+
+    Args:
+        role_name: Role name or alias
+        department: Department code
+
+    Returns:
+        str: Role ID (e.g., "BOH-EXE-202") or None if not found
+    """
+    role_details = get_role_details_by_name(role_name, department)
+    return role_details["role_id"] if role_details else None
 
 
 # ---------------------------------------------------------------------------
@@ -329,6 +400,22 @@ class EmployeeOnboardingService:
         if not work_area_found:
             raise ValueError(
                 f"Work area {work_area_id} not found in venue {venue_id}"
+            )
+
+        # Step 1a: Validate phone number (Australian standards)
+        personal_phone = personal_details.get("personal_contact")
+        if personal_phone and not validate_aus_phone_number(personal_phone):
+            raise ValueError(
+                f"Invalid Australian phone number: {personal_phone}. "
+                f"Must be a valid AU domestic, mobile, toll-free, or international number."
+            )
+
+        # Step 1b: Validate next of kin contact
+        nok_contact = next_of_kin.get("contact")
+        if nok_contact and not validate_aus_phone_number(nok_contact):
+            raise ValueError(
+                f"Invalid next of kin phone number: {nok_contact}. "
+                f"Must be a valid Australian phone number."
             )
 
         # Step 2: Generate employee IDs
