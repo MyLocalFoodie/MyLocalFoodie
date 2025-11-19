@@ -163,11 +163,42 @@ def resources():
 
 # -----------------------------------------------------------------------------
 # Onboarding
-#   Template: templates/onboarding/dashboard.html
+#   Templates:
+#     - templates/onboarding/dashboard.html
+#     - templates/onboarding/company_onboarding.html
+#     - templates/onboarding/venue_onboarding.html
+#     - templates/onboarding/employee_onboarding.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/onboarding")
 def onboarding():
     return render_template("onboarding/dashboard.html")
+
+
+@sidebar_bp.get("/onboarding/company")
+def onboarding_company():
+    return render_template("onboarding/company_onboarding.html")
+
+
+@sidebar_bp.get("/onboarding/venue")
+def onboarding_venue():
+    return render_template("onboarding/venue_onboarding.html")
+
+
+@sidebar_bp.get("/onboarding/employee")
+def onboarding_employee():
+    return render_template("onboarding/employee_onboarding.html")
+
+
+@sidebar_bp.get("/onboarding/menu")
+def onboarding_menu():
+    # Redirect to menu development page until dedicated onboarding is created
+    return redirect(url_for("navigation.menu_development"))
+
+
+@sidebar_bp.get("/onboarding/settings")
+def onboarding_settings():
+    # Redirect to settings preferences page
+    return redirect(url_for("navigation.settings_preferences"))
 
 
 # -----------------------------------------------------------------------------
