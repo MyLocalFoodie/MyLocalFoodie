@@ -243,6 +243,7 @@ class CSPManager:
                 "https://filedn.eu",
                 "https://lh3.googleusercontent.com",
                 "https://via.placeholder.com",
+                "https://fonts.gstatic.com",
             },
             "font-src": {
                 "'self'",
