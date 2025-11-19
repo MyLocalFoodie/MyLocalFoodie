@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Onboarding Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .main-content {
+            margin-left: 4rem;
+            flex: 1;
+            transition: margin-left 0.3s ease-in-out;
+        }
+        
+        #sidebar:hover + .main-content {
+            margin-left: 16rem;
+        }
+        
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 70vh;
+            perspective: 1000px;
+        }
+
+        .carousel-track {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Larger carousel items */
+        .carousel-item {
+            position: absolute;
+            width: 480px;
+            height: 630px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            opacity: 0;
+            transform: translateX(0) scale(0.8);
+            pointer-events: none;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .carousel-item.active {
+            z-index: 20;
+            opacity: 1;
+            transform: translateX(0) scale(1.1);
+            pointer-events: auto;
+        }
+
+        .carousel-item.left {
+            z-index: 10;
+            opacity: 0.7;
+            transform: translateX(-40%) scale(0.9);
+            pointer-events: none;
+        }
+
+        .carousel-item.right {
+            z-index: 10;
+            opacity: 0.7;
+            transform: translateX(40%) scale(0.9);
+            pointer-events: none;
+        }
+
+        .carousel-item.far-left {
+            z-index: 5;
+            opacity: 0.3;
+            transform: translateX(-80%) scale(0.7);
+        }
+
+        .carousel-item.far-right {
+            z-index: 5;
+            opacity: 0.3;
+            transform: translateX(80%) scale(0.7);
+        }
+
+        .carousel-indicators {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            z-index: 30;
+        }
+
+        .indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: rgba(156, 163, 175, 0.5);
+            margin: 0 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .indicator.active {
+            background-color: #4F46E5;
+            transform: scale(1.2);
+        }
+        
+        .tile-icon {
+            font-size: 2.5rem;
+            color: #4F46E5;
+            margin-bottom: 20px;
+        }
+        
+        .tile-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #374151;
+            margin-bottom: 15px;
+        }
+        
+        .tile-description {
+            color: #6B7280;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            padding: 0 15px;
+            line-height: 1.6;
+        }
+        
+        .tile-button {
+            background-color: #4F46E5;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.3s;
+            display: inline-block;
+            font-size: 1.1rem;
+        }
+        
+        .tile-button:hover {
+            background-color: #4338CA;
+        }
+
+        /* Directional Arrows: Hidden by default; appear on hover */
+        .carousel-btn {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .carousel-container:hover .carousel-btn {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .carousel-item {
+                width: 420px;
+                height: 570px;
+            }
+            .carousel-item.left {
+                transform: translateX(-30%) scale(0.85);
+            }
+            .carousel-item.right {
+                transform: translateX(30%) scale(0.85);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .carousel-item {
+                width: 360px;
+                height: 510px;
+            }
+            .carousel-item.left {
+                transform: translateX(-25%) scale(0.8);
+            }
+            .carousel-item.right {
+                transform: translateX(25%) scale(0.8);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex">
+    
+    <!-- Sidebar placeholder -->
+    <div id="sidebar" class="bg-gray-800 text-white w-16 hover:w-64 fixed h-full transition-all duration-300 ease-in-out z-40">
+        <!-- Sidebar content would go here -->
+        <div class="flex items-center justify-between px-4 py-4 border-b border-gray-700">
+            <img 
+                src="https://filedn.eu/lospmIVOdkxh4o6AmgCNA2p/app/favicon.ico"
+                alt="Company Logo"
+                class="w-8 h-8 transition-all duration-300"
+            />
+            <span class="text-lg font-bold opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap ml-3">
+                Company Name
+            </span>
+        </div>
+
+        <ul class="pt-5 space-y-2">
+            <!-- Dashboard -->
+            <li class="relative">
+                <a href="#" class="flex items-center px-4 py-3 hover:bg-gray-700 transition-colors group">
+                    <i class="fas fa-th-large w-6 h-6"></i>
+                    <span class="ml-4 opacity-0 group-hover:opacity-100 whitespace-nowrap transition-opacity duration-300">Dashboard</span>
+                </a>
+            </li>
+            
+            <!-- Settings -->
+            <li class="relative">
+                <a href="#" class="flex items-center px-4 py-3 hover:bg-gray-700 transition-colors group">
+                    <i class="fas fa-cog w-6 h-6"></i>
+                    <span class="ml-4 opacity-0 group-hover:opacity-100 whitespace-nowrap transition-opacity duration-300">Settings</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1 p-6">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Business Onboarding Dashboard</h1>
+        </div>
+
+        <!-- Carousel Container -->
+        <div class="carousel-container" aria-label="Onboarding Options Carousel">
+            <button class="absolute left-2 z-30 carousel-btn bg-gray-800/80 hover:bg-gray-900/80 text-white rounded-full w-12 h-12 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all" 
+                    id="prevBtn" 
+                    aria-label="Previous slide">
+                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            
+            <div class="carousel-track" id="carouselTrack">
+                <!-- Company Onboarding -->
+                <div class="carousel-item active" data-index="0" role="group" aria-roledescription="slide" aria-label="1 of 5">
+                    <i class="fas fa-building tile-icon text-5xl"></i>
+                    <h2 class="tile-title">Company Onboarding</h2>
+                    <p class="tile-description">Register your business, set up company details, and configure your admin users. Add company information, tax details, and set preferences for your organization.</p>
+                    <a href="company_onboarding.html" class="tile-button">Start Now</a>
+                </div>
+                
+                <!-- Venue Onboarding -->
+                <div class="carousel-item right" data-index="1" role="group" aria-roledescription="slide" aria-label="2 of 5">
+                    <i class="fas fa-map-marker-alt tile-icon text-5xl"></i>
+                    <h2 class="tile-title">Venue Onboarding</h2>
+                    <p class="tile-description">Add venues to your company, manage addresses, and configure locations. Set up operating hours, service areas, and venue-specific details for each location.</p>
+                    <a href="venue_onboarding.html" class="tile-button">Start Now</a>
+                </div>
+                
+                <!-- Employee Onboarding -->
+                <div class="carousel-item far-right" data-index="2" role="group" aria-roledescription="slide" aria-label="3 of 5">
+                    <i class="fas fa-user-plus tile-icon text-5xl"></i>
+                    <h2 class="tile-title">Employee Onboarding</h2>
+                    <p class="tile-description">Register employees, assign roles, and complete employee details. Manage permissions, access levels, and user accounts for your team members.</p>
+                    <a href="employee_onboarding.html" class="tile-button">Start Now</a>
+                </div>
+                
+                <!-- Menu Onboarding -->
+                <div class="carousel-item far-left" data-index="3" role="group" aria-roledescription="slide" aria-label="4 of 5">
+                    <i class="fas fa-utensils tile-icon text-5xl"></i>
+                    <h2 class="tile-title">Menu Onboarding</h2>
+                    <p class="tile-description">Set up your menus, manage food and beverage items, and configure pricing. Create categories, add descriptions, and organize your offerings.</p>
+                    <a href="menu_onboarding.html" class="tile-button">Start Now</a>
+                </div>
+                
+                <!-- Settings & Configuration -->
+                <div class="carousel-item left" data-index="4" role="group" aria-roledescription="slide" aria-label="5 of 5">
+                    <i class="fas fa-cog tile-icon text-5xl"></i>
+                    <h2 class="tile-title">Settings & Configuration</h2>
+                    <p class="tile-description">Configure system settings, integrations, and customize your dashboard. Manage notifications, set up third-party connections, and personalize your experience.</p>
+                    <a href="settings_configuration.html" class="tile-button">Start Now</a>
+                </div>
+            </div>
+            
+            <button class="absolute right-2 z-30 carousel-btn bg-gray-800/80 hover:bg-gray-900/80 text-white rounded-full w-12 h-12 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all" 
+                    id="nextBtn" 
+                    aria-label="Next slide">
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            
+            <!-- Carousel Indicators -->
+            <div class="carousel-indicators" role="tablist">
+                <!-- Indicators will be added by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Carousel Functionality -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const items = document.querySelectorAll('.carousel-item');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const container = document.querySelector('.carousel-container');
+            const indicatorsContainer = document.querySelector('.carousel-indicators');
+            
+            let currentIndex = 0;
+            const totalItems = items.length;
+            let autoSlideInterval;
+            let isPaused = false;
+            let startX = 0;
+            let currentX = 0;
+            let xDiff = 0;
+            
+            // Create indicator dots
+            function createIndicators() {
+                for (let i = 0; i < totalItems; i++) {
+                    const indicator = document.createElement('button');
+                    indicator.classList.add('indicator');
+                    indicator.setAttribute('role', 'tab');
+                    indicator.setAttribute('aria-label', `Go to slide ${i + 1}`);
+                    indicator.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+                    indicator.dataset.index = i;
+                    
+                    if (i === 0) {
+                        indicator.classList.add('active');
+                    }
+                    
+                    indicator.addEventListener('click', () => {
+                        goToSlide(i);
+                        restartAutoSlide();
+                    });
+                    
+                    indicatorsContainer.appendChild(indicator);
+                }
+            }
+            
+            // Update the carousel display
+            function updateCarousel() {
+                items.forEach((item, index) => {
+                    // Remove all classes first
+                    item.classList.remove('active', 'left', 'right', 'far-left', 'far-right');
+                    item.setAttribute('aria-hidden', 'true');
+                    
+                    // Calculate relative positions
+                    const diff = (index - currentIndex + totalItems) % totalItems;
+                    
+                    // Apply appropriate classes based on position relative to current
+                    if (diff === 0) {
+                        // Current/active slide
+                        item.classList.add('active');
+                        item.setAttribute('aria-hidden', 'false');
+                    } else if (diff === 1 || diff === -4) {
+                        // Right slide (next)
+                        item.classList.add('right');
+                    } else if (diff === 2 || diff === -3) {
+                        // Far right slide
+                        item.classList.add('far-right');
+                    } else if (diff === -1 || diff === 4) {
+                        // Left slide (previous)
+                        item.classList.add('left');
+                    } else if (diff === -2 || diff === 3) {
+                        // Far left slide
+                        item.classList.add('far-left');
+                    }
+                });
+                
+                // Update indicators
+                const indicators = document.querySelectorAll('.indicator');
+                indicators.forEach((indicator, index) => {
+                    indicator.classList.toggle('active', index === currentIndex);
+                    indicator.setAttribute('aria-selected', index === currentIndex ? 'true' : 'false');
+                });
+                
+                // Announce to screen readers
+                announceSlide(currentIndex + 1, totalItems);
+            }
+            
+            // Go to a specific slide
+            function goToSlide(index) {
+                currentIndex = index;
+                updateCarousel();
+            }
+            
+            // Go to next slide
+            function nextSlide() {
+                currentIndex = (currentIndex + 1) % totalItems;
+                updateCarousel();
+            }
+            
+            // Go to previous slide
+            function prevSlide() {
+                currentIndex = (currentIndex - 1 + totalItems) % totalItems;
+                updateCarousel();
+            }
+            
+            // Start auto-sliding
+            function startAutoSlide() {
+                autoSlideInterval = setInterval(() => {
+                    if (!isPaused) {
+                        nextSlide();
+                    }
+                }, 4000);
+            }
+            
+            // Restart auto-sliding (after user interaction)
+            function restartAutoSlide() {
+                clearInterval(autoSlideInterval);
+                startAutoSlide();
+            }
+            
+            // Announce current slide to screen readers
+            function announceSlide(current, total) {
+                const liveRegion = document.getElementById('carousel-live-region') || createLiveRegion();
+                liveRegion.textContent = `Slide ${current} of ${total}`;
+            }
+            
+            // Create live region for accessibility
+            function createLiveRegion() {
+                const region = document.createElement('div');
+                region.id = 'carousel-live-region';
+                region.setAttribute('aria-live', 'polite');
+                region.setAttribute('aria-atomic', 'true');
+                region.className = 'sr-only';
+                document.body.appendChild(region);
+                return region;
+            }
+            
+            // Touch event handlers
+            function handleTouchStart(e) {
+                startX = e.touches[0].clientX;
+                isPaused = true;
+            }
+            
+            function handleTouchMove(e) {
+                if (!startX) return;
+                currentX = e.touches[0].clientX;
+                xDiff = startX - currentX;
+            }
+            
+            function handleTouchEnd() {
+                if (Math.abs(xDiff) > 50) {
+                    if (xDiff > 0) {
+                        nextSlide();
+                    } else {
+                        prevSlide();
+                    }
+                }
+                
+                startX = 0;
+                xDiff = 0;
+                isPaused = false;
+                restartAutoSlide();
+            }
+            
+            // Keyboard navigation
+            function handleKeyDown(e) {
+                if (e.key === 'ArrowRight') {
+                    nextSlide();
+                    restartAutoSlide();
+                } else if (e.key === 'ArrowLeft') {
+                    prevSlide();
+                    restartAutoSlide();
+                }
+            }
+            
+            // Event listeners
+            nextBtn.addEventListener('click', () => {
+                nextSlide();
+                restartAutoSlide();
+            });
+            
+            prevBtn.addEventListener('click', () => {
+                prevSlide();
+                restartAutoSlide();
+            });
+            
+            container.addEventListener('mouseenter', () => {
+                isPaused = true;
+            });
+            
+            container.addEventListener('mouseleave', () => {
+                isPaused = false;
+            });
+            
+            container.addEventListener('touchstart', handleTouchStart, { passive: true });
+            container.addEventListener('touchmove', handleTouchMove, { passive: true });
+            container.addEventListener('touchend', handleTouchEnd);
+            
+            document.addEventListener('keydown', handleKeyDown);
+            
+            // Visibility API to pause when tab is not active
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    clearInterval(autoSlideInterval);
+                } else {
+                    startAutoSlide();
+                }
+            });
+            
+            // Initialize
+            createIndicators();
+            updateCarousel();
+            startAutoSlide();
+            
+            // Handle resize events
+            window.addEventListener('resize', () => {
+                updateCarousel();
+            });
+        });
+    </script>
+</body>
+</html>
