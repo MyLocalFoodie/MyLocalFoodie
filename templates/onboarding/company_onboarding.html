@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Business Onboarding Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"/>
@@ -133,7 +134,7 @@
     </div>
   </div>
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     /***** STATE & UTILITY FUNCTIONS *****/
     const state = {
       // Company details
@@ -1414,10 +1415,12 @@
 
     async function submitCompanyData(data) {
       try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const response = await fetch('/onboarding/api/onboard', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken
           },
           body: JSON.stringify(data)
         });

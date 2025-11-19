@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Employee Onboarding Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"/>
@@ -146,7 +147,7 @@
     </div>
   </div>
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
 /**
  * Employee Onboarding System JavaScript
  * Production-ready implementation with dynamic role fetching and ID consistency
@@ -303,7 +304,12 @@ function getCurrentUserId() {
 async function fetchCompaniesFromAPI() {
   try {
     const userId = getCurrentUserId();
-    const response = await fetch(`/onboarding/api/companies?user_id=${userId}`);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const response = await fetch(`/onboarding/api/companies?user_id=${userId}`, {
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
+    });
     
     if (!response.ok) {
       const errorData = await response.json();
@@ -326,7 +332,12 @@ async function fetchCompaniesFromAPI() {
 async function fetchVenuesFromAPI(companyId) {
   try {
     const userId = getCurrentUserId();
-    const response = await fetch(`/onboarding/api/venues?user_id=${userId}&company_id=${companyId}`);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const response = await fetch(`/onboarding/api/venues?user_id=${userId}&company_id=${companyId}`, {
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
+    });
     
     if (!response.ok) {
       const errorData = await response.json();
@@ -354,7 +365,12 @@ async function fetchVenuesFromAPI(companyId) {
 async function fetchWorkAreasFromAPI(venueId) {
   try {
     const userId = getCurrentUserId();
-    const response = await fetch(`/onboarding/api/work-areas?user_id=${userId}&venue_id=${venueId}`);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const response = await fetch(`/onboarding/api/work-areas?user_id=${userId}&venue_id=${venueId}`, {
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
+    });
     
     if (!response.ok) {
       const errorData = await response.json();
@@ -395,11 +411,16 @@ async function fetchWorkAreasFromAPI(venueId) {
 async function fetchRolesFromAPI() {
   try {
     const userId = getCurrentUserId();
-    
+
     // Show loading indicator in the console
     console.log('Fetching roles from API...');
-    
-    const response = await fetch(`/onboarding/api/roles?user_id=${userId}`);
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const response = await fetch(`/onboarding/api/roles?user_id=${userId}`, {
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
+    });
     
     if (!response.ok) {
       const errorData = await response.json();
@@ -451,10 +472,12 @@ function getFallbackRoles() {
 async function generateEmployeeIdsFromAPI(companyId, workAreaId, workAreaName) {
   try {
     const userId = getCurrentUserId();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const response = await fetch('/onboarding/api/generate-employee-ids', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
       },
       body: JSON.stringify({
         user_id: userId,
@@ -571,10 +594,12 @@ function _tempGenerateLinkingId(companyId, workAreaId) {
 async function submitEmployeeDataToAPI(employeeData) {
   try {
     const userId = getCurrentUserId();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const response = await fetch('/onboarding/api/employee', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
       },
       body: JSON.stringify({
         ...employeeData,

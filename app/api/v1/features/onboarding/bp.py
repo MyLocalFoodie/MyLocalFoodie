@@ -29,7 +29,7 @@ onboarding_bp = Blueprint(
 )
 
 # Import routes to register them with the blueprint
-from .routes import company_routes, venue_routes, employee_routes  # noqa: F401, E402
+from .routes import company_routes, venue_routes, employee_routes, utility_routes  # noqa: F401, E402
 
 
 def init_app(app):
