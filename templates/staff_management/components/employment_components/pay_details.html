@@ -1,0 +1,76 @@
+<!-- templates/partials/pay_details.html -->
+
+<div class="bg-white p-6 rounded-lg shadow-sm">
+    <h2 class="text-2xl font-semibold mb-4">Pay details</h2>
+
+    <!-- Employment Type Section -->
+    <div class="mb-4">
+        <label for="employment-type" class="block text-sm font-medium text-gray-700">Employment type</label>
+        <select id="employment-type" name="employment-type" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md">
+            <option>Full time</option>
+            <option>Part time</option>
+            <option>Casual</option>
+        </select>
+    </div>
+
+    <!-- Pay Rates Section -->
+    <div class="mb-4">
+        <label for="pay-rates" class="block text-sm font-medium text-gray-700">Pay rates</label>
+        <select id="pay-rates" name="pay-rates" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md">
+            <option>Hourly</option>
+            <option>Hourly (1.5 x Overtime)</option>
+            <option>Salary</option>
+            <option>Fixed Rate</option>
+            <option>Hourly (44 h + 1.5 x Overtime)</option>
+            <option>Rates per Day</option>
+        </select>
+        <p class="mt-2 text-sm text-gray-500">Pay rates include ordinary hours, overtime, loadings and more. <a href="#" class="text-purple-600">About pay rates</a></p>
+    </div>
+
+    <!-- Pay Rates by Day Section -->
+    <div class="bg-gray-50 p-4 rounded-lg mb-4">
+        <div class="mb-4">
+            <label for="weekday-rate" class="block text-sm font-medium text-gray-700">Weekday rate</label>
+            <div class="mt-1 flex rounded-md shadow-sm">
+                <input type="text" name="weekday-rate" id="weekday-rate" class="flex-1 block w-full rounded-none rounded-l-md sm:text-sm border-gray-300" placeholder="0">
+                <span class="inline-flex items-center px-3 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">$ per hour</span>
+            </div>
+        </div>
+        <div class="mb-4">
+            <label for="saturday-rate" class="block text-sm font-medium text-gray-700">Saturday rate</label>
+            <div class="mt-1 flex rounded-md shadow-sm">
+                <input type="text" name="saturday-rate" id="saturday-rate" class="flex-1 block w-full rounded-none rounded-l-md sm:text-sm border-gray-300" placeholder="0">
+                <span class="inline-flex items-center px-3 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">$ per hour</span>
+            </div>
+        </div>
+        <div class="mb-4">
+            <label for="sunday-rate" class="block text-sm font-medium text-gray-700">Sunday rate</label>
+            <div class="mt-1 flex rounded-md shadow-sm">
+                <input type="text" name="sunday-rate" id="sunday-rate" class="flex-1 block w-full rounded-none rounded-l-md sm:text-sm border-gray-300" placeholder="0">
+                <span class="inline-flex items-center px-3 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">$ per hour</span>
+            </div>
+        </div>
+        <div class="mb-4">
+            <label for="public-holiday-rate" class="block text-sm font-medium text-gray-700">Public holiday rate</label>
+            <div class="mt-1 flex rounded-md shadow-sm">
+                <input type="text" name="public-holiday-rate" id="public-holiday-rate" class="flex-1 block w-full rounded-none rounded-l-md sm:text-sm border-gray-300" placeholder="0">
+                <span class="inline-flex items-center px-3 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">$ per hour</span>
+            </div>
+        </div>
+    </div>
+
+    <a href="#" class="text-purple-600 text-sm">Add pay by area</a>
+    <p class="text-sm text-gray-500">Pay a different rate according to areas they are rostered or scheduled.</p>
+    
+    <!-- Payroll ID Section -->
+    <div class="mt-4">
+        <label for="payroll-id" class="block text-sm font-medium text-gray-700">Payroll ID</label>
+        <input type="text" name="payroll-id" id="payroll-id" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md">
+        <p class="mt-2 text-sm text-gray-500">A unique identifier used for payroll.</p>
+    </div>
+</div>
+
+<!-- Save Button -->
+<div class="mt-6 text-right">
+    <button class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700">Save</button>
+</div>

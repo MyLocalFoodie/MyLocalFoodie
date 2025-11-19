@@ -1,0 +1,297 @@
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Profile Page
+  </title>
+  <script src="https://cdn.tailwindcss.com">
+  </script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.9/flatpickr.min.css" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.9/flatpickr.min.js">
+  </script>
+ </head>
+ <body class="bg-gray-50 text-gray-900">
+  <div class="max-w-7xl mx-auto p-6">
+   <div class="flex justify-between items-center mb-6">
+    <a class="text-purple-700 text-sm" href="#">
+     Back to Profile
+    </a>
+    <button class="bg-gray-200 text-gray-700 px-4 py-2 rounded">
+     Save
+    </button>
+   </div>
+   <h1 class="text-3xl font-semibold mb-2">
+    Personal
+   </h1>
+   <p class="text-gray-300 mb-6" id="employeeName">
+    EMPLOYEE NAME
+   </p>
+   <div class="border-b border-gray-200 mb-6">
+    <nav class="flex space-x-4">
+     <button class="text-purple-700 border-b-2 border-purple-700 pb-2" onclick="showTab('personalDetails', this)">
+      Personal details
+     </button>
+     <button class="text-gray-500 pb-2" onclick="showTab('contact', this)">
+      Contact
+     </button>
+     <button class="text-gray-500 pb-2" onclick="showTab('loginInformation', this)">
+      Login information
+     </button>
+    </nav>
+   </div>
+   <div class="tab-content" id="personalDetails">
+    <h2 class="text-2xl font-semibold mb-4">
+     Personal details
+    </h2>
+    <div class="flex items-start space-x-6 mb-6">
+     <div class="flex-shrink-0">
+      <img alt="User avatar" class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center text-4xl text-gray-500" height="96" id="avatar" src="https://storage.googleapis.com/a1aa/image/9Dsubf28IjVub6Bj0F9NJP3LAHX8rG3wLBAyJNq8jzWwm27JA.jpg" width="96"/>
+     </div>
+     <div>
+      <input accept="image/*" class="hidden" id="uploadPhoto" type="file"/>
+      <button class="bg-purple-700 text-white px-4 py-2 rounded mb-2" onclick="document.getElementById('uploadPhoto').click()">
+       Upload photo
+      </button>
+      <p class="text-gray-500 text-sm">
+       Accepted file types: JPG, JPEG, PNG. Max file size 10MB
+      </p>
+     </div>
+    </div>
+    <form class="space-y-4">
+     <div>
+      <label class="block text-sm font-medium text-gray-700">
+       First name
+      </label>
+      <input class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" id="firstName" oninput="updateEmployeeName()" placeholder="FIRST NAME" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium text-gray-700">
+       Last Name
+      </label>
+      <input class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" id="lastName" oninput="updateEmployeeName()" placeholder="LAST NAME" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium text-gray-700">
+       Preferred full name
+      </label>
+      <input class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" placeholder="PREFERRED NAME" type="text"/>
+      <p class="text-gray-500 text-sm mt-1">
+       Their display name in Le Repertoire.
+      </p>
+     </div>
+     <div>
+      <label class="block text-sm font-medium text-gray-700">
+       Date of birth
+      </label>
+      <div class="relative mt-1">
+       <input class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-gray-300 focus:ring-purple-500 focus:border-purple-500 sm:text-sm placeholder-gray-300" id="datepicker" type="text"/>
+       <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+        <i class="fas fa-calendar-alt text-gray-400">
+        </i>
+       </div>
+      </div>
+     </div>
+    </form>
+    <div class="mt-6">
+     <table class="min-w-full bg-white border border-gray-200">
+      <thead>
+       <tr class="bg-gray-50">
+        <th class="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+         Show PIN
+        </th>
+        <th class="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+         Login username
+        </th>
+        <th class="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+         Device
+        </th>
+        <th class="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+         2 Factor authentication
+        </th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-purple-700">
+         Show
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" id="loginUsername">
+         aapprentice
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+         not-installed
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+         Not set up
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+   </div>
+   <div class="tab-content hidden" id="contact">
+    <h2 class="text-2xl font-semibold mb-4">
+     Contact
+    </h2>
+    <form class="mt-4 space-y-4">
+     <div>
+      <label class="block text-sm font-medium" for="email">
+       Email
+      </label>
+      <div class="relative mt-1">
+       <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="email" type="email"/>
+       <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-red-500">
+        <i class="fas fa-exclamation-circle">
+        </i>
+       </span>
+      </div>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="mobile">
+       Mobile
+      </label>
+      <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="mobile" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="address">
+       Address
+      </label>
+      <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="address" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="postcode">
+       Postcode
+      </label>
+      <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="postcode" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="city">
+       City
+      </label>
+      <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="city" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="state">
+       State
+      </label>
+      <select class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="state">
+       <option>
+        -
+       </option>
+      </select>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="country">
+       Country
+      </label>
+      <select class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="country">
+       <option>
+        -
+       </option>
+      </select>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="emergency-contact-name">
+       Emergency contact name
+      </label>
+      <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="emergency-contact-name" type="text"/>
+     </div>
+     <div>
+      <label class="block text-sm font-medium" for="emergency-phone-number">
+       Emergency phone number
+      </label>
+      <input class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm" id="emergency-phone-number" type="text"/>
+     </div>
+    </form>
+   </div>
+   <div class="tab-content hidden" id="loginInformation">
+    <h2 class="text-2xl font-semibold mb-4">
+     Login information
+    </h2>
+    <!-- Add login information content here -->
+   </div>
+   <div class="mt-6 flex justify-end">
+    <button class="bg-gray-200 text-gray-700 px-4 py-2 rounded">
+     Onboard team member
+    </button>
+   </div>
+  </div>
+  <script>
+   document.addEventListener('DOMContentLoaded', function() {
+            flatpickr("#datepicker", {
+                dateFormat: "l, d/m/y",
+                onChange: function(selectedDates, dateStr, instance) {
+                    document.getElementById('datepicker').value = dateStr;
+                    updateLoginUsername();
+                }
+            });
+
+            document.getElementById('lastName').addEventListener('input', updateLoginUsername);
+
+            function updateLoginUsername() {
+                const lastName = document.getElementById('lastName').value;
+                const dateOfBirth = document.getElementById('datepicker').value;
+                if (lastName && dateOfBirth) {
+                    const year = new Date(dateOfBirth).getFullYear().toString().slice(-2);
+                    document.getElementById('loginUsername').textContent = lastName + year;
+                }
+            }
+
+            document.getElementById('uploadPhoto').addEventListener('change', function(event) {
+                const file = event.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('avatar').src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        });
+
+        function showTab(tabId, element) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('nav button').forEach(button => {
+                button.classList.remove('text-purple-700', 'border-b-2', 'border-purple-700');
+                button.classList.add('text-gray-500');
+            });
+            element.classList.add('text-purple-700', 'border-b-2', 'border-purple-700');
+            element.classList.remove('text-gray-500');
+        }
+
+        function updateEmployeeName() {
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const employeeNameElement = document.getElementById('employeeName');
+            const employeeName = firstName + ' ' + lastName;
+            if (employeeName.trim()) {
+                employeeNameElement.textContent = employeeName;
+                employeeNameElement.classList.remove('text-gray-300');
+                employeeNameElement.classList.add('text-black');
+            } else {
+                employeeNameElement.textContent = 'EMPLOYEE NAME';
+                employeeNameElement.classList.remove('text-black');
+                employeeNameElement.classList.add('text-gray-300');
+            }
+        }
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value) {
+                    this.classList.remove('text-gray-300');
+                    this.classList.add('text-black');
+                } else {
+                    this.classList.remove('text-black');
+                    this.classList.add('text-gray-300');
+                }
+            });
+        });
+  </script>
+ </body>
+</html>
