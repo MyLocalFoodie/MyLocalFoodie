@@ -1,119 +1,28 @@
-{% extends "base/directory_base.html" %}
+{% extends "base/dashboard_base.html" %}
 
-{% block left_panel %}
-<div class="flex flex-col min-h-screen">
-  <div class="flex items-center mb-6">
-    <img
-      alt="Company logo with a stylized 'L' in blue"
-      class="mr-2"
-      height="40"
-      src="https://mylocalfoodie.b-cdn.net/home_icon.png"
-      width="40"
-    />
-    <span class="text-xl font-bold">Le Repertoire</span>
-  </div>
-  <div class="flex items-center mb-6">
-    <div
-      class="w-12 h-12 bg-gray-300 rounded-full flex items-center justify-center text-2xl font-bold"
-    >
-      TA
-    </div>
-    <div class="ml-4">
-      <div class="text-lg font-semibold">Trial Account</div>
-      <div class="text-sm text-gray-500">No scheduled shifts</div>
-    </div>
-  </div>
-  <button class="bg-green-500 text-white py-2 px-4 rounded mt-auto">
-    Start Shift
-  </button>
-</div>
-{% endblock left_panel %}
+{% block title %}Staff Management Dashboard{% endblock %}
 
-{% block right_upper %}
-<!-- Header -->
-<div class="flex justify-between items-center mb-6">
-  <div class="flex space-x-4">
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.employee_profile') }}"
-      >Me</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.news_feed') }}"
-      >News Feed</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.google_feature_tasks') }}"
-      >Tasks</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.locations') }}"
-      >Locations</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.employee_people') }}"
-      >People</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.employee_roster') }}"
-      >Schedule</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.employee_timesheets') }}"
-      >Timesheets</a
-    >
-    <a
-      class="text-gray-600 hover:text-gray-800"
-      href="{{ url_for('common.finance_payroll_reports') }}"
-      >Reports</a
-    >
-  </div>
-  <div class="flex items-center space-x-4">
-    <a class="text-gray-600 hover:text-gray-800" href="#">Integrations</a>
-    <a class="text-gray-600 hover:text-gray-800" href="#"
-      ><i class="fas fa-bell"></i
-    ></a>
-    <div
-      class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-lg font-bold"
-    >
-      TA
-    </div>
-    <a class="text-gray-600 hover:text-gray-800" href="#"
-      >Hello, trial account</a
-    >
-  </div>
-</div>
-{% endblock right_upper %}
-
-{% block right_lower %}
-<!-- Main content area -->
-
+{% block content %}
 <!-- Dashboard -->
 <div class="flex-grow mb-6">
-  <h1 class="text-2xl font-bold mb-4">Dashboard</h1>
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Staff Management Dashboard</h1>
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
     <!-- Needs Attention -->
-    <div class="bg-white p-4 rounded shadow">
-      <h2 class="text-lg font-semibold mb-2">Needs Attention</h2>
-      <div class="bg-gray-100 p-4 rounded">
+    <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
+      <h2 class="text-lg font-semibold mb-2 text-gray-800 dark:text-gray-100">Needs Attention</h2>
+      <div class="bg-gray-100 dark:bg-gray-700 p-4 rounded">
         <p class="text-red-500 font-semibold">No Shifts</p>
-        <p class="text-gray-500">You have no published shifts this week.</p>
+        <p class="text-gray-500 dark:text-gray-400">You have no published shifts this week.</p>
       </div>
     </div>
 
     <!-- Needs Approval -->
-    <div class="bg-white p-4 rounded shadow">
-      <h2 class="text-lg font-semibold mb-2">Needs Approval</h2>
+    <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
+      <h2 class="text-lg font-semibold mb-2 text-gray-800 dark:text-gray-100">Needs Approval</h2>
       <div class="flex items-center justify-between">
         <div>
           <p class="text-green-500 font-semibold">Great Job!</p>
-          <p class="text-gray-500">
+          <p class="text-gray-500 dark:text-gray-400">
             You are all clear, nothing else to approve today.
           </p>
         </div>
@@ -126,19 +35,19 @@
         />
       </div>
       <div class="mt-4 flex items-center">
-        <i class="fas fa-calendar-alt text-gray-500 mr-2"></i>
-        <span>1 Timesheet</span>
-        <i class="fas fa-chevron-down ml-auto text-gray-500"></i>
+        <i class="fas fa-calendar-alt text-gray-500 dark:text-gray-400 mr-2"></i>
+        <span class="text-gray-700 dark:text-gray-300">1 Timesheet</span>
+        <i class="fas fa-chevron-down ml-auto text-gray-500 dark:text-gray-400"></i>
       </div>
     </div>
 
     <!-- What's Happening? -->
-    <div class="bg-white p-4 rounded shadow">
-      <h2 class="text-lg font-semibold mb-2">What's Happening?</h2>
+    <div class="bg-white dark:bg-gray-800 p-4 rounded shadow">
+      <h2 class="text-lg font-semibold mb-2 text-gray-800 dark:text-gray-100">What's Happening?</h2>
       <div class="flex items-center justify-between">
         <div>
           <p class="text-purple-500 font-semibold">Dream Team</p>
-          <p class="text-gray-500">Your team is just awesome.</p>
+          <p class="text-gray-500 dark:text-gray-400">Your team is just awesome.</p>
         </div>
         <img
           alt="Illustration of a team of people working together"
@@ -152,7 +61,7 @@
   </div>
 </div>
 
-<!-- Replace Calendar with Roster Component -->
+<!-- Roster Component -->
 {% include "staff_management/components/_roster.html" %}
 
-{% endblock right_lower %}
+{% endblock %}
