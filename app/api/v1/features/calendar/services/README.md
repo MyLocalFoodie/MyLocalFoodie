@@ -17,9 +17,11 @@ This package contains the business logic and authorization services for the MyLo
 
 ## Modules
 
-### calendar_access.py
+### calendar_access_services.py
 
 **Purpose:** Centralized RBAC authorization policy for calendar operations.
+
+**Naming Convention:** Follows `*_services.py` pattern for auto-discovery by services registry.
 
 **Exports:**
 - `CalendarAccessPolicy`: Main authorization class with permission check methods
