@@ -365,10 +365,19 @@ events = CalendarEvent.objects(deleted=False)
 ### Authorization
 
 **Models provide data access only.** Authorization is enforced at the service layer using:
-- `app/api/v1/features/calendar/services/calendar_access.py`
-- `app/api/v1/features/calendar/services/calendar_services.py`
+- `app/api/v1/features/calendar/services/calendar_access_services.py` (RBAC policy)
+- `app/api/v1/features/calendar/services/calendar_services.py` (CRUD operations)
 
 **Never query models directly from API endpoints.** Use `CalendarService` methods which enforce authorization.
+
+**Services Registry Access:**
+```python
+from flask import current_app
+from app.registries.services import get_services_registry
+
+reg = get_services_registry(current_app)
+CalendarService = reg.get_class("calendar.CalendarService")
+```
 
 ### Audit Trails
 
