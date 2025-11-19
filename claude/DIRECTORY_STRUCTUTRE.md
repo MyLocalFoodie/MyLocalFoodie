@@ -1,6 +1,6 @@
 # Le Repertoire - Complete Directory Structure
 
-**Last Updated:** 2025-11-17
+**Last Updated:** 2025-11-19
 **Status:** ✅ Current
 
 ---
@@ -8,18 +8,19 @@
 ## Root Level
 
 ```
-M:/
+/home/user/MyLocalFoodie/
 ├── .env                          # Environment variables (Git ignored)
 ├── .env.example                  # Environment template
 ├── .gitignore                    # Git ignore rules
 ├── package.json                  # Node.js dependencies
 ├── package-lock.json             # Node.js dependency lock
 ├── postcss.config.js             # PostCSS configuration
+├── prompt.txt                    # 🆕 Prompt configuration
+├── pytest.ini                    # 🆕 Pytest configuration
 ├── requirements.txt              # Python dependencies
 ├── run.py                        # Flask application entry point
 ├── tailwind.config.js            # Tailwind CSS configuration
-├── README.md                     # Project documentation
-└── openai-integration.zip        # Archived integration files
+└── README.md                     # Project documentation
 ```
 
 ---
@@ -64,7 +65,225 @@ M:/
 │   ├── 20251117_144500_pre_assesment.md
 │   └── README.md
 │
-├── summaries/                    # Session summaries (empty - to be populated)
+├── summaries/                    # 🆕 Session summaries
+│   ├── 2025-11-19_session-010-summary.md
+│   └── 2025-11-19_21-00_session-012.md
+│
+├── docs/                         # 🆕 Documentation
+│   ├── agents.md
+│   ├── agent-skills.md
+│   ├── architecture.md
+│   ├── plugins.md
+│   └── usage.md
+│
+├── plugins/                      # 🆕 Claude Code plugins (extensive structure)
+│   ├── agent-orchestration/
+│   │   ├── agents/
+│   │   │   └── context-manager.md
+│   │   └── commands/
+│   │       ├── improve-agent.md
+│   │       └── multi-agent-optimize.md
+│   │
+│   ├── backend-api-security/
+│   │   └── agents/
+│   │       ├── backend-architect.md
+│   │       └── backend-security-coder.md
+│   │
+│   ├── backend-development/
+│   │   ├── commands/
+│   │   │   └── feature-development.md
+│   │   └── skills/
+│   │
+│   ├── code-refactoring/
+│   │   ├── agents/
+│   │   │   ├── code-reviewer.md
+│   │   │   └── legacy-modernizer.md
+│   │   └── commands/
+│   │       ├── context-restore.md
+│   │       ├── refactor-clean.md
+│   │       └── tech-debt.md
+│   │
+│   ├── code-review-ai/
+│   │   ├── agents/
+│   │   │   └── architect-review.md
+│   │   └── commands/
+│   │       └── ai-review.md
+│   │
+│   ├── codebase-cleanup/
+│   │   ├── agents/
+│   │   │   ├── code-reviewer.md
+│   │   │   └── test-automator.md
+│   │   └── commands/
+│   │       ├── deps-audit.md
+│   │       ├── refactor-clean.md
+│   │       └── tech-debt.md
+│   │
+│   ├── comprehensive-review/
+│   │   ├── agents/
+│   │   │   ├── architect-review.md
+│   │   │   ├── code-reviewer.md
+│   │   │   └── security-auditor.md
+│   │   └── commands/
+│   │       ├── full-review.md
+│   │       └── pr-enhance.md
+│   │
+│   ├── context-management/
+│   │   ├── agents/
+│   │   │   └── context-manager.md
+│   │   └── commands/
+│   │       ├── context-restore.md
+│   │       └── context-save.md
+│   │
+│   ├── data-engineering/
+│   │   ├── agents/
+│   │   │   ├── backend-architect.md
+│   │   │   └── data-engineer.md
+│   │   └── commands/
+│   │       ├── data-driven-feature.md
+│   │       └── data-pipeline.md
+│   │
+│   ├── data-validation-suite/
+│   │   └── agents/
+│   │       └── backend-security-coder.md
+│   │
+│   ├── database-design/
+│   │   ├── agents/
+│   │   │   ├── database-architect.md
+│   │   │   └── sql-pro.md
+│   │   └── skills/
+│   │       └── postgresql/
+│   │           └── SKILL.md
+│   │
+│   ├── debugging-toolkit/
+│   │   ├── agents/
+│   │   │   ├── debugger.md
+│   │   │   └── dx-optimizer.md
+│   │   └── commands/
+│   │       └── smart-debug.md
+│   │
+│   ├── developer-essentials/
+│   │   └── skills/
+│   │       ├── auth-implementation-patterns/
+│   │       │   └── SKILL.md
+│   │       ├── code-review-excellence/
+│   │       │   └── SKILL.md
+│   │       ├── debugging-strategies/
+│   │       │   └── SKILL.md
+│   │       ├── e2e-testing-patterns/
+│   │       │   └── SKILL.md
+│   │       ├── error-handling-patterns/
+│   │       │   └── SKILL.md
+│   │       ├── git-advanced-workflows/
+│   │       │   └── SKILL.md
+│   │       ├── monorepo-management/
+│   │       │   └── SKILL.md
+│   │       └── sql-optimization-patterns/
+│   │           └── SKILL.md
+│   │
+│   ├── error-debugging/
+│   │   ├── agents/
+│   │   │   ├── debugger.md
+│   │   │   └── error-detective.md
+│   │   └── commands/
+│   │       ├── error-analysis.md
+│   │       ├── error-trace.md
+│   │       └── multi-agent-review.md
+│   │
+│   ├── error-diagnostics/
+│   │   ├── agents/
+│   │   │   ├── debugger.md
+│   │   │   └── error-detective.md
+│   │   └── commands/
+│   │       ├── error-analysis.md
+│   │       ├── error-trace.md
+│   │       └── smart-debug.md
+│   │
+│   ├── frontend-mobile-development/
+│   │   ├── agents/
+│   │   │   ├── frontend-developer.md
+│   │   │   └── mobile-developer.md
+│   │   └── commands/
+│   │       └── component-scaffold.md
+│   │
+│   ├── full-stack-orchestration/
+│   │   ├── agents/
+│   │   │   ├── deployment-engineer.md
+│   │   │   ├── performance-engineer.md
+│   │   │   ├── security-auditor.md
+│   │   │   └── test-automator.md
+│   │   └── commands/
+│   │       └── full-stack-feature.md
+│   │
+│   ├── javascript-typescript/
+│   │   ├── agents/
+│   │   │   ├── javascript-pro.md
+│   │   │   └── typescript-pro.md
+│   │   ├── commands/
+│   │   │   └── typescript-scaffold.md
+│   │   └── skills/
+│   │       ├── javascript-testing-patterns/
+│   │       │   └── SKILL.md
+│   │       ├── modern-javascript-patterns/
+│   │       │   └── SKILL.md
+│   │       ├── nodejs-backend-patterns/
+│   │       │   └── SKILL.md
+│   │       └── typescript-advanced-types/
+│   │           └── SKILL.md
+│   │
+│   ├── llm-application-dev/
+│   │   ├── agents/
+│   │   │   ├── ai-engineer.md
+│   │   │   └── prompt-engineer.md
+│   │   ├── commands/
+│   │   │   ├── ai-assistant.md
+│   │   │   ├── langchain-agent.md
+│   │   │   └── prompt-optimize.md
+│   │   └── skills/
+│   │       ├── langchain-architecture/
+│   │       │   └── SKILL.md
+│   │       ├── llm-evaluation/
+│   │       │   └── SKILL.md
+│   │       ├── prompt-engineering-patterns/
+│   │       │   ├── assets/
+│   │       │   │   ├── few-shot-examples.json
+│   │       │   │   └── prompt-template-library.md
+│   │       │   ├── references/
+│   │       │   │   ├── chain-of-thought.md
+│   │       │   │   ├── few-shot-learning.md
+│   │       │   │   ├── prompt-optimization.md
+│   │       │   │   ├── prompt-templates.md
+│   │       │   │   └── system-prompts.md
+│   │       │   ├── scripts/
+│   │       │   │   └── optimize-prompt.py
+│   │       │   └── SKILL.md
+│   │       └── rag-implementation/
+│   │           └── SKILL.md
+│   │
+│   ├── python-development/
+│   │   ├── agents/
+│   │   │   ├── django-pro.md
+│   │   │   ├── fastapi-pro.md
+│   │   │   └── python-pro.md
+│   │   ├── commands/
+│   │   │   └── python-scaffold.md
+│   │   └── skills/
+│   │       ├── async-python-patterns/
+│   │       │   └── SKILL.md
+│   │       ├── python-packaging/
+│   │       │   └── SKILL.md
+│   │       ├── python-performance-optimization/
+│   │       │   └── SKILL.md
+│   │       ├── python-testing-patterns/
+│   │       │   └── SKILL.md
+│   │       └── uv-package-manager/
+│   │           └── SKILL.md
+│   │
+│   └── unit-testing/
+│       ├── agents/
+│       │   ├── debugger.md
+│       │   └── test-automator.md
+│       └── commands/
+│           └── test-generate.md
 │
 ├── CLAUDE.md                     # Claude orchestration configuration
 ├── DIRECTORY_STRUCTUTRE.md       # This file
@@ -156,6 +375,10 @@ app/api/v1/chatbot/
 │   │
 │   ├── personas/                 # Persona definitions
 │   │   ├── __init__.py
+│   │   ├── accountant/           # 🆕 Accountant persona
+│   │   │   └── accountant.md
+│   │   ├── business-manager/     # 🆕 Business manager persona
+│   │   │   └── business-manager.md
 │   │   ├── hr-pro/
 │   │   │   ├── README.md
 │   │   │   └── hr-persona.md
@@ -262,7 +485,8 @@ app/api/v1/features/
 │   ├── __init__.py
 │   ├── __pycache__/
 │   ├── bp.py                     # Calendar API endpoints
-│   └── README.md                 # Calendar API documentation
+│   ├── README.md                 # Calendar API documentation
+│   └── services/                 # 🆕 Calendar services
 │
 ├── maestro/
 │   ├── __init__.py
@@ -274,21 +498,25 @@ app/api/v1/features/
 │       ├── __pycache__/
 │       ├── bp.py
 │       ├── README.md
-│       ├── hr-pro/
-│       │   ├── __init__.py
-│       │   ├── __pycache__/
-│       │   ├── bp.py
-│       │   └── README.md
-│       ├── compliance-pro/
-│       │   ├── __init__.py
-│       │   ├── __pycache__/
-│       │   ├── bp.py
-│       │   └── README.md
-│       └── payroll-pro/
+│       └── hr-pro/
 │           ├── __init__.py
 │           ├── __pycache__/
 │           ├── bp.py
 │           └── README.md
+│
+├── onboarding/                   # 🆕 Employee/Company/Venue onboarding
+│   ├── __init__.py
+│   ├── bp.py
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── company_routes.py
+│   │   ├── employee_routes.py
+│   │   └── venue_routes.py
+│   └── services/
+│       ├── __init__.py
+│       ├── company_onboarding_service.py
+│       ├── employee_onboarding_service.py
+│       └── venue_onboarding_service.py
 │
 ├── product_search/
 │   ├── __init__.py
@@ -300,6 +528,11 @@ app/api/v1/features/
 │   ├── __init__.py
 │   ├── __pycache__/
 │   └── bp.py
+│
+├── repositories/                 # 🆕 Data repository layer
+│   ├── __init__.py
+│   ├── query_builder.py
+│   └── user_repository.py
 │
 └── tags_search/
     ├── __init__.py
@@ -402,6 +635,11 @@ app/models/
 │   ├── locations_models.py
 │   ├── venues_models.py
 │   ├── workAreas_models.py
+│   └── README.md
+│
+├── calendar/                     # 🆕 Calendar models (separate from events)
+│   ├── __init__.py
+│   ├── calendar_models.py
 │   └── README.md
 │
 ├── chatbot/
@@ -573,8 +811,10 @@ app/scripts/
 │   ├── create_pdf_template.py
 │   └── recipe_script_A4.py
 │
-└── roles/
-    └── import_employment_roles.py
+├── roles/
+│   └── import_employment_roles.py
+│
+└── utils/                        # 🆕 Script utilities
 ```
 
 ---
@@ -591,6 +831,10 @@ app/utils/
 │   ├── auth_utils.py
 │   └── decorators.py
 │
+├── business_entities/            # 🆕 Business entity utilities
+│   ├── __init__.py
+│   └── id_generators.py
+│
 ├── chatbot/
 │   ├── __init__.py
 │   ├── __pycache__/
@@ -605,6 +849,15 @@ app/utils/
 │       ├── maestro_performance_monitor_utils.py
 │       ├── maestro_security_utils.py
 │       └── README.md
+│
+├── onboarding/                   # 🆕 Onboarding helper utilities
+│   ├── __init__.py
+│   ├── acn_validator_helper_utils.py
+│   ├── id_mappingsr_utils.py
+│   ├── onboarding_helperr_utils.py
+│   ├── phoneNumber_validatorr_utils.py
+│   ├── role_aliasesr_utils.py
+│   └── role_mappingsr_utils.py
 │
 ├── payroll/
 │   ├── __init__.py
@@ -798,6 +1051,9 @@ static/js/
 │   ├── auth.js
 │   └── google_auth.js
 │
+├── calendar/                     # 🆕 Calendar JavaScript
+│   └── calendar.js
+│
 ├── chatbot/
 │   └── maestro/
 │       └── maestro.js             # ⚠️ Endpoint URL needs fixing (Session 1)
@@ -872,10 +1128,15 @@ templates/
 ├── chatbot/
 │   └── maestro.html               # extends base/main.html
 │
+├── common/                       # 🆕 Common/shared templates
+│   ├── account_settings.html
+│   └── change_password.html
+│
 ├── components/
 │   ├── allergens/
 │   │   └── _allergen_search.html
 │   ├── _allergen_search.html
+│   ├── calendar/                 # 🆕 Calendar components
 │   ├── carousel/
 │   │   └── _carousel.html
 │   └── _sidebar.html
@@ -893,6 +1154,12 @@ templates/
 │   ├── menu_dev_dashboard.html
 │   └── planner/
 │       └── mp_dashboard.html
+│
+├── onboarding/                   # 🆕 Onboarding templates
+│   ├── company_onboarding.html
+│   ├── dashboard.html
+│   ├── employee_onboarding.html
+│   └── venue_onboarding.html
 │
 ├── recipe/
 │   ├── recipe_coster/
@@ -985,6 +1252,30 @@ templates/
 │       ├── history.html
 │       └── sequence.html
 │
+├── staff_management/             # 🆕 Staff management templates
+│   ├── dashboard.html
+│   ├── staff_dashboard.html
+│   ├── components/
+│   │   ├── _directory.html
+│   │   ├── _roster.html
+│   │   ├── employment_components/
+│   │   │   ├── edit_work.html
+│   │   │   ├── Leave_entitlements.html
+│   │   │   ├── pay_details.html
+│   │   │   └── working_hours.html
+│   │   └── personal_components/
+│   │       ├── contact.html
+│   │       ├── edit_personal.html
+│   │       ├── login_information.html
+│   │       └── personal_details.html
+│   └── partials/
+│       ├── documents.html
+│       ├── employment.html
+│       ├── Journals.html
+│       ├── onboarding.html
+│       ├── onboarding_form.html
+│       └── personal.html
+│
 ├── home.html
 └── index.html
 ```
@@ -995,7 +1286,15 @@ templates/
 
 ```
 tests/
-└── (Empty directory - tests to be added)
+├── __init__.py                   # 🆕 Test package initialization
+├── conftest.py                   # 🆕 Pytest configuration
+│
+├── calendar/                     # 🆕 Calendar tests
+│   ├── __init__.py
+│   └── test_calendar_permissions.py
+│
+└── fixtures/                     # 🆕 Test fixtures
+    └── __init__.py
 ```
 
 ---
@@ -1004,7 +1303,8 @@ tests/
 
 | Symbol | Meaning |
 |--------|---------|
-| ✨ | New in Session 3 (2025-11-17) |
+| ✨ | Added in Session 3 (2025-11-17) |
+| 🆕 | Added in Sessions 10-12 (2025-11-19) |
 | ⚠️ | Known issue (see maestro-report.md) |
 | 📁 | Directory |
 | 📄 | File |
@@ -1013,38 +1313,73 @@ tests/
 
 ## Summary Statistics
 
-**Total Directories:** 80+
-**Total Python Files:** 160+
-**Total JavaScript Files:** 30+
+**Total Directories:** 150+
+**Total Python Files:** 200+
+**Total JavaScript Files:** 35+
 **Total CSS Files:** 13
-**Total HTML Templates:** 35+
+**Total HTML Templates:** 55+
 **Total Font Files:** 60+
 **Total Image Files:** 25+
-**Total Documentation Files:** 75+
+**Total Documentation Files:** 120+
+**Total Plugin Directories:** 20+
 
 ---
 
-## Recent Changes (Session 3 - 2025-11-17)
+## Recent Changes
 
-### Added
+### Session 3 (2025-11-17)
 1. `app/api/v1/features/calendar/` - Calendar Events API
 2. `app/models/events/` - Events data models
 3. `.claude/` - Complete Claude AI context management structure
-4. `app/models/__init__.py` - Updated with auto_register_models()
 
-### Modified
-1. `app/__init__.py` - Blueprint auto-discovery updated
-2. `app/models/__init__.py` - Model registration added
+### Sessions 10-12 (2025-11-19)
+
+#### New Root Files
+1. `prompt.txt` - Prompt configuration
+2. `pytest.ini` - Pytest configuration
+
+#### New Claude Infrastructure
+1. `.claude/docs/` - Complete documentation suite (5 files)
+2. `.claude/plugins/` - Extensive plugin system (20+ plugin directories)
+3. `.claude/summaries/` - Now populated with session summaries
+
+#### New App Features & Infrastructure
+1. `app/api/v1/features/onboarding/` - Complete onboarding system
+   - Company, employee, and venue onboarding routes and services
+2. `app/api/v1/features/repositories/` - Data repository layer
+3. `app/api/v1/features/calendar/services/` - Calendar services
+4. `app/api/v1/chatbot/references/personas/accountant/` - Accountant persona
+5. `app/api/v1/chatbot/references/personas/business-manager/` - Business manager persona
+
+#### New Models
+1. `app/models/calendar/` - Calendar models (separate from events)
+
+#### New Utilities
+1. `app/utils/business_entities/` - Business entity utilities
+2. `app/utils/onboarding/` - Onboarding helper utilities (7 files)
+3. `app/scripts/utils/` - Script utilities
+
+#### New Frontend Assets
+1. `static/js/calendar/` - Calendar JavaScript
+2. `templates/common/` - Common/shared templates
+3. `templates/onboarding/` - Onboarding templates (4 files)
+4. `templates/staff_management/` - Complete staff management UI
+   - Dashboard, components, partials (18+ files)
+5. `templates/components/calendar/` - Calendar components
+
+#### New Tests
+1. `tests/conftest.py` - Pytest configuration
+2. `tests/calendar/` - Calendar permission tests
+3. `tests/fixtures/` - Test fixtures
 
 ### Known Issues
 1. `app/utils/chatbot/maestro/__init__.py:158` - IndentationError (P0)
 2. `static/js/chatbot/maestro/maestro.js` - Endpoint URL mismatch (P1)
-3. Missing OpenAI package in .venv (P0)
 
 See `.claude/maestro-report.md` for full details.
 
 ---
 
-**Document Version:** 2.0
-**Last Verified:** 2025-11-17 17:45
-**Next Review:** After Session 4 completion
+**Document Version:** 3.0
+**Last Verified:** 2025-11-19
+**Next Review:** After next major feature addition
