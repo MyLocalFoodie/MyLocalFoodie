@@ -1,5 +1,5 @@
 # ============================================================================
-#      app/api/v1/features/calendar/services/calendar_access.py
+#      app/api/v1/features/calendar/services/calendar_access_services.py
 #                 Calendar RBAC Access Policy (Server-Side)
 # ============================================================================
 """
@@ -15,6 +15,10 @@ CRITICAL: All calendar queries MUST use these functions to enforce authorization
 Never rely on client-side filtering.
 
 ZERO cross-company data leakage tolerated.
+
+Auto-Discovery Compliance:
+- SERVICE_NAMESPACE: "calendar"
+- SERVICE_EXPORTS: Explicit exports for services registry
 """
 
 from __future__ import annotations
@@ -23,6 +27,13 @@ import logging
 from typing import Optional, Tuple, NamedTuple
 
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Services Registry Configuration
+# ============================================================================
+
+SERVICE_NAMESPACE = "calendar"
+SERVICE_PRIORITY = 100
 
 # ============================================================================
 # Role Prefix Constants (EXACT as per spec)
@@ -486,9 +497,19 @@ def can_user_read_calendar(
 
 
 # ============================================================================
-# Exports
+# Exports for Services Registry
 # ============================================================================
 
+# Services registry explicit exports
+SERVICE_EXPORTS = {
+    "CalendarAccessPolicy": CalendarAccessPolicy,
+    "PermissionResult": PermissionResult,
+    "can_user_write_to_calendar": can_user_write_to_calendar,
+    "can_user_read_calendar": can_user_read_calendar,
+    "role_has_prefix": role_has_prefix,
+}
+
+# Standard Python exports
 __all__ = [
     "CalendarAccessPolicy",
     "PermissionResult",

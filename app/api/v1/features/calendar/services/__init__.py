@@ -6,11 +6,16 @@
 Calendar services package.
 
 Exports:
-- calendar_access: RBAC authorization policy
+- calendar_access_services: RBAC authorization policy
 - calendar_services: Business logic and CRUD operations
+
+Auto-Discovery Compliance:
+- Both service modules follow *_services.py naming convention
+- SERVICE_NAMESPACE = "calendar" for consistent registry keys
+- SERVICE_EXPORTS for explicit registry auto-discovery
 """
 
-from app.api.v1.features.calendar.services.calendar_access import (
+from app.api.v1.features.calendar.services.calendar_access_services import (
     CalendarAccessPolicy,
     PermissionResult,
     can_user_write_to_calendar,

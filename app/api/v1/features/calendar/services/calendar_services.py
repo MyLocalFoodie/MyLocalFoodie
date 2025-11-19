@@ -8,6 +8,10 @@ Calendar services layer with authorization-enforced operations.
 All methods perform server-side authorization checks before data access.
 Implements invitation workflows with state machine validation.
 Time-windowed queries for efficient calendar rendering.
+
+Auto-Discovery Compliance:
+- SERVICE_NAMESPACE: "calendar"
+- SERVICE_EXPORTS: Explicit exports for services registry
 """
 
 from __future__ import annotations
@@ -28,12 +32,19 @@ from app.models.calendar import (
     INVITATION_STATUS_DECLINED,
     INVITATION_STATUS_CANCELLED,
 )
-from app.api.v1.features.calendar.services.calendar_access import (
+from app.api.v1.features.calendar.services.calendar_access_services import (
     can_user_read_calendar,
     can_user_write_to_calendar,
 )
 
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Services Registry Configuration
+# ============================================================================
+
+SERVICE_NAMESPACE = "calendar"
+SERVICE_PRIORITY = 100
 
 # ============================================================================
 # User Context Class
@@ -536,9 +547,17 @@ class InvitationService:
 
 
 # ============================================================================
-# Exports
+# Exports for Services Registry
 # ============================================================================
 
+# Services registry explicit exports
+SERVICE_EXPORTS = {
+    "UserContext": UserContext,
+    "CalendarService": CalendarService,
+    "InvitationService": InvitationService,
+}
+
+# Standard Python exports
 __all__ = [
     "UserContext",
     "CalendarService",

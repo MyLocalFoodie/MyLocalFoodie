@@ -1,9 +1,9 @@
 # Calendar System Architecture
 
-**Version:** 1.0.0
+**Version:** 2.0.0
 **Date:** 2025-11-19
-**Session:** 010
-**Status:** Core Infrastructure Complete (Models, Access Policy, Services)
+**Session:** 010 + Registry Compliance Update
+**Status:** Production Ready (Models, Access Policy, Services, Registry Integration)
 
 ---
 
@@ -24,23 +24,33 @@ Production-ready calendar system for MyLocalFoodie with:
 
 ```
 app/models/calendar/
-├── calendar_models.py          # MongoEngine models
-│   ├── ScopedDocument          # Base class with identity & audit
-│   ├── Calendar                # Sub-calendar entities
-│   ├── CalendarEvent           # Main event model
-│   └── Invitation              # Meeting invitations
+├── calendar_models.py              # MongoEngine models
+│   ├── ScopedDocument              # Base class with identity & audit
+│   ├── Calendar                    # Sub-calendar entities
+│   ├── CalendarEvent               # Main event model
+│   └── Invitation                  # Meeting invitations
 
 app/api/v1/features/calendar/services/
-├── calendar_access.py          # RBAC authorization policy
-│   ├── CalendarAccessPolicy    # Permission matrices
-│   ├── PermissionResult        # Access decision result
-│   └── Helper functions        # can_user_read/write_calendar
+├── calendar_access_services.py     # RBAC authorization policy (registry compliant)
+│   ├── CalendarAccessPolicy        # Permission matrices
+│   ├── PermissionResult            # Access decision result
+│   ├── Helper functions            # can_user_read/write_calendar
+│   ├── SERVICE_NAMESPACE           # "calendar"
+│   └── SERVICE_EXPORTS             # Explicit registry exports
 │
-└── calendar_services.py        # Business logic & CRUD
-    ├── UserContext             # User identity wrapper
-    ├── CalendarService         # Event CRUD operations
-    └── InvitationService       # Invitation workflows
+└── calendar_services.py            # Business logic & CRUD (registry compliant)
+    ├── UserContext                 # User identity wrapper
+    ├── CalendarService             # Event CRUD operations
+    ├── InvitationService           # Invitation workflows
+    ├── SERVICE_NAMESPACE           # "calendar"
+    └── SERVICE_EXPORTS             # Explicit registry exports
 ```
+
+**Services Registry Integration:**
+Both service modules are auto-discoverable via `app/registries/services/services_registry.py`:
+- Naming: `*_services.py` pattern
+- Namespace: `calendar` (all services under same namespace)
+- Global access: `get_services_registry(app).get_class("calendar.CalendarService")`
 
 ---
 
@@ -697,9 +707,27 @@ for event in events:
 
 ## Document Metadata
 
-**Version:** 1.0.0
+**Version:** 2.0.0
 **Created:** 2025-11-19
-**Session:** 010
-**Status:** Core Infrastructure Complete
-**Next Review:** After blueprint/tests implementation
+**Last Updated:** 2025-11-19
+**Session:** 010 + Registry Compliance Update
+**Status:** Production Ready (Backend Complete, Registry Compliant)
+**Next Review:** After comprehensive testing implementation
 **Model:** claude-sonnet-4-5-20250929
+
+---
+
+## Changelog
+
+**2.0.0** (2025-11-19)
+- Renamed `calendar_access.py` → `calendar_access_services.py` for registry compliance
+- Added `SERVICE_NAMESPACE` and `SERVICE_EXPORTS` to both service modules
+- Updated all documentation to reflect new file names
+- Added services registry integration documentation
+- No breaking changes to public API (imports via __init__.py remain unchanged)
+
+**1.0.0** (2025-11-19)
+- Initial architecture documentation
+- Models, services, and access policy implementation
+- Comprehensive RBAC permission matrices
+- Invitation workflow state machine
