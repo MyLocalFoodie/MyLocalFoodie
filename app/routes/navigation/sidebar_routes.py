@@ -145,11 +145,11 @@ def reporting():
 
 # -----------------------------------------------------------------------------
 # Staff
-#   Template: templates/staff/staff_dashboard.html
+#   Template: templates/staff_management/staff_dashboard.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/staff")
 def staff():
-    return render_template("staff/staff_dashboard.html")
+    return render_template("staff_management/staff_dashboard.html")
 
 
 # -----------------------------------------------------------------------------
@@ -163,11 +163,11 @@ def resources():
 
 # -----------------------------------------------------------------------------
 # Onboarding
-#   Template: templates/onboarding/onboarding_dashboard.html
+#   Template: templates/onboarding/dashboard.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/onboarding")
 def onboarding():
-    return render_template("onboarding/onboarding_dashboard.html")
+    return render_template("onboarding/dashboard.html")
 
 
 # -----------------------------------------------------------------------------
