@@ -186,6 +186,33 @@
   <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Business Onboarding Dashboard</h1>
 </div>
 
+<!-- Modal Overlay Container for Onboarding Forms -->
+<div id="onboardingModal" class="hidden fixed inset-0 z-50 overflow-hidden">
+  <!-- Backdrop -->
+  <div class="fixed inset-0 bg-black bg-opacity-75 transition-opacity" id="modalBackdrop"></div>
+
+  <!-- Modal Content - Full Screen iframe -->
+  <div class="fixed inset-0 flex items-center justify-center p-0">
+    <div class="relative w-full h-full bg-transparent">
+      <!-- Close Button -->
+      <button
+        id="closeModalBtn"
+        class="absolute top-4 right-4 z-60 bg-white hover:bg-gray-100 text-gray-800 rounded-full p-3 shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-amber-400"
+        aria-label="Close onboarding form">
+        <i class="fas fa-times text-xl"></i>
+      </button>
+
+      <!-- iframe to load onboarding form -->
+      <iframe
+        id="onboardingFrame"
+        class="w-full h-full border-0"
+        title="Onboarding Form"
+        sandbox="allow-same-origin allow-scripts allow-forms allow-popups">
+      </iframe>
+    </div>
+  </div>
+</div>
+
 <!-- Carousel Container -->
 <div class="carousel-container" aria-label="Onboarding Options Carousel">
   <button class="absolute left-2 z-30 carousel-btn bg-gray-800/80 hover:bg-gray-900/80 text-white rounded-full w-12 h-12 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all"
@@ -200,7 +227,7 @@
       <i class="fas fa-building tile-icon text-5xl"></i>
       <h2 class="tile-title">Company Onboarding</h2>
       <p class="tile-description">Register your business, set up company details, and configure your admin users. Add company information, tax details, and set preferences for your organization.</p>
-      <a href="{{ url_for('navigation.onboarding_company') }}" class="tile-button">Start Now</a>
+      <button data-onboarding-url="{{ url_for('navigation.onboarding_company') }}" class="tile-button onboarding-trigger">Start Now</button>
     </div>
 
     <!-- Venue Onboarding -->
@@ -208,7 +235,7 @@
       <i class="fas fa-map-marker-alt tile-icon text-5xl"></i>
       <h2 class="tile-title">Venue Onboarding</h2>
       <p class="tile-description">Add venues to your company, manage addresses, and configure locations. Set up operating hours, service areas, and venue-specific details for each location.</p>
-      <a href="{{ url_for('navigation.onboarding_venue') }}" class="tile-button">Start Now</a>
+      <button data-onboarding-url="{{ url_for('navigation.onboarding_venue') }}" class="tile-button onboarding-trigger">Start Now</button>
     </div>
 
     <!-- Employee Onboarding -->
@@ -216,7 +243,7 @@
       <i class="fas fa-user-plus tile-icon text-5xl"></i>
       <h2 class="tile-title">Employee Onboarding</h2>
       <p class="tile-description">Register employees, assign roles, and complete employee details. Manage permissions, access levels, and user accounts for your team members.</p>
-      <a href="{{ url_for('navigation.onboarding_employee') }}" class="tile-button">Start Now</a>
+      <button data-onboarding-url="{{ url_for('navigation.onboarding_employee') }}" class="tile-button onboarding-trigger">Start Now</button>
     </div>
 
     <!-- Menu Onboarding -->
@@ -224,7 +251,7 @@
       <i class="fas fa-utensils tile-icon text-5xl"></i>
       <h2 class="tile-title">Menu Onboarding</h2>
       <p class="tile-description">Set up your menus, manage food and beverage items, and configure pricing. Create categories, add descriptions, and organize your offerings.</p>
-      <a href="{{ url_for('navigation.onboarding_menu') }}" class="tile-button">Start Now</a>
+      <button data-onboarding-url="{{ url_for('navigation.onboarding_menu') }}" class="tile-button onboarding-trigger">Start Now</button>
     </div>
 
     <!-- Settings & Configuration -->
@@ -232,7 +259,7 @@
       <i class="fas fa-cog tile-icon text-5xl"></i>
       <h2 class="tile-title">Settings & Configuration</h2>
       <p class="tile-description">Configure system settings, integrations, and customize your dashboard. Manage notifications, set up third-party connections, and personalize your experience.</p>
-      <a href="{{ url_for('navigation.onboarding_settings') }}" class="tile-button">Start Now</a>
+      <button data-onboarding-url="{{ url_for('navigation.onboarding_settings') }}" class="tile-button onboarding-trigger">Start Now</button>
     </div>
   </div>
 
@@ -461,6 +488,78 @@
     // Handle resize events
     window.addEventListener('resize', () => {
       updateCarousel();
+    });
+  });
+
+  // ============================================================================
+  // Onboarding Modal Overlay Handler
+  // ============================================================================
+  document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('onboardingModal');
+    const iframe = document.getElementById('onboardingFrame');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const backdrop = document.getElementById('modalBackdrop');
+
+    // Function to open modal with onboarding form
+    function openOnboardingModal(url) {
+      if (!url) return;
+
+      // Set iframe src to load the onboarding form
+      iframe.src = url;
+
+      // Show the modal
+      modal.classList.remove('hidden');
+
+      // Prevent body scroll
+      document.body.style.overflow = 'hidden';
+
+      // Focus trap
+      closeBtn.focus();
+    }
+
+    // Function to close modal
+    function closeOnboardingModal() {
+      // Hide the modal
+      modal.classList.add('hidden');
+
+      // Clear iframe src to stop any running scripts
+      iframe.src = 'about:blank';
+
+      // Restore body scroll
+      document.body.style.overflow = '';
+    }
+
+    // Add click listeners to all onboarding trigger buttons
+    const triggers = document.querySelectorAll('.onboarding-trigger');
+    triggers.forEach(trigger => {
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        const url = this.getAttribute('data-onboarding-url');
+        openOnboardingModal(url);
+      });
+    });
+
+    // Close modal on close button click
+    closeBtn.addEventListener('click', closeOnboardingModal);
+
+    // Close modal on backdrop click
+    backdrop.addEventListener('click', closeOnboardingModal);
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeOnboardingModal();
+      }
+    });
+
+    // Listen for messages from iframe (for completion/cancel)
+    window.addEventListener('message', function(event) {
+      // Security: verify origin if needed
+      // if (event.origin !== window.location.origin) return;
+
+      if (event.data === 'onboarding-complete' || event.data === 'onboarding-cancel') {
+        closeOnboardingModal();
+      }
     });
   });
 """) }}
