@@ -16,21 +16,26 @@ Production-grade blueprint providing all sidebar endpoints.
 
 ## Endpoints → Templates
 
-| Route                    | Purpose            | Template Path                                        |
-|--------------------------|--------------------|------------------------------------------------------|
-| `/` → redirects to `/home` | Landing → Dashboard | —                                                    |
-| `/home`                  | Dashboard          | `templates/home.html`                                |
-| `/menu-development`      | Menu Development   | `templates/menu_development/menu_dev_dashboard.html` |
-| `/rosters`               | Rosters            | `templates/rosters/rosters_dashboard.html`           |
-| `/ordering`              | Ordering           | `templates/inventory/ordering_dashboard.html`        |
-| `/reporting`             | Reporting          | `templates/reporting/reporting_dashboard.html`       |
-| `/staff`                 | Staff              | `templates/staff_management/staff_dashboard.html`    |
-| `/resources`             | Resources          | `templates/resources/resources_dashboard.html`        |
-| `/onboarding`            | Onboarding         | `templates/onboarding/onboarding_dashboard.html`     |
-| `/settings/profile`      | Settings → Profile | `templates/settings/user/user_profile.html`          |
-| `/settings/preferences`  | Settings → System  | `templates/settings/system/system_settings.html`     |
-| `/settings/security`     | Settings → Security| `templates/settings/account_settings.html`           |
-| `/settings/prefrences`   | Legacy alias → 302 | — (redirects to `/settings/preferences`)             |
+| Route                    | Purpose                  | Template Path                                        |
+|--------------------------|--------------------------|------------------------------------------------------|
+| `/` → redirects to `/home` | Landing → Dashboard    | —                                                    |
+| `/home`                  | Dashboard                | `templates/home.html`                                |
+| `/menu-development`      | Menu Development         | `templates/menu_development/menu_dev_dashboard.html` |
+| `/rosters`               | Rosters                  | `templates/rosters/rosters_dashboard.html`           |
+| `/ordering`              | Ordering                 | `templates/inventory/ordering_dashboard.html`        |
+| `/reporting`             | Reporting                | `templates/reporting/reporting_dashboard.html`       |
+| `/staff`                 | Staff                    | `templates/staff_management/staff_dashboard.html`    |
+| `/resources`             | Resources                | `templates/resources/resources_dashboard.html`       |
+| `/onboarding`            | Onboarding Dashboard     | `templates/onboarding/dashboard.html`                |
+| `/onboarding/company`    | Company Onboarding       | `templates/onboarding/company_onboarding.html`       |
+| `/onboarding/venue`      | Venue Onboarding         | `templates/onboarding/venue_onboarding.html`         |
+| `/onboarding/employee`   | Employee Onboarding      | `templates/onboarding/employee_onboarding.html`      |
+| `/onboarding/menu`       | Menu Onboarding → 302    | — (redirects to `/menu-development`)                 |
+| `/onboarding/settings`   | Settings Onboarding → 302| — (redirects to `/settings/preferences`)             |
+| `/settings/profile`      | Settings → Profile       | `templates/settings/user/user_profile.html`          |
+| `/settings/preferences`  | Settings → System        | `templates/settings/system/system_settings.html`     |
+| `/settings/security`     | Settings → Security      | `templates/settings/account_settings.html`           |
+| `/settings/prefrences`   | Legacy alias → 302       | — (redirects to `/settings/preferences`)             |
 
 > **Note:** The “Preferences” page intentionally renders `system_settings.html` as specified.
 
@@ -111,11 +116,21 @@ def test_dashboard_ok(client):
 @pytest.mark.parametrize("path", [
     "/menu-development", "/rosters", "/ordering", "/reporting",
     "/staff", "/resources", "/onboarding",
+    "/onboarding/company", "/onboarding/venue", "/onboarding/employee",
     "/settings/profile", "/settings/preferences", "/settings/security",
 ])
 def test_all_pages_render(client, path):
     resp = client.get(path)
     assert resp.status_code == 200
+
+@pytest.mark.parametrize("path,redirect_to", [
+    ("/onboarding/menu", "/menu-development"),
+    ("/onboarding/settings", "/settings/preferences"),
+])
+def test_onboarding_redirects(client, path, redirect_to):
+    resp = client.get(path, follow_redirects=False)
+    assert resp.status_code in (301, 302)
+    assert redirect_to in resp.headers.get("Location", "")
 
 def test_root_redirects(client):
     resp = client.get("/", follow_redirects=False)
