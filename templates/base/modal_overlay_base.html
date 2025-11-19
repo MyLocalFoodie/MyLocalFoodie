@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% from 'macros/csp.html' import csp_meta_tag, script_nonce, style_nonce %}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Le Repertoire{% endblock %}</title>
+
+  {# Optional CSP meta fallback (header is preferred) #}
+  {% if config.get('CSP_USE_META_TAG', False) %}
+    {{ csp_meta_tag()|safe }}
+  {% endif %}
+
+  {# Tailwind CSS - Built locally for CSP compliance #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}" />
+
+  {# App fonts + global styles #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- Icons & Fonts via CDN (CSP-safe via @import) -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+  {{ style_nonce("""
+    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css');
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Playfair+Display:wght@400;700&family=Open+Sans&display=swap');
+  """) }}
+
+  {# Custom page styles #}
+  {% block styles %}{% endblock %}
+
+  {# Head scripts (e.g., Google Maps API) #}
+  {% block head_scripts %}{% endblock %}
+</head>
+
+<body class="{% block body_classes %}bg-gray-100 min-h-screen{% endblock %}">
+  {% block content %}{% endblock %}
+
+  {# Page scripts #}
+  {% block scripts %}{% endblock %}
+</body>
+</html>
