@@ -68,6 +68,14 @@ class Config:
         'app.api.v2.features',  # Support for multiple API versions
     ]
 
+    # Services Registry Auto-Discovery Settings
+    SERVICE_PACKAGES = [
+        'app.api.v1.features',
+        'app.api.v2.features',
+        'app.modules',
+        'app.services',  # Include standalone services directory
+    ]
+
     # URL Prefix Mapping for Features
     BLUEPRINT_URL_PREFIXES = {
         # Recipe Management Features

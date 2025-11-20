@@ -20,6 +20,10 @@ Security:
 - Authorization checks (Senior/Executive Management only)
 - Input sanitization
 - Atomic operations
+
+Auto-Discovery Compliance:
+- SERVICE_NAMESPACE: "onboarding"
+- SERVICE_EXPORTS: Explicit exports for services registry
 """
 
 from __future__ import annotations
@@ -45,6 +49,13 @@ from app.utils.validation.input_validators import (
 )
 
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Services Registry Configuration
+# ============================================================================
+
+SERVICE_NAMESPACE = "onboarding"
+SERVICE_PRIORITY = 100
 
 
 # ---------------------------------------------------------------------------
@@ -264,3 +275,12 @@ class VenueOnboardingService:
 __all__ = [
     "VenueOnboardingService",
 ]
+
+# ============================================================================
+# Services Registry Exports
+# ============================================================================
+
+# Services registry explicit exports
+SERVICE_EXPORTS = {
+    "VenueOnboardingService": VenueOnboardingService,
+}

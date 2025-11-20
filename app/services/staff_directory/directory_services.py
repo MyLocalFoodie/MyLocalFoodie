@@ -1,6 +1,10 @@
 """
 Staff Directory Services
 Business logic for employee directory operations.
+
+Auto-Discovery Compliance:
+- SERVICE_NAMESPACE: "staff_directory"
+- SERVICE_EXPORTS: Explicit exports for services registry
 """
 
 from typing import Tuple, List, Dict, Any, Optional
@@ -8,6 +12,13 @@ from models import get_db
 import logging
 
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Services Registry Configuration
+# ============================================================================
+
+SERVICE_NAMESPACE = "staff_directory"
+SERVICE_PRIORITY = 100
 
 
 class DirectoryService:
@@ -317,3 +328,13 @@ class DirectoryService:
                 'status_breakdown': {},
                 'error': str(e)
             }
+
+
+# ============================================================================
+# Services Registry Exports
+# ============================================================================
+
+# Services registry explicit exports
+SERVICE_EXPORTS = {
+    "DirectoryService": DirectoryService,
+}

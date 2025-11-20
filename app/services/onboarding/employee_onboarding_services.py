@@ -20,6 +20,10 @@ Security:
 - Password history tracking
 - Authorization checks (Senior/Executive Management only)
 - Input sanitization
+
+Auto-Discovery Compliance:
+- SERVICE_NAMESPACE: "onboarding"
+- SERVICE_EXPORTS: Explicit exports for services registry
 """
 
 from __future__ import annotations
@@ -64,6 +68,13 @@ from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 from app.utils.onboarding.role_aliases_utils import get_canonical_role
 
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Services Registry Configuration
+# ============================================================================
+
+SERVICE_NAMESPACE = "onboarding"
+SERVICE_PRIORITY = 100
 
 
 # ---------------------------------------------------------------------------
@@ -548,3 +559,14 @@ __all__ = [
     "AU_LEAVE_STANDARDS",
     "PERMISSIONS_BY_CLASSIFICATION",
 ]
+
+# ============================================================================
+# Services Registry Exports
+# ============================================================================
+
+# Services registry explicit exports
+SERVICE_EXPORTS = {
+    "EmployeeOnboardingService": EmployeeOnboardingService,
+    "AU_LEAVE_STANDARDS": AU_LEAVE_STANDARDS,
+    "PERMISSIONS_BY_CLASSIFICATION": PERMISSIONS_BY_CLASSIFICATION,
+}
