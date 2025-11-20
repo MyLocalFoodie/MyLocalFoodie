@@ -117,21 +117,30 @@ def recipes():
 
 
 # -----------------------------------------------------------------------------
-# Rosters
-#   Template: templates/rosters/rosters_dashboard.html
+# Allergen Database
+#   Template: templates/common/allergen_search/a_search.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/allergen-database")
+def allergen_database():
+    return render_template("common/allergen_search/a_search.html")
+
+
+# -----------------------------------------------------------------------------
+# Rosters (Rostering)
+#   Template: templates/staff_dashboard/roster/rostering.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/rosters")
 def rosters():
-    return render_template("rosters/rosters_dashboard.html")
+    return render_template("staff_dashboard/roster/rostering.html")
 
 
 # -----------------------------------------------------------------------------
 # Ordering
-#   Template: templates/inventory/ordering_dashboard.html
+#   Template: templates/ordering.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/ordering")
 def ordering():
-    return render_template("inventory/ordering_dashboard.html")
+    return render_template("ordering.html")
 
 
 # -----------------------------------------------------------------------------
@@ -144,12 +153,19 @@ def reporting():
 
 
 # -----------------------------------------------------------------------------
-# Staff
-#   Template: templates/staff_management/staff_dashboard.html
+# Staff Management
+#   Templates:
+#     - templates/staff_dashboard/dashboard.html
+#     - templates/staff_dashboard/partials/staff_directory.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/staff")
 def staff():
-    return render_template("staff_management/staff_dashboard.html")
+    return render_template("staff_dashboard/dashboard.html")
+
+
+@sidebar_bp.get("/staff/directory")
+def staff_directory():
+    return render_template("staff_dashboard/partials/staff_directory.html")
 
 
 # -----------------------------------------------------------------------------
@@ -159,6 +175,48 @@ def staff():
 @sidebar_bp.get("/resources")
 def resources():
     return render_template("resources/resources_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Resources - Venue
+#   Template: templates/resources/venue/venue_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/resources/venue")
+def resources_venue():
+    return render_template("resources/venue/venue_dashboard.html")
+
+
+@sidebar_bp.get("/resources/venue/emergency")
+def resources_venue_emergency():
+    return render_template("resources/venue/emergency.html")
+
+
+@sidebar_bp.get("/resources/venue/history")
+def resources_venue_history():
+    return render_template("resources/venue/history.html")
+
+
+@sidebar_bp.get("/resources/venue/sequence")
+def resources_venue_sequence():
+    return render_template("resources/venue/sequence.html")
+
+
+# -----------------------------------------------------------------------------
+# Resources - Kitchen
+#   Template: templates/resources/kitchen/kitchen_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/resources/kitchen")
+def resources_kitchen():
+    return render_template("resources/kitchen/kitchen_dashboard.html")
+
+
+# -----------------------------------------------------------------------------
+# Resources - Bar
+#   Template: templates/resources/bar/bar_dashboard.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/resources/bar")
+def resources_bar():
+    return render_template("resources/bar/bar_dashboard.html")
 
 
 # -----------------------------------------------------------------------------

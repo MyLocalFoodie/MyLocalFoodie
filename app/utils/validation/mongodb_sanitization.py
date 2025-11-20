@@ -158,9 +158,17 @@ def sanitize_request_args(fields: Optional[List[str]] = None):
                 # Sanitize specified fields or all fields
                 sanitized_args = _sanitize_dict(sanitized_args, fields)
 
-                # Replace request.args with sanitized version
-                # Note: This modifies the request context
-                request.args = type('ImmutableMultiDict', (), sanitized_args)()
+                # Replace request.args with properly constructed ImmutableMultiDict
+                from werkzeug.datastructures import ImmutableMultiDict
+                # Convert back to list of tuples for ImmutableMultiDict constructor
+                args_items = []
+                for key, value in sanitized_args.items():
+                    if isinstance(value, list):
+                        for v in value:
+                            args_items.append((key, v))
+                    else:
+                        args_items.append((key, value))
+                request.args = ImmutableMultiDict(args_items)
 
                 logger.debug(f"Sanitized request.args for {f.__name__}: {list(sanitized_args.keys())}")
 
@@ -293,8 +301,17 @@ def sanitize_form_data(fields: Optional[List[str]] = None):
                 # Sanitize specified fields or all fields
                 sanitized_form = _sanitize_dict(sanitized_form, fields)
 
-                # Replace request.form with sanitized version
-                request.form = type('ImmutableMultiDict', (), sanitized_form)()
+                # Replace request.form with properly constructed ImmutableMultiDict
+                from werkzeug.datastructures import ImmutableMultiDict
+                # Convert back to list of tuples for ImmutableMultiDict constructor
+                form_items = []
+                for key, value in sanitized_form.items():
+                    if isinstance(value, list):
+                        for v in value:
+                            form_items.append((key, v))
+                    else:
+                        form_items.append((key, value))
+                request.form = ImmutableMultiDict(form_items)
 
                 logger.debug(f"Sanitized request.form for {f.__name__}: {list(sanitized_form.keys())}")
 
