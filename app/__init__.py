@@ -262,6 +262,17 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         if config_name == 'production':
             raise
 
+    try:
+        # 3) Register ChatKit integration blueprint
+        from app.api.v1.chatbot.chatkit import bp as chatkit_bp
+        url_prefix = "/api/v1/chatbot/chatkit"
+        app.register_blueprint(chatkit_bp, url_prefix=url_prefix)
+        logger.info(f"Registered ChatKit blueprint at '{url_prefix}'")
+    except Exception as e:
+        logger.error(f"Failed to register ChatKit blueprint: {str(e)}")
+        if config_name == 'production':
+            raise
+
     # Register error handlers
     register_error_handlers(app)
 

@@ -1,0 +1,321 @@
+/* /static/css/chatkit.css
+   ChatKit Integration Styles
+   - Error overlay styling
+   - ChatKit container styling
+   - Loading states
+   - Theme transitions
+   - Responsive design
+*/
+
+/* ========================================================================
+   ChatKit Container
+   ======================================================================== */
+
+.chatkit-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--color-bg, #ffffff);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .chatkit-wrapper {
+  background: var(--color-bg, #1f2937);
+}
+
+.chatkit-instance {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+}
+
+/* ========================================================================
+   Error Overlay
+   ======================================================================== */
+
+.chatkit-error-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-radius: inherit;
+  padding: 1.5rem;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.dark .chatkit-error-overlay {
+  background: rgba(15, 23, 42, 0.95);
+}
+
+.chatkit-error-overlay.hidden {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chatkit-error-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 28rem;
+  width: 100%;
+  text-align: center;
+  padding: 2rem;
+  background: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1),
+              0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.dark .chatkit-error-content {
+  background: #1e293b;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4),
+              0 10px 10px -5px rgba(0, 0, 0, 0.2);
+}
+
+.chatkit-error-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  animation: errorPulse 2s ease-in-out infinite;
+}
+
+@keyframes errorPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+.chatkit-error-message {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #475569;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+}
+
+.dark .chatkit-error-message {
+  color: #cbd5e1;
+}
+
+.chatkit-error-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2),
+              0 2px 4px -1px rgba(37, 99, 235, 0.1);
+}
+
+.chatkit-error-retry-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3),
+              0 4px 6px -2px rgba(37, 99, 235, 0.2);
+}
+
+.chatkit-error-retry-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2),
+              0 2px 4px -1px rgba(37, 99, 235, 0.1);
+}
+
+.chatkit-error-retry-btn:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.4);
+}
+
+.chatkit-error-retry-btn.hidden {
+  display: none;
+}
+
+/* ========================================================================
+   Loading State
+   ======================================================================== */
+
+.chatkit-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+}
+
+.chatkit-loading-spinner {
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid #e5e7eb;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+.dark .chatkit-loading-spinner {
+  border-color: #374151;
+  border-top-color: #3b82f6;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.chatkit-loading-text {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.dark .chatkit-loading-text {
+  color: #9ca3af;
+}
+
+/* ========================================================================
+   Integration with Maestro UI
+   ======================================================================== */
+
+/* Ensure ChatKit container fits within maestro-app */
+#maestro-app .chatkit-wrapper {
+  min-height: 40vh;
+  max-height: calc(100dvh - 22rem);
+}
+
+/* Replace chat-container when ChatKit is active */
+#maestro-app.chatkit-active #chat-container {
+  display: none;
+}
+
+#maestro-app.chatkit-active .chatkit-wrapper {
+  display: block;
+}
+
+/* ========================================================================
+   Responsive Design
+   ======================================================================== */
+
+/* Tablet and below */
+@media (max-width: 1024px) {
+  .chatkit-error-content {
+    padding: 1.5rem;
+    max-width: 24rem;
+  }
+
+  .chatkit-error-icon {
+    font-size: 2.5rem;
+  }
+
+  .chatkit-error-message {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .chatkit-error-overlay {
+    padding: 1rem;
+  }
+
+  .chatkit-error-content {
+    padding: 1.25rem;
+    max-width: 20rem;
+  }
+
+  .chatkit-error-icon {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .chatkit-error-message {
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  .chatkit-error-retry-btn {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.8125rem;
+  }
+
+  #maestro-app .chatkit-wrapper {
+    max-height: calc(100dvh - 18rem);
+  }
+}
+
+/* ========================================================================
+   Accessibility
+   ======================================================================== */
+
+/* Focus visible styles */
+.chatkit-error-retry-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  .chatkit-error-overlay,
+  .chatkit-wrapper,
+  .chatkit-error-retry-btn {
+    transition: none;
+    animation: none;
+  }
+
+  .chatkit-error-icon {
+    animation: none;
+  }
+
+  .chatkit-loading-spinner {
+    animation: spin 2s linear infinite;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .chatkit-error-content {
+    border: 2px solid currentColor;
+  }
+
+  .chatkit-error-retry-btn {
+    border: 2px solid currentColor;
+  }
+}
+
+/* ========================================================================
+   Print Styles
+   ======================================================================== */
+
+@media print {
+  .chatkit-error-overlay {
+    display: none;
+  }
+
+  .chatkit-wrapper {
+    border: 1px solid #000;
+    page-break-inside: avoid;
+  }
+}

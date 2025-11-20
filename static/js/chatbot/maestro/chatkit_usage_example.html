@@ -1,0 +1,379 @@
+<!--
+  ChatKit Integration Usage Example
+  This file demonstrates how to integrate chatkit_client.js with maestro.html
+
+  IMPORTANT: This is an example file. To implement:
+  1. Modify templates/chatbot/maestro.html based on this example
+  2. Create the backend endpoint /api/v1/chatbot/chatkit/create-session
+  3. Configure environment variables (OPENAI_API_KEY, CHATKIT_WORKFLOW_ID)
+-->
+
+{% extends "base/main.html" %}
+
+{% block title %}Maestro · ChatKit Integration{% endblock %}
+
+{% block extra_head %}
+  <!-- Existing Maestro styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- ChatKit Integration Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chatkit.css') }}">
+
+  <!-- Modern Font Stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- ChatKit Web Component Script -->
+  <!-- Load from OpenAI CDN -->
+  <script
+    src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js"
+    async
+    crossorigin="anonymous"
+  ></script>
+
+  <!-- Meta configuration for ChatKit -->
+  <!-- Set to "true" to auto-initialize ChatKit on page load -->
+  <meta name="chatkit-auto-init" content="false">
+
+  <!-- Existing maestro styles... -->
+  <style nonce="{{ csp_nonce() }}">
+    /* Include all existing maestro.html styles here */
+
+    /* Additional ChatKit-specific overrides */
+    #maestro-app.chatkit-mode #chat-container {
+      display: none;
+    }
+
+    #maestro-app.chatkit-mode #chatkit-container {
+      display: block;
+      min-height: 40vh;
+      max-height: calc(100dvh - 22rem);
+      border-radius: 0.5rem;
+      border: 1px solid var(--color-border);
+      overflow: hidden;
+    }
+
+    #maestro-app.traditional-mode #chatkit-container {
+      display: none;
+    }
+
+    #maestro-app.traditional-mode #chat-container {
+      display: block;
+    }
+
+    /* Mode toggle button */
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      border-radius: 0.375rem;
+      border: 1px solid var(--color-border);
+      background: var(--color-bg);
+      color: var(--color-text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-toggle:hover {
+      background: var(--color-selected);
+      border-color: var(--color-primary);
+    }
+
+    .mode-indicator {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .mode-indicator.inactive {
+      background: #6b7280;
+    }
+  </style>
+{% endblock %}
+
+{% block panels_container_class %}items-start{% endblock %}
+
+{% block left_panel %}
+  <!-- Left Panel: Persona Selection (unchanged) -->
+  <div id="left-panel-container">
+    <div class="panel-header">
+      <h2 class="panel-title">Maestro Assistant</h2>
+      <p class="panel-description">
+        Your AI-powered assistant for Le Répertoire. Select a specialized persona below.
+      </p>
+    </div>
+
+    <div class="persona-section">
+      <label for="persona-dropdown" class="section-label">Select Field of Expertise</label>
+
+      <select id="persona-dropdown" name="persona" aria-label="Select persona">
+        <option value="" selected disabled>Choose your area of inquiry...</option>
+        <option value="default">General Assistant</option>
+        <option value="executive_chef">Executive Chef</option>
+        <option value="business_manager">Business Manager</option>
+        <option value="accountant">Accountant</option>
+        <option value="hr_manager">HR Manager</option>
+      </select>
+
+      <input type="hidden" id="persona-select" value="default" />
+
+      <div id="selected-persona-badge" class="selected-persona-badge">
+        <span class="persona-icon" id="persona-badge-icon">🤖</span>
+        <div class="persona-info">
+          <div class="persona-name" id="persona-badge-name">General Assistant</div>
+          <div class="persona-role" id="persona-badge-role">Ready to help</div>
+        </div>
+      </div>
+
+      <span id="persona-status" class="sr-only" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="tips-section">
+      <h3 class="tips-title">Quick Tips</h3>
+      <ul class="tips-list">
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>ChatKit provides enhanced file uploads and UI</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Sessions auto-refresh before expiry</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Switch personas anytime during conversation</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+{% endblock %}
+
+{% block right_panel %}
+  <!-- Right Panel: Chat Interface -->
+  <div id="maestro-app"
+       class="flex flex-col gap-4 traditional-mode"
+       aria-label="Chat application"
+       data-send-url="{{ url_for('maestro.respond') }}">
+
+    <div id="maestro-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <!-- Header with Mode Toggle -->
+    <header class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div class="min-w-0 flex-1">
+        <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">
+          <span id="active-persona-label">General Assistant</span>
+        </h1>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+          AI-powered guidance with ChatKit integration
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Mode Toggle Button -->
+        <button
+          id="mode-toggle-btn"
+          class="mode-toggle"
+          title="Toggle between ChatKit and traditional mode"
+          aria-label="Toggle chat mode">
+          <span class="mode-indicator" id="mode-indicator"></span>
+          <span id="mode-label">Traditional</span>
+        </button>
+
+        <button
+          id="clear-chat"
+          class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:border-slate-700"
+          title="Clear conversation (Ctrl+K)" aria-label="Clear conversation">
+          🧹 Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- ChatKit Container (hidden by default) -->
+    <div id="chatkit-container" class="hidden" role="region" aria-label="ChatKit conversation">
+      <!-- ChatKit web component will be inserted here by chatkit_client.js -->
+    </div>
+
+    <!-- Traditional Chat Container (visible by default) -->
+    <section id="chat-container"
+             class="min-h-[40vh] max-h-[calc(100dvh-22rem)] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 p-4"
+             role="region" aria-live="polite" aria-busy="false">
+      <div id="message-display" tabindex="0" aria-label="Messages">
+        <div class="chat-empty-state" id="chat-empty-state">
+          <div class="chat-empty-state-icon">💬</div>
+          <p class="chat-empty-state-text">Start a conversation with Maestro</p>
+        </div>
+      </div>
+
+      <div id="drop-zone"
+           class="hidden mt-3 rounded-md border-2 border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-sm text-slate-500 dark:text-slate-400"
+           aria-hidden="true">
+        Drop file to attach
+      </div>
+
+      <div id="file-preview" class="hidden mt-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-gray-800 p-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="file-name" class="truncate text-sm font-medium text-slate-800 dark:text-slate-200" aria-live="polite"></p>
+            <p id="file-size" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+          <button id="remove-file"
+                  class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:border-slate-700"
+                  aria-label="Remove attached file">
+            ✖
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Composer (used by traditional mode) -->
+    <form id="composer" class="flex items-end gap-2" autocomplete="off" novalidate>
+      <input type="file" id="file-input" class="sr-only" aria-hidden="true" accept=".pdf,.txt,image/jpeg,image/png" />
+
+      <button id="file-upload-btn"
+              class="shrink-0 inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:border-slate-700"
+              type="button" title="Attach file (Ctrl+U)" aria-label="Attach file">📎</button>
+
+      <div class="flex-1">
+        <label for="user-input" class="sr-only">Message</label>
+        <textarea id="user-input"
+                  class="w-full min-h-[44px] max-h-[40vh] resize-y rounded-md bg-transparent px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                  placeholder="Type a message…"
+                  rows="1" spellcheck="true"
+                  aria-label="Type your message"></textarea>
+      </div>
+
+      <button id="send-btn"
+              class="shrink-0 inline-flex items-center justify-center rounded-md bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+              type="submit" aria-label="Send message">
+        Send
+      </button>
+    </form>
+
+    <footer class="pt-1">
+      <small class="text-xs text-slate-500 dark:text-slate-400">
+        <span id="mode-footer-text">Traditional mode • Press <kbd>Enter</kbd> to send</span>
+      </small>
+    </footer>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <!-- Persona dropdown handler (existing) -->
+  <script nonce="{{ csp_nonce() }}">
+    (function() {
+      const dropdown = document.getElementById('persona-dropdown');
+      const hiddenInput = document.getElementById('persona-select');
+      const badge = document.getElementById('selected-persona-badge');
+      const badgeIcon = document.getElementById('persona-badge-icon');
+      const badgeName = document.getElementById('persona-badge-name');
+      const badgeRole = document.getElementById('persona-badge-role');
+      const headerLabel = document.getElementById('active-persona-label');
+
+      const personas = {
+        'default': { icon: '🤖', name: 'General Assistant', role: 'Ready to help with any question' },
+        'executive_chef': { icon: '👨‍🍳', name: 'Executive Chef', role: 'Culinary expertise and menu development' },
+        'business_manager': { icon: '💼', name: 'Business Manager', role: 'Operations, strategy, and planning' },
+        'accountant': { icon: '📊', name: 'Accountant', role: 'Financial analysis and reporting' },
+        'hr_manager': { icon: '👥', name: 'HR Manager', role: 'Staff management and compliance' }
+      };
+
+      dropdown.addEventListener('change', function() {
+        const selectedValue = this.value;
+        if (selectedValue && personas[selectedValue]) {
+          const persona = personas[selectedValue];
+          hiddenInput.value = selectedValue;
+          badgeIcon.textContent = persona.icon;
+          badgeName.textContent = persona.name;
+          badgeRole.textContent = persona.role;
+          badge.classList.add('active');
+          headerLabel.textContent = persona.name;
+
+          localStorage.setItem('maestro_persona', selectedValue);
+
+          document.dispatchEvent(new CustomEvent('maestro:persona-changed', {
+            detail: { id: selectedValue, ...persona }
+          }));
+        }
+      });
+
+      // Restore previous selection
+      const savedPersona = localStorage.getItem('maestro_persona');
+      if (savedPersona && personas[savedPersona]) {
+        dropdown.value = savedPersona;
+        dropdown.dispatchEvent(new Event('change'));
+      }
+    })();
+  </script>
+
+  <!-- Mode Toggle Handler -->
+  <script nonce="{{ csp_nonce() }}">
+    (function() {
+      const app = document.getElementById('maestro-app');
+      const modeToggleBtn = document.getElementById('mode-toggle-btn');
+      const modeLabel = document.getElementById('mode-label');
+      const modeIndicator = document.getElementById('mode-indicator');
+      const modeFooter = document.getElementById('mode-footer-text');
+
+      let currentMode = 'traditional'; // 'traditional' or 'chatkit'
+
+      function switchMode(mode) {
+        currentMode = mode;
+
+        if (mode === 'chatkit') {
+          app.classList.remove('traditional-mode');
+          app.classList.add('chatkit-mode');
+          modeLabel.textContent = 'ChatKit';
+          modeIndicator.classList.remove('inactive');
+          modeFooter.textContent = 'ChatKit mode • Enhanced AI experience';
+
+          // Initialize ChatKit if not already done
+          if (window.ChatKitClient) {
+            window.ChatKitClient.initialize();
+          }
+        } else {
+          app.classList.remove('chatkit-mode');
+          app.classList.add('traditional-mode');
+          modeLabel.textContent = 'Traditional';
+          modeIndicator.classList.add('inactive');
+          modeFooter.textContent = 'Traditional mode • Press Enter to send';
+        }
+
+        // Store preference
+        try {
+          localStorage.setItem('maestro_chat_mode', mode);
+        } catch (e) {
+          console.warn('Failed to store mode preference:', e);
+        }
+      }
+
+      modeToggleBtn.addEventListener('click', () => {
+        const newMode = currentMode === 'traditional' ? 'chatkit' : 'traditional';
+        switchMode(newMode);
+      });
+
+      // Restore saved mode
+      try {
+        const savedMode = localStorage.getItem('maestro_chat_mode');
+        if (savedMode === 'chatkit' && window.customElements?.get('openai-chatkit')) {
+          switchMode('chatkit');
+        }
+      } catch (e) {
+        console.warn('Failed to restore mode:', e);
+      }
+
+      // Auto-switch to ChatKit if available and configured
+      window.addEventListener('chatkit-script-loaded', () => {
+        console.log('[UI] ChatKit script loaded, ready to switch modes');
+      });
+    })();
+  </script>
+
+  <!-- Traditional Maestro chat client (fallback) -->
+  <script src="{{ url_for('static', filename='js/chatbot/maestro/maestro.js') }}" nonce="{{ csp_nonce() }}" defer></script>
+
+  <!-- ChatKit Integration Client -->
+  <script src="{{ url_for('static', filename='js/chatbot/maestro/chatkit_client.js') }}" nonce="{{ csp_nonce() }}" defer></script>
+{% endblock %}

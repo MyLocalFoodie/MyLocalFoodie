@@ -1,0 +1,966 @@
+{# templates/chatbot/chatkit_maestro.html #}
+{% extends "base/main.html" %}
+
+{% block title %}Maestro ChatKit · Chat{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- Modern Font Stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- ChatKit Script -->
+  <script src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js" async></script>
+
+  <style nonce="{{ csp_nonce() }}">
+    /* ==========================================================================
+       MAESTRO CHATKIT - PROFESSIONAL UI STYLES
+       Clean, modern, and fully responsive design with ChatKit integration
+       ========================================================================== */
+
+    /* --------------------------------------------------------------------------
+       1. GLOBAL VARIABLES & FONTS
+       -------------------------------------------------------------------------- */
+    :root {
+      --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --color-primary: #2563eb;
+      --color-primary-hover: #1d4ed8;
+      --color-border: #e5e7eb;
+      --color-bg: #ffffff;
+      --color-text: #111827;
+      --color-text-secondary: #6b7280;
+      --color-selected: #eff6ff;
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .dark {
+      --color-border: #374151;
+      --color-bg: #1f2937;
+      --color-text: #f9fafb;
+      --color-text-secondary: #9ca3af;
+      --color-selected: #1e3a8a;
+    }
+
+    #maestro-chatkit-app,
+    #maestro-chatkit-app * {
+      font-family: var(--font-primary);
+    }
+
+    /* --------------------------------------------------------------------------
+       2. LEFT PANEL - CLEAN & PROFESSIONAL
+       -------------------------------------------------------------------------- */
+    #left-panel-container {
+      background: var(--color-bg);
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* Header section */
+    .panel-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .panel-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--color-text);
+      margin-bottom: 0.5rem;
+    }
+
+    .panel-description {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--color-text-secondary);
+    }
+
+    /* Persona Selection Section */
+    .persona-section {
+      padding: 1.5rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Dropdown styling */
+    #persona-dropdown {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1.5px solid var(--color-border);
+      border-radius: 0.5rem;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: var(--transition);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.5rem center;
+      background-repeat: no-repeat;
+      background-size: 1.5em 1.5em;
+      padding-right: 2.5rem;
+    }
+
+    #persona-dropdown:hover {
+      border-color: var(--color-primary);
+    }
+
+    #persona-dropdown:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Selected persona badge */
+    .selected-persona-badge {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--color-selected);
+      border: 1px solid var(--color-primary);
+      border-radius: 0.5rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .selected-persona-badge.active {
+      display: flex;
+    }
+
+    .persona-icon {
+      font-size: 1.25rem;
+    }
+
+    .persona-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .persona-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      margin-bottom: 0.125rem;
+    }
+
+    .persona-role {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Tips section */
+    .tips-section {
+      padding: 1.5rem;
+      border-top: 1px solid var(--color-border);
+      background: rgba(0, 0, 0, 0.02);
+    }
+
+    .dark .tips-section {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .tips-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    .tips-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .tip-item {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--color-text-secondary);
+    }
+
+    .tip-bullet {
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 0.125rem 0.375rem;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      font-family: ui-monospace, monospace;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* --------------------------------------------------------------------------
+       3. CHATKIT CONTAINER
+       -------------------------------------------------------------------------- */
+    #chatkit-wrapper {
+      position: relative;
+      height: calc(100dvh - 16rem);
+      min-height: 500px;
+      background: linear-gradient(to bottom, #fafafa 0%, #ffffff 100%);
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+
+    .dark #chatkit-wrapper {
+      background: linear-gradient(to bottom, #111827 0%, #1f2937 100%);
+    }
+
+    /* ChatKit web component container */
+    #chatkit-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Loading state */
+    .chatkit-loading {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-bg);
+      z-index: 10;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    .chatkit-loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-spinner {
+      width: 3rem;
+      height: 3rem;
+      border: 3px solid var(--color-border);
+      border-top-color: var(--color-primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      margin-top: 1rem;
+      font-size: 0.875rem;
+      color: var(--color-text-secondary);
+    }
+
+    /* Error state */
+    .chatkit-error {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-bg);
+      padding: 2rem;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .chatkit-error.active {
+      display: flex;
+    }
+
+    .error-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.6;
+    }
+
+    .error-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--color-text);
+      margin-bottom: 0.5rem;
+    }
+
+    .error-message {
+      font-size: 0.875rem;
+      color: var(--color-text-secondary);
+      margin-bottom: 1.5rem;
+      max-width: 400px;
+    }
+
+    .error-retry-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1.25rem;
+      background: var(--color-primary);
+      color: white;
+      border: none;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .error-retry-btn:hover {
+      background: var(--color-primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Header section */
+    .chatkit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+    }
+
+    .chatkit-header-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--color-text);
+      margin: 0;
+    }
+
+    .chatkit-header-subtitle {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      margin-top: 0.125rem;
+    }
+
+    .clear-chat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--color-border);
+      background: var(--color-bg);
+      color: var(--color-text);
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .clear-chat-btn:hover {
+      background: #f1f5f9;
+      border-color: var(--color-primary);
+    }
+
+    .dark .clear-chat-btn:hover {
+      background: #334155;
+    }
+
+    /* --------------------------------------------------------------------------
+       4. RESPONSIVE DESIGN
+       -------------------------------------------------------------------------- */
+
+    /* Tablet and below */
+    @media (max-width: 1024px) {
+      #chatkit-wrapper {
+        height: calc(100dvh - 18rem);
+      }
+    }
+
+    /* Mobile */
+    @media (max-width: 640px) {
+      .panel-header {
+        padding: 1rem;
+      }
+
+      .persona-section {
+        padding: 1rem;
+      }
+
+      .tips-section {
+        padding: 1rem;
+      }
+
+      .panel-title {
+        font-size: 1.125rem;
+      }
+
+      #chatkit-wrapper {
+        height: calc(100dvh - 20rem);
+        min-height: 400px;
+      }
+
+      .chatkit-header {
+        padding: 0.875rem 1rem;
+      }
+
+      .chatkit-header-title {
+        font-size: 1rem;
+      }
+    }
+
+    /* Scrollbar styling */
+    .persona-section::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .persona-section::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .persona-section::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    .dark .persona-section::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+{% endblock %}
+
+{% block panels_container_class %}items-start{% endblock %}
+
+{% block left_panel %}
+  <!-- Left Panel: Clean & Professional Design -->
+  <div id="left-panel-container">
+
+    <!-- Header Section -->
+    <div class="panel-header">
+      <h2 class="panel-title">Maestro ChatKit</h2>
+      <p class="panel-description">
+        AI-powered assistant with OpenAI ChatKit integration. Select a specialized persona below to get expert guidance for your hospitality needs.
+      </p>
+    </div>
+
+    <!-- Persona Selection Section -->
+    <div class="persona-section">
+      <label for="persona-dropdown" class="section-label">Select Field of Expertise</label>
+
+      <!-- Dropdown for persona selection -->
+      <select id="persona-dropdown" name="persona" aria-label="Select persona">
+        <option value="" selected disabled>Choose your area of inquiry...</option>
+        <option value="default">General Assistant</option>
+        <option value="executive_chef">Executive Chef</option>
+        <option value="business_manager">Business Manager</option>
+        <option value="accountant">Accountant</option>
+        <option value="hr_manager">HR Manager</option>
+      </select>
+
+      <!-- Hidden input for backend compatibility -->
+      <input type="hidden" id="persona-select" value="default" />
+
+      <!-- Selected persona badge (shown when persona is selected) -->
+      <div id="selected-persona-badge" class="selected-persona-badge">
+        <span class="persona-icon" id="persona-badge-icon">🤖</span>
+        <div class="persona-info">
+          <div class="persona-name" id="persona-badge-name">General Assistant</div>
+          <div class="persona-role" id="persona-badge-role">Ready to help with any question</div>
+        </div>
+      </div>
+
+      <span id="persona-status" class="sr-only" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- Tips Section -->
+    <div class="tips-section">
+      <h3 class="tips-title">Quick Tips</h3>
+      <ul class="tips-list">
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>ChatKit provides built-in file attachment support</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Powered by OpenAI's advanced workflow engine</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Each persona provides specialized knowledge and expertise</span>
+        </li>
+        <li class="tip-item">
+          <span class="tip-bullet">•</span>
+          <span>Press <kbd>Ctrl+K</kbd> to clear the conversation</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+{% endblock %}
+
+{% block right_panel %}
+  <!-- Right Panel: ChatKit Interface -->
+  <div id="maestro-chatkit-app" aria-label="ChatKit application">
+
+    <div id="maestro-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <!-- Header -->
+    <header class="chatkit-header">
+      <div class="min-w-0 flex-1">
+        <h1 class="chatkit-header-title">
+          <span id="active-persona-label">General Assistant</span>
+        </h1>
+        <p class="chatkit-header-subtitle">
+          AI-powered guidance for recipes, costing, operations, HR & compliance
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="clear-chat"
+          class="clear-chat-btn"
+          title="Clear conversation (Ctrl+K)"
+          aria-label="Clear conversation">
+          🧹 Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- ChatKit Wrapper with Loading and Error States -->
+    <div id="chatkit-wrapper">
+      <!-- Loading State -->
+      <div id="chatkit-loading" class="chatkit-loading">
+        <div class="loading-spinner" role="status" aria-label="Loading"></div>
+        <p class="loading-text">Initializing ChatKit session...</p>
+      </div>
+
+      <!-- Error State -->
+      <div id="chatkit-error" class="chatkit-error">
+        <div class="error-icon">⚠️</div>
+        <h2 class="error-title">Unable to Load Chat</h2>
+        <p class="error-message" id="error-message-text">
+          There was a problem initializing the chat session. Please try again.
+        </p>
+        <button id="error-retry-btn" class="error-retry-btn">
+          🔄 Retry
+        </button>
+      </div>
+
+      <!-- ChatKit Web Component -->
+      <openai-chatkit
+        id="chatkit-container"
+        role="region"
+        aria-label="Chat interface"
+        style="display: none;">
+      </openai-chatkit>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <!-- Persona dropdown handler -->
+  <script nonce="{{ csp_nonce() }}">
+    (function() {
+      const dropdown = document.getElementById('persona-dropdown');
+      const hiddenInput = document.getElementById('persona-select');
+      const badge = document.getElementById('selected-persona-badge');
+      const badgeIcon = document.getElementById('persona-badge-icon');
+      const badgeName = document.getElementById('persona-badge-name');
+      const badgeRole = document.getElementById('persona-badge-role');
+      const headerLabel = document.getElementById('active-persona-label');
+      const personaStatus = document.getElementById('persona-status');
+
+      // Persona data
+      const personas = {
+        'default': {
+          icon: '🤖',
+          name: 'General Assistant',
+          role: 'Ready to help with any question',
+          systemPrompt: 'You are a helpful general assistant for a hospitality business.'
+        },
+        'executive_chef': {
+          icon: '👨‍🍳',
+          name: 'Executive Chef',
+          role: 'Culinary expertise and menu development',
+          systemPrompt: 'You are an experienced Executive Chef providing culinary expertise, recipe development, and menu planning guidance.'
+        },
+        'business_manager': {
+          icon: '💼',
+          name: 'Business Manager',
+          role: 'Operations, strategy, and planning',
+          systemPrompt: 'You are a seasoned Business Manager offering insights on operations, strategy, and business planning for hospitality venues.'
+        },
+        'accountant': {
+          icon: '📊',
+          name: 'Accountant',
+          role: 'Financial analysis and reporting',
+          systemPrompt: 'You are a professional Accountant specializing in hospitality financial analysis, reporting, and cost management.'
+        },
+        'hr_manager': {
+          icon: '👥',
+          name: 'HR Manager',
+          role: 'Staff management and compliance',
+          systemPrompt: 'You are an HR Manager expert in staff management, compliance, and workplace policies for the hospitality industry.'
+        }
+      };
+
+      // Handle persona selection
+      dropdown.addEventListener('change', function() {
+        const selectedValue = this.value;
+
+        if (selectedValue && personas[selectedValue]) {
+          const persona = personas[selectedValue];
+
+          // Update hidden input
+          hiddenInput.value = selectedValue;
+
+          // Update badge
+          badgeIcon.textContent = persona.icon;
+          badgeName.textContent = persona.name;
+          badgeRole.textContent = persona.role;
+          badge.classList.add('active');
+
+          // Update header
+          headerLabel.textContent = persona.name;
+
+          // Announce to screen readers
+          personaStatus.textContent = `Selected: ${persona.name} - ${persona.role}`;
+
+          // Store in localStorage
+          localStorage.setItem('maestro_chatkit_persona', selectedValue);
+
+          // Dispatch event for ChatKit
+          document.dispatchEvent(new CustomEvent('maestro:persona-changed', {
+            detail: {
+              id: selectedValue,
+              ...persona
+            }
+          }));
+        }
+      });
+
+      // Restore previous selection on load
+      const savedPersona = localStorage.getItem('maestro_chatkit_persona');
+      if (savedPersona && personas[savedPersona]) {
+        dropdown.value = savedPersona;
+        dropdown.dispatchEvent(new Event('change'));
+      }
+
+      // Export for ChatKit integration
+      window.MaestroPersonas = personas;
+      window.getCurrentPersona = function() {
+        const currentId = hiddenInput.value || 'default';
+        return personas[currentId];
+      };
+    })();
+  </script>
+
+  <!-- ChatKit Integration -->
+  <script nonce="{{ csp_nonce() }}">
+    (function() {
+      'use strict';
+
+      // Configuration
+      const CONFIG = {
+        sessionEndpoint: '{{ url_for("maestro.chatkit_create_session") }}',
+        csrfToken: document.querySelector('meta[name="csrf-token"]')?.content || '',
+        maxRetries: 3,
+        retryDelay: 1000
+      };
+
+      // State management
+      let currentClientSecret = null;
+      let currentPersona = null;
+      let chaткitElement = null;
+      let retryCount = 0;
+
+      // DOM elements
+      const loadingEl = document.getElementById('chatkit-loading');
+      const errorEl = document.getElementById('chatkit-error');
+      const errorMessageEl = document.getElementById('error-message-text');
+      const retryBtn = document.getElementById('error-retry-btn');
+      const clearBtn = document.getElementById('clear-chat');
+      const statusEl = document.getElementById('maestro-status');
+
+      // Utility: Show/hide elements
+      function showElement(el) {
+        if (el) el.style.display = 'flex';
+      }
+
+      function hideElement(el) {
+        if (el) el.style.display = 'none';
+      }
+
+      function showLoading() {
+        hideElement(errorEl);
+        showElement(loadingEl);
+        loadingEl.classList.remove('hidden');
+        if (chaткitElement) chaткitElement.style.display = 'none';
+      }
+
+      function showError(message) {
+        hideElement(loadingEl);
+        if (errorMessageEl) errorMessageEl.textContent = message;
+        errorEl.classList.add('active');
+        if (chaткitElement) chaткitElement.style.display = 'none';
+        announceToScreenReader(`Error: ${message}`);
+      }
+
+      function showChatKit() {
+        hideElement(loadingEl);
+        hideElement(errorEl);
+        if (chaткitElement) chaткitElement.style.display = 'block';
+      }
+
+      function announceToScreenReader(message) {
+        if (statusEl) {
+          statusEl.textContent = message;
+        }
+      }
+
+      // Session creation
+      async function createSession(personaData) {
+        try {
+          announceToScreenReader('Creating chat session...');
+
+          const response = await fetch(CONFIG.sessionEndpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': CONFIG.csrfToken
+            },
+            body: JSON.stringify({
+              persona: personaData.id || 'default',
+              system_prompt: personaData.systemPrompt || null
+            })
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `Session creation failed: ${response.statusText}`);
+          }
+
+          const data = await response.json();
+
+          if (!data.client_secret) {
+            throw new Error('Missing client secret in response');
+          }
+
+          return data.client_secret;
+        } catch (error) {
+          console.error('Session creation error:', error);
+          throw error;
+        }
+      }
+
+      // ChatKit initialization
+      async function initializeChatKit() {
+        try {
+          // Wait for ChatKit script to load
+          if (!window.customElements || !window.customElements.get('openai-chatkit')) {
+            throw new Error('ChatKit web component not loaded. Please check your internet connection.');
+          }
+
+          chaткitElement = document.getElementById('chatkit-container');
+          if (!chaткitElement) {
+            throw new Error('ChatKit container element not found');
+          }
+
+          // Get current persona
+          currentPersona = window.getCurrentPersona ? window.getCurrentPersona() : {
+            id: 'default',
+            name: 'General Assistant',
+            systemPrompt: 'You are a helpful assistant.'
+          };
+
+          showLoading();
+
+          // Create session with persona context
+          currentClientSecret = await createSession(currentPersona);
+
+          // Configure ChatKit options
+          const isDark = document.documentElement.classList.contains('dark');
+
+          chaткitElement.setOptions({
+            api: {
+              async getClientSecret(existingSecret) {
+                if (existingSecret && existingSecret === currentClientSecret) {
+                  // Refresh session if needed
+                  return currentClientSecret;
+                }
+
+                // Create new session
+                const newSecret = await createSession(currentPersona);
+                currentClientSecret = newSecret;
+                return newSecret;
+              }
+            },
+            theme: {
+              colorScheme: isDark ? 'dark' : 'light'
+            },
+            startScreen: {
+              greeting: `Hello! I'm your ${currentPersona.name}. How can I assist you today?`,
+              prompts: [
+                { text: 'Help me with recipe development' },
+                { text: 'Analyze food costs and margins' },
+                { text: 'Review compliance requirements' },
+                { text: 'Staff management guidance' }
+              ]
+            },
+            composer: {
+              placeholder: `Ask your ${currentPersona.name}...`,
+              attachments: {
+                enabled: true
+              }
+            },
+            threadItemActions: {
+              feedback: true
+            }
+          });
+
+          // Show ChatKit
+          showChatKit();
+          announceToScreenReader(`Chat session started with ${currentPersona.name}`);
+          retryCount = 0;
+
+        } catch (error) {
+          console.error('ChatKit initialization error:', error);
+
+          if (retryCount < CONFIG.maxRetries) {
+            retryCount++;
+            showError(`Initialization failed. Retrying (${retryCount}/${CONFIG.maxRetries})...`);
+            setTimeout(() => initializeChatKit(), CONFIG.retryDelay * retryCount);
+          } else {
+            showError(error.message || 'Failed to initialize chat session. Please try again later.');
+          }
+        }
+      }
+
+      // Clear chat handler
+      function clearChat() {
+        if (chaткitElement && typeof chaткitElement.reset === 'function') {
+          chaткitElement.reset();
+          announceToScreenReader('Chat cleared');
+        } else {
+          // Reinitialize if reset not available
+          retryCount = 0;
+          initializeChatKit();
+        }
+      }
+
+      // Persona change handler
+      function handlePersonaChange(event) {
+        const newPersona = event.detail;
+        currentPersona = newPersona;
+
+        announceToScreenReader(`Switched to ${newPersona.name}`);
+
+        // Reinitialize ChatKit with new persona
+        retryCount = 0;
+        initializeChatKit();
+      }
+
+      // Dark mode change handler
+      function handleThemeChange() {
+        if (chaткitElement && typeof chaткitElement.setOptions === 'function') {
+          const isDark = document.documentElement.classList.contains('dark');
+          chaткitElement.setOptions({
+            theme: {
+              colorScheme: isDark ? 'dark' : 'light'
+            }
+          });
+        }
+      }
+
+      // Keyboard shortcuts
+      function handleKeyboardShortcuts(event) {
+        // Ctrl+K: Clear chat
+        if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+          event.preventDefault();
+          clearChat();
+        }
+      }
+
+      // Event listeners
+      document.addEventListener('maestro:persona-changed', handlePersonaChange);
+      document.addEventListener('keydown', handleKeyboardShortcuts);
+
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => {
+          retryCount = 0;
+          initializeChatKit();
+        });
+      }
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', clearChat);
+      }
+
+      // Monitor dark mode changes
+      const darkModeObserver = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+          if (mutation.attributeName === 'class') {
+            handleThemeChange();
+          }
+        });
+      });
+
+      darkModeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+
+      // Wait for ChatKit script to load, then initialize
+      function waitForChatKit() {
+        if (window.customElements && window.customElements.get('openai-chatkit')) {
+          initializeChatKit();
+        } else {
+          // Check every 100ms for up to 10 seconds
+          let attempts = 0;
+          const maxAttempts = 100;
+          const checkInterval = setInterval(() => {
+            attempts++;
+            if (window.customElements && window.customElements.get('openai-chatkit')) {
+              clearInterval(checkInterval);
+              initializeChatKit();
+            } else if (attempts >= maxAttempts) {
+              clearInterval(checkInterval);
+              showError('ChatKit failed to load. Please refresh the page.');
+            }
+          }, 100);
+        }
+      }
+
+      // Initialize when DOM is ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', waitForChatKit);
+      } else {
+        waitForChatKit();
+      }
+
+      // Cleanup on page unload
+      window.addEventListener('beforeunload', () => {
+        darkModeObserver.disconnect();
+      });
+
+    })();
+  </script>
+{% endblock %}
