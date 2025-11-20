@@ -111,14 +111,16 @@ def _build_search_filters(
     query: Optional[str] = None,
     category: Optional[str] = None,
     tags: Optional[List[str]] = None,
+    use_text_search: bool = True,
 ) -> Q:
     """
     Build MongoEngine Q object for recipe search filters.
 
     Args:
-        query: Text search (matches title/description)
+        query: Text search (matches title/description/name)
         category: Category filter (cuisine)
         tags: List of dietary/tag filters
+        use_text_search: If True, use MongoDB text index; if False, use substring matching
 
     Returns:
         MongoEngine Q filter object
@@ -131,7 +133,12 @@ def _build_search_filters(
     if query and query.strip():
         query = _sanitize_input(query, max_length=200)
         if query:
-            filters &= (Q(title__icontains=query) | Q(description__icontains=query))
+            if use_text_search:
+                # Use MongoDB text index for relevance-scored search (Session 008 Part B)
+                filters &= Q(__raw__={"$text": {"$search": query}})
+            else:
+                # Fallback to substring matching
+                filters &= (Q(title__icontains=query) | Q(description__icontains=query) | Q(name__icontains=query))
 
     if category and category.strip():
         category = _sanitize_input(category, max_length=100)

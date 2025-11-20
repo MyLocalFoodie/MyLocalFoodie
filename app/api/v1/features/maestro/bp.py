@@ -33,6 +33,10 @@ from typing import Any, Dict, Optional, Tuple, List, Union
 
 from flask import Blueprint, jsonify, request, current_app
 
+# Security imports - authentication and input sanitization
+from app.utils.auth.decorators import require_auth
+from app.utils.validation.mongodb_sanitization import sanitize_request_json, sanitize_form_data
+
 from app.api.v1.chatbot.responses import (
     ChatMessage,
     ChatResponse,
@@ -197,7 +201,8 @@ def _personas_root() -> Path:
 
 
 def _normalize_id(name: str) -> str:
-    return name.strip().lower().replace(" ", "-") if name else ""
+    """Normalize persona ID: lowercase, replace spaces and underscores with hyphens"""
+    return name.strip().lower().replace(" ", "-").replace("_", "-") if name else ""
 
 
 def _resolve_persona_file(persona_id: str) -> Optional[Path]:
@@ -231,6 +236,21 @@ def _resolve_persona_file(persona_id: str) -> Optional[Path]:
         p = base / f"{pid}{ext}"
         if p.exists() and p.is_file():
             return p
+
+    # 3) deep search across ALL subdirectories for matching ID
+    # This handles cases like hr-pro/hr-manager.md where directory name != file ID
+    for subdir in base.iterdir():
+        if not subdir.is_dir():
+            continue
+        for p in subdir.rglob("*"):
+            if not p.is_file():
+                continue
+            if p.suffix.lower() not in {".md", ".yml", ".yaml"}:
+                continue
+            # Check if this file's name or frontmatter ID matches
+            if pid in p.stem.lower():
+                current_app.logger.debug(f"maestro: found {pid} via deep search at {p}")
+                return p
 
     return None
 
@@ -303,6 +323,7 @@ def _generate_and_log(
 
     # Load persona system prompt once (used in legacy path and for logging meta)
     system_prompt = _load_system_prompt_for_persona(persona)
+    current_app.logger.debug(f"[PERSONA DEBUG] Loaded system prompt for persona='{persona}': {len(system_prompt) if system_prompt else 0} chars")
 
     reply_text: Optional[str] = None
     used_agentic: bool = False
@@ -312,11 +333,15 @@ def _generate_and_log(
         try:
             sid = session_id or uuid.uuid4().hex
             # Agent handles its own memory + tool selection (vector search vs none)
+            # ✅ Pass loaded system_prompt to ensure persona content is applied
+            current_app.logger.debug(f"[PERSONA DEBUG] Calling generate_maestro_response with persona_name='{persona}', system_prompt length={len(system_prompt) if system_prompt else 0}")
             reply_text = generate_maestro_response(
                 session_id=sid,
                 user_input=msg,
                 persona_name=persona or None,
+                persona_system_prompt=system_prompt,
             )
+            current_app.logger.debug(f"[PERSONA DEBUG] Received response from agent, length={len(reply_text) if reply_text else 0}")
             used_agentic = True
         except Exception as exc:
             used_agentic = False
@@ -392,6 +417,8 @@ def health():
 
 
 @bp.post("/chat")
+@require_auth  # ✅ Require authentication
+@sanitize_request_json()  # ✅ Prevent NoSQL injection
 def chat():
     """
     Original JSON endpoint. Returns original `output` field plus compatibility aliases.
@@ -444,6 +471,8 @@ def chat():
 
 
 @bp.post("/respond")
+@require_auth  # ✅ Require authentication
+@sanitize_form_data()  # ✅ Prevent NoSQL injection on form data
 def respond():
     """
     Compatibility endpoint: accepts multipart/form-data (FormData) or JSON.

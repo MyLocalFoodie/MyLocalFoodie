@@ -29,6 +29,9 @@ from typing import Dict, Any, Tuple, List
 
 from flask import Blueprint, jsonify, request, current_app
 
+# Import security decorators (Session 008 Part B - Security Enhancement)
+from app.utils.validation.mongodb_sanitization import sanitize_request_args
+
 # -------------------------------------------------------------------
 # Registry metadata (aligned with the project's blueprint registry)
 # -------------------------------------------------------------------
@@ -200,6 +203,7 @@ def _project_fields() -> Dict[str, int]:
 # ----------------------------- Routes ----------------------------------------
 
 @bp.get("")
+@sanitize_request_args(['search_query', 'severity', 'symptom', 'allergen_group', 'category', 'page', 'per_page'])
 def list_allergens():
     """
     GET /api/v1/allergen-search
@@ -277,6 +281,7 @@ def list_allergens():
 
 
 @bp.get("/suggest")
+@sanitize_request_args(['query'])
 def suggest_allergens():
     """
     GET /api/v1/allergen-search/suggest?query=pe
