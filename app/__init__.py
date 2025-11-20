@@ -179,6 +179,14 @@ def create_app(config_name: Optional[str] = None) -> Flask:
     except Exception as e:
         logger.warning(f"Config registry loading failed: {str(e)}")
 
+    # Auto-load services registry
+    try:
+        from app.registries.services.services_registry import autoload_services
+        loaded_services = autoload_services(app)
+        logger.info(f"Services registry loaded: {loaded_services} items")
+    except Exception as e:
+        logger.warning(f"Services registry loading failed: {str(e)}")
+
     # ---------------- Personas registry auto-attachment & discovery ----------------
     # New: attach and autoload chatbot personas definitions (YAML/MD under references/refrences/personas)
     try:

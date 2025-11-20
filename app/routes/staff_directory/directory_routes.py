@@ -1,18 +1,55 @@
+# -*- coding: utf-8 -*-
+# ============================================================================
+#             app/routes/staff_directory/directory_routes.py
+#        Staff Directory Routes - People Directory & Employee Profiles
+# ============================================================================
 """
 Staff Directory Routes
-Handles all routing for the staff directory feature including:
-- People directory view
-- Employee profile view
-- Column toggle API
-"""
 
-from flask import render_template, request, jsonify, session
+Handles all routing for the staff directory feature including:
+- People directory view with role-based access control
+- Employee profile view with detailed information
+- Column toggle API for customizable table views
+- Auto-discovered and registered by app.registries.routes.routes_registry
+
+Route Structure:
+    GET  /people                      -> People directory view
+    GET  /directory/people             -> Alias for people directory
+    GET  /employee/<employee_id>       -> Employee profile view
+    GET  /directory/employee/<id>      -> Alias for employee profile
+    POST /api/toggle-columns           -> Column visibility API
+    GET  /health                       -> Health check endpoint
+"""
+from flask import Blueprint, render_template, request, jsonify, session
 from models import get_db
-from ..services import DirectoryService
-from ..bp import staff_directory_bp
+from app.services.staff_directory.directory_services import DirectoryService
 import logging
 
+# ============================================================================
+# Blueprint Metadata (for routes registry auto-discovery)
+# ============================================================================
+
+__bpname__ = "staff_directory"
+__bpprefix__ = None  # Routes use explicit paths
+__bptag__ = "staff"
+__bpdescription__ = "Staff directory routes - people directory and employee profiles"
+__version__ = "1.0.0"
+
+# ============================================================================
+# Logger
+# ============================================================================
+
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Blueprint Definition
+# ============================================================================
+
+staff_directory_bp = Blueprint(
+    'staff_directory',
+    __name__,
+    url_prefix=None
+)
 
 
 @staff_directory_bp.route('/people')
@@ -178,7 +215,10 @@ def toggle_columns():
     })
 
 
-# Health check endpoint
+# ============================================================================
+# Health Check
+# ============================================================================
+
 @staff_directory_bp.route('/health')
 def health_check():
     """
@@ -190,5 +230,46 @@ def health_check():
     return jsonify({
         'service': 'staff_directory',
         'status': 'healthy',
-        'version': '1.0.0'
+        'version': __version__
     })
+
+
+# ============================================================================
+# Blueprint Export (for routes registry auto-discovery)
+# ============================================================================
+
+def get_blueprint() -> Blueprint:
+    """
+    Get the staff directory blueprint for routes registry auto-registration.
+
+    This function is called by app.registries.routes.routes_registry
+    during auto-discovery to obtain the blueprint instance.
+
+    Returns:
+        Flask Blueprint instance configured with staff directory routes
+    """
+    return staff_directory_bp
+
+
+# ============================================================================
+# Optional Post-Registration Hook
+# ============================================================================
+
+def register_blueprint(app):
+    """
+    Optional hook called after blueprint registration.
+
+    This function is invoked by the routes registry after successfully
+    registering the blueprint. Use for additional setup if needed.
+
+    Args:
+        app: Flask application instance
+    """
+    logger.info(f"Staff directory routes registered: /people, /employee/<id>, /api/toggle-columns, /health")
+
+
+# ============================================================================
+# Exports
+# ============================================================================
+
+__all__ = ['staff_directory_bp', 'get_blueprint', 'register_blueprint']

@@ -4,32 +4,32 @@
 
 {% block extra_head %}
 <!-- Allergen Search specific styles -->
-<style>
+<style nonce="{{ csp_nonce() }}">
     /* Additional styles for allergen search functionality */
     .allergen-tile {
         transition: all 0.3s ease;
     }
-    
+
     .allergen-tile:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
     }
-    
+
     .severity-critical { border-left: 4px solid #dc2626; }
     .severity-severe { border-left: 4px solid #ea580c; }
     .severity-high { border-left: 4px solid #d97706; }
     .severity-medium { border-left: 4px solid #ca8a04; }
     .severity-low { border-left: 4px solid #65a30d; }
-    
+
     /* Modal styles */
     #allergenModal {
         backdrop-filter: blur(4px);
     }
-    
+
     .modal-content {
         animation: modalFadeIn 0.3s ease-out;
     }
-    
+
     @keyframes modalFadeIn {
         from {
             opacity: 0;
@@ -43,10 +43,9 @@
 </style>
 {% endblock %}
 
-{% block content %}
+{% block left_panel %}
 <!-- Left Panel: Search Controls -->
-<div class="left-panel panel">
-    <div class="flex flex-col min-h-full bg-white p-6 font-inter">
+<div class="flex flex-col min-h-full bg-white p-6 font-inter">
         <div class="flex flex-col items-center">
             <!-- Title Above Banner -->
             <div id="sidebar-name" class="text-lg font-semibold mb-4">ALLERGEN SEARCH</div>  
@@ -111,7 +110,7 @@
             />
 
             <!-- Reset Button -->
-            <button 
+            <button
                 class="w-full p-3 border border-gray-300 text-gray-700 rounded-lg mt-4 hover:border-2 hover:border-green-700 hover:text-black hover:font-semibold transition-all duration-200 focus:outline-none active:bg-green-600 active:text-white active:font-semibold"
                 onclick="resetSearch()"
             >
@@ -119,11 +118,11 @@
             </button>
         </div>
     </div>
-</div>
+{% endblock %}
 
+{% block right_panel %}
 <!-- Right Panel: Results Display -->
-<div class="right-panel panel">
-    <div class="flex flex-col min-h-full bg-white p-6">
+<div class="flex flex-col min-h-full bg-white p-6">
         <h2 class="text-2xl font-bold mb-4">Search Results</h2>
         
         <!-- Error Message -->
@@ -136,7 +135,6 @@
             <!-- Dynamically injected allergen tiles will go here -->
         </div>
     </div>
-</div>
 {% endblock %}
 
 {% block modals %}
@@ -184,10 +182,10 @@
 {{ super() }}
 
 <!-- Include Allergen Search JavaScript -->
-<script src="{{ url_for('static', filename='js/allergen_search.js') }}"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/allergen_search.js') }}"></script>
 
 <!-- Additional allergen search functionality -->
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize allergen search functionality
     if (typeof initializeAllergenSearch === 'function') {
@@ -235,6 +233,7 @@ function closeModal() {
 
 // Add fade out animation
 const style = document.createElement('style');
+style.setAttribute('nonce', '{{ csp_nonce() }}');
 style.textContent = `
     @keyframes modalFadeOut {
         from {

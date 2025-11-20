@@ -21,6 +21,10 @@ Security:
 - Input sanitization
 - Atomic operations to prevent race conditions
 - Complete audit logging
+
+Auto-Discovery Compliance:
+- SERVICE_NAMESPACE: "onboarding"
+- SERVICE_EXPORTS: Explicit exports for services registry
 """
 
 from __future__ import annotations
@@ -56,6 +60,13 @@ from app.utils.onboarding.phoneNumber_validator_utils import validate_aus_phone_
 from app.utils.onboarding.acn_validator_helper_utils import validate_acn
 
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# Services Registry Configuration
+# ============================================================================
+
+SERVICE_NAMESPACE = "onboarding"
+SERVICE_PRIORITY = 100
 
 
 # ---------------------------------------------------------------------------
@@ -312,3 +323,14 @@ __all__ = [
     "validate_acn",
     "normalize_acn",
 ]
+
+# ============================================================================
+# Services Registry Exports
+# ============================================================================
+
+# Services registry explicit exports
+SERVICE_EXPORTS = {
+    "CompanyOnboardingService": CompanyOnboardingService,
+    "validate_acn": validate_acn,
+    "normalize_acn": normalize_acn,
+}
