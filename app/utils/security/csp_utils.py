@@ -20,7 +20,7 @@ CSP_MODE=enforce                     # 'enforce' or 'report-only'
 CSP_REPORT_URI=/csp/report
 CSP_ADD_STRICT_DYNAMIC=false         # adds 'strict-dynamic' (advanced)
 CSP_INCLUDE_HTTPS=true               # allow generic https: in default-src/script-src/style-src
-CSP_ALLOW_UNSAFE_INLINE_STYLE=false  # if true, append 'unsafe-inline' to style-src
+CSP_ALLOW_UNSAFE_INLINE_STYLE=true   # TEMPORARY: Allow inline styles for Tailwind CDN (dev only)
 CSP_ALLOW_DATA_IMG=true              # allow data: in img-src
 CSP_ALLOW_EVAL=false                 # if true, append 'unsafe-eval' to script-src
 
