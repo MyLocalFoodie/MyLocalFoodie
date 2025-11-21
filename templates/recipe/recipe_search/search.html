@@ -200,5 +200,6 @@
 {% block extra_scripts %}
   {% from 'macros/csp.html' import script_nonce %}
   {# Load the page controller as an ES module #}
-  {{ script_nonce(type='module', attrs='src="' ~ url_for('static', filename='js/recipe_search/index.js') ~ '"') }}
+  {{ script_nonce(type='module', attrs='src="' ~ url_for('static', filename='js/recipe_search/search.js') ~ '"') }}
+
 {% endblock %}
