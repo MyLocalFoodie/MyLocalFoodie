@@ -259,13 +259,29 @@ class Recipe(Document):
     meta = {
         "collection": "recipes",
         "indexes": [
+            # Unique identifiers
             {"fields": ["recipe_id"], "unique": True},
+
+            # Text search index (CRITICAL: enables $text search in queries)
+            {
+                "fields": ["$title", "$description"],
+                "default_language": "english",
+                "background": True,
+            },
+
+            # Individual field indexes
             "title",
             "name",
             "cuisine",
+            "meal_type",
+            "created_at",  # NEW: for sorting performance
             "venue_id",
             "payroll_id",
             {"fields": ["tags"]},
+
+            # Compound indexes for common query patterns (optimizes venue/user + sort queries)
+            {"fields": ["venue_id", "-created_at"], "background": True},
+            {"fields": ["payroll_id", "-created_at"], "background": True},
         ],
     }
 
@@ -281,7 +297,8 @@ class Recipe(Document):
     instructions = ListField(DictField())
 
     # classification
-    cuisine = StringField()
+    cuisine = StringField()              # Cuisine type: Italian, French, Chinese, etc.
+    meal_type = StringField()            # Meal category: appetizer, main, dessert, beverage, side
     dietary = ListField(StringField())
     cookery_method = StringField()
 
@@ -331,6 +348,7 @@ class Recipe(Document):
             instructions=data.get("instructions") or [],
 
             cuisine=data.get("cuisine"),
+            meal_type=data.get("meal_type"),
             dietary=data.get("dietary") or [],
             cookery_method=data.get("cookery_method") or data.get("method"),
 
@@ -364,6 +382,7 @@ class Recipe(Document):
             "sub_recipes": self.sub_recipes,
             "instructions": self.instructions,
             "cuisine": self.cuisine,
+            "meal_type": self.meal_type,
             "dietary": self.dietary,
             "cookery_method": self.cookery_method,
             "storage": self.storage,
@@ -601,6 +620,7 @@ class Recipe(Document):
     def search(
         query: Optional[str] = None,
         cuisine: Optional[str] = None,
+        meal_type: Optional[str] = None,
         dietary: Optional[Union[str, List[str]]] = None,
         method: Optional[str] = None,
         tags: Optional[Union[str, List[str]]] = None,
@@ -612,7 +632,8 @@ class Recipe(Document):
 
         Args:
             query: Text search in title/description
-            cuisine: Cuisine type filter
+            cuisine: Cuisine type filter (Italian, French, Chinese, etc.)
+            meal_type: Meal category filter (appetizer, main, dessert, beverage, side)
             dietary: Dietary requirement(s) filter
             method: Cookery method filter
             tags: Tag(s) filter
@@ -635,6 +656,9 @@ class Recipe(Document):
 
             if cuisine:
                 q = q.filter(cuisine__icontains=cuisine)
+
+            if meal_type:
+                q = q.filter(meal_type__icontains=meal_type)
 
             if dietary:
                 if isinstance(dietary, str):
@@ -667,12 +691,16 @@ class Recipe(Document):
 # Signals (MongoEngine hooks)
 # -----------------------------
 
-@classmethod
-def _recipe_pre_save(cls, sender, document, **kwargs):
+def _recipe_pre_save(sender, document, **kwargs):
     """
     Pre-save hook for Recipe documents.
 
     Ensures name/title compatibility and populates user details.
+
+    Args:
+        sender: The Recipe class triggering the signal
+        document: The Recipe instance being saved
+        **kwargs: Additional signal arguments
     """
     if not document.name and document.title:
         document.name = document.title

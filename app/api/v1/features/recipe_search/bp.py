@@ -27,7 +27,7 @@ import math
 from typing import Any, Dict, List, Tuple, Optional
 
 from flask import Blueprint, current_app, jsonify, request, session
-from mongoengine import Q, DoesNotExist, ValidationError
+from mongoengine import Q
 
 from app.utils.validation.mongodb_sanitization import sanitize_request_args
 
@@ -117,8 +117,8 @@ def _build_search_filters(
     Build MongoEngine Q object for recipe search filters.
 
     Args:
-        query: Text search (matches title/description/name)
-        category: Category filter (cuisine)
+        query: Text search (matches title/description via text index)
+        category: Meal category filter (appetizer, main, dessert, beverage, side)
         tags: List of dietary/tag filters
         use_text_search: If True, use MongoDB text index; if False, use substring matching
 
@@ -134,28 +134,37 @@ def _build_search_filters(
         query = _sanitize_input(query, max_length=200)
         if query:
             if use_text_search:
-                # Use MongoDB text index for relevance-scored search (Session 008 Part B)
+                # Use MongoDB text index for relevance-scored search
                 filters &= Q(__raw__={"$text": {"$search": query}})
             else:
                 # Fallback to substring matching
-                filters &= (Q(title__icontains=query) | Q(description__icontains=query) | Q(name__icontains=query))
+                filters &= (Q(title__icontains=query) | Q(description__icontains=query))
 
+    # FIXED: Filter on meal_type field (not cuisine)
+    # category parameter maps to meal_type field (appetizer, main, dessert, etc.)
     if category and category.strip():
         category = _sanitize_input(category, max_length=100)
         if category:
-            filters &= Q(cuisine__iexact=category)
+            filters &= Q(meal_type__iexact=category)
 
     if tags and isinstance(tags, list):
         # Validate and limit number of tags
         if len(tags) > 20:
             raise ValueError("Too many tags specified (maximum 20)")
 
-        # Filter recipes that have all specified tags
-        for tag in tags:
-            if tag and tag.strip():
-                tag = _sanitize_input(tag, max_length=50)
-                if tag:
-                    filters &= Q(tags__icontains=tag)
+        # IMPROVED: Use OR logic for tags (recipes matching ANY of the specified tags)
+        # This is more intuitive than AND logic for multi-tag filtering
+        if tags:
+            sanitized_tags = []
+            for tag in tags:
+                if tag and tag.strip():
+                    sanitized_tag = _sanitize_input(tag, max_length=50)
+                    if sanitized_tag:
+                        sanitized_tags.append(sanitized_tag)
+
+            if sanitized_tags:
+                # Use $in operator for OR logic: match recipes with any of these tags
+                filters &= Q(tags__in=sanitized_tags)
 
     return filters
 
@@ -202,9 +211,9 @@ def search_global_recipes():
     Search all recipes in the system (public global search).
 
     Query params:
-      - q: search text (matches title/description; case-insensitive)
-      - category: optional cuisine filter (case-insensitive)
-      - tags[]: optional dietary/tag filters (can specify multiple)
+      - q: search text (matches title/description via text index)
+      - category: optional meal category filter (appetizer, main, dessert, beverage, side)
+      - tags[]: optional dietary/tag filters (can specify multiple, OR logic)
       - sort: sorting option (newest, oldest, title, -title)
       - page: page number (default 1)
       - page_size: items per page (default 24, max 100)
@@ -277,9 +286,9 @@ def search_my_recipes():
     Requires authentication.
 
     Query params:
-      - q: search text (matches title/description; case-insensitive)
-      - category: optional cuisine filter (case-insensitive)
-      - tags[]: optional dietary/tag filters (can specify multiple)
+      - q: search text (matches title/description via text index)
+      - category: optional meal category filter (appetizer, main, dessert, beverage, side)
+      - tags[]: optional dietary/tag filters (can specify multiple, OR logic)
       - sort: sorting option (newest, oldest, title, -title)
       - page: page number (default 1)
       - page_size: items per page (default 24, max 100)
@@ -364,9 +373,9 @@ def search_venue_recipes():
     Requires authentication.
 
     Query params:
-      - q: search text (matches title/description; case-insensitive)
-      - category: optional cuisine filter (case-insensitive)
-      - tags[]: optional dietary/tag filters (can specify multiple)
+      - q: search text (matches title/description via text index)
+      - category: optional meal category filter (appetizer, main, dessert, beverage, side)
+      - tags[]: optional dietary/tag filters (can specify multiple, OR logic)
       - sort: sorting option (newest, oldest, title, -title)
       - page: page number (default 1)
       - page_size: items per page (default 24, max 100)
