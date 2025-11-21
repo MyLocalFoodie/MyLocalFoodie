@@ -4,12 +4,15 @@
 /**
  * Small, framework-free DOM helpers & renderers for the Recipe Search page.
  * This module exports only pure functions; no side-effects at import time.
- * 
+ *
  * PRODUCTION ENHANCEMENTS:
  * - Added defensive null checks
  * - Console warnings for missing elements
  * - Graceful degradation when elements are unavailable
  */
+
+// Configuration constants
+export const ERROR_DISPLAY_MS = 4000;
 
 /**
  * Get all required DOM elements for the recipe search page.
@@ -62,31 +65,44 @@ export function getEls() {
 /**
  * Toggle the active tab's visual and ARIA state.
  * PRODUCTION NOTE: Safely handles missing tab buttons.
+ * Updates tab panel aria-labelledby attribute for accessibility.
  * @param {string} tabKey - The tab key to activate ('global', 'mine', or 'venue')
  */
 export function setActiveTab(tabKey) {
-  const { tabs } = getEls();
-  
+  const { tabs, results } = getEls();
+
   if (!tabs) {
     console.error("[Recipe Search] No tabs object available");
     return;
   }
 
+  let activeTabId = null;
+
   Object.values(tabs).forEach((btn) => {
     if (!btn) return;
-    
+
     const active = btn.dataset.tab === tabKey;
-    
+
     // Update ARIA attributes
     btn.setAttribute("aria-selected", String(active));
-    
+
     // Update visual state
     btn.classList.toggle("bg-gray-100", active);
     btn.classList.toggle("font-semibold", active);
-    
+
     // Manage keyboard navigation
     btn.tabIndex = active ? 0 : -1;
+
+    // Track active tab ID
+    if (active) {
+      activeTabId = btn.id;
+    }
   });
+
+  // Update tabpanel aria-labelledby to reference active tab
+  if (results && activeTabId) {
+    results.setAttribute("aria-labelledby", activeTabId);
+  }
 }
 
 /**
@@ -288,10 +304,11 @@ export function showEmpty(show) {
  * Show an error toast for a short time.
  * PRODUCTION NOTE: Falls back to alert() if toast element missing.
  * @param {string} message - Error message to display
+ * @param {number} timeout - Optional timeout in milliseconds (default: ERROR_DISPLAY_MS)
  */
-export function showError(message) {
+export function showError(message, timeout = ERROR_DISPLAY_MS) {
   const { toast } = getEls();
-  
+
   if (!toast) {
     // Fallback: alert (shouldn't happen if template is correct)
     console.error("[Recipe Search] Toast element not found, falling back to alert");
@@ -299,19 +316,19 @@ export function showError(message) {
     alert(String(message ?? "Something went wrong"));
     return;
   }
-  
+
   const sanitizedMessage = String(message ?? "Something went wrong");
   toast.textContent = sanitizedMessage;
   toast.classList.remove("hidden");
-  
+
   // ARIA live for screen readers
   toast.setAttribute("role", "alert");
   toast.setAttribute("aria-live", "assertive");
-  
-  // Auto-hide after 4 seconds
+
+  // Auto-hide after specified timeout
   window.setTimeout(() => {
     toast.classList.add("hidden");
-  }, 4000);
+  }, timeout);
 }
 
 /**

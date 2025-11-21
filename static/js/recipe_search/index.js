@@ -32,6 +32,7 @@ import {
   showEmpty,
   showError,
   setLoading,
+  ERROR_DISPLAY_MS,
 } from "./domElements.js";
 
 // ---------- Configuration ----------
@@ -50,7 +51,7 @@ const MAX_PAGE_SIZE = 100;
 const TAB_KEYS = ["global", "mine", "venue"];
 const STORAGE_KEY = "recipe_search_state_v1"; // bump version if schema changes
 const DEBOUNCE_MS = 250;
-const ERROR_DISPLAY_MS = 4000;
+// ERROR_DISPLAY_MS imported from domElements.js
 
 // ---------- State ----------
 
@@ -118,6 +119,7 @@ function initializeApp() {
   setupSearchHandlers(els);
   setupFilterHandlers(els);
   setupPaginationHandlers(els);
+  setupFormHandler(els);
 
   // Mark as initialized
   initialized = true;
@@ -241,15 +243,15 @@ function setupPaginationHandlers(els) {
   els.pager.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-page]");
     if (!b) return;
-    
+
     const p = parseInt(b.dataset.page, 10);
     if (!Number.isFinite(p)) {
       console.warn("[Recipe Search] Invalid page number:", b.dataset.page);
       return;
     }
-    
+
     if (p === STATE.page) return;
-    
+
     STATE.page = p;
     persistState();
     fetchAndRender();
@@ -259,16 +261,33 @@ function setupPaginationHandlers(els) {
   els.pager.addEventListener("keydown", (e) => {
     const key = e.key;
     if (key !== "ArrowLeft" && key !== "ArrowRight") return;
-    
+
     const isPrev = key === "ArrowLeft";
     const targetPage = clamp(STATE.page + (isPrev ? -1 : 1), 1, Number.MAX_SAFE_INTEGER);
-    
+
     if (targetPage !== STATE.page) {
       STATE.page = targetPage;
       persistState();
       fetchAndRender();
       e.preventDefault();
     }
+  });
+}
+
+/**
+ * PRODUCTION: Setup form handler to prevent default submission
+ */
+function setupFormHandler(els) {
+  const form = document.getElementById("recipe-search-form");
+
+  if (!form) {
+    console.warn("[Recipe Search] Search form not available");
+    return;
+  }
+
+  // Prevent form submission (we handle search via JS)
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
   });
 }
 

@@ -37,8 +37,8 @@
   <!-- Search & Filter Section -->
   <div class="flex flex-col">
     <h2 class="text-2xl font-bold mb-4 text-center">SEARCH & FILTER</h2>
-    
-    <div class="flex flex-col space-y-4">
+
+    <form id="recipe-search-form" role="search" aria-label="Recipe search and filters" class="flex flex-col space-y-4">
       <!-- Main Search Input -->
       <div>
         <label for="recipe-search-input" class="block text-sm font-medium text-gray-700 mb-1">Search</label>
@@ -102,7 +102,7 @@
           <option value="title_desc">Title (Z-A)</option>
         </select>
       </div>
-    </div>
+    </form>
   </div>
 </div>
 {% endblock %}
@@ -112,30 +112,39 @@
   
   <!-- Tabs (Global / Mine / Venue) -->
   <div class="flex justify-center mb-6" role="tablist" aria-label="Recipe categories">
-    <button 
-      id="tab-global" 
-      class="tab-button px-4 py-2 border border-gray-300 rounded-l-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500" 
+    <button
+      id="tab-global"
+      class="tab-button px-4 py-2 border border-gray-300 rounded-l-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
       role="tab"
       data-tab="global"
       aria-label="All Recipes"
+      aria-selected="true"
+      tabindex="0"
+      aria-controls="recipe-results"
     >
       All Recipes
     </button>
-    <button 
-      id="tab-mine" 
-      class="tab-button px-4 py-2 border-t border-b border-gray-300 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500" 
+    <button
+      id="tab-mine"
+      class="tab-button px-4 py-2 border-t border-b border-gray-300 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
       role="tab"
       data-tab="mine"
       aria-label="My Recipes"
+      aria-selected="false"
+      tabindex="-1"
+      aria-controls="recipe-results"
     >
       My Recipes
     </button>
-    <button 
-      id="tab-venue" 
-      class="tab-button px-4 py-2 border border-gray-300 rounded-r-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500" 
+    <button
+      id="tab-venue"
+      class="tab-button px-4 py-2 border border-gray-300 rounded-r-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
       role="tab"
       data-tab="venue"
       aria-label="Venue Recipes"
+      aria-selected="false"
+      tabindex="-1"
+      aria-controls="recipe-results"
     >
       Venue
     </button>
@@ -151,9 +160,11 @@
   </div>
 
   <!-- Empty State (hidden by default) -->
-  <div 
-    id="empty-state" 
+  <div
+    id="empty-state"
     class="hidden text-center py-12"
+    role="status"
+    aria-live="polite"
   >
     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -163,10 +174,11 @@
   </div>
 
   <!-- Recipe Results Container -->
-  <div 
-    id="recipe-results" 
+  <div
+    id="recipe-results"
     class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-6"
-    role="region"
+    role="tabpanel"
+    aria-labelledby="tab-global"
     aria-label="Recipe results"
   >
     <!-- Recipe cards will be dynamically inserted here by JavaScript -->
