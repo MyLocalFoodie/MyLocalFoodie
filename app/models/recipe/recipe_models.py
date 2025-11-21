@@ -1,11 +1,21 @@
-# models/kitchen/recipe_models.py
+# models/recipe/recipe_models.py
 """
 Recipe and Ingredient models for MyCookBook application (MongoEngine version).
-- Preserves original behavior and method names
-- Keeps 'recipes' main collection and dual-writes to 'global_recipes'
-- Provides to_public_dict, can_edit, search, find_* helpers
-- Auto-register ready (MODEL_CLASSES + register_models)
+
+This module provides:
+- Recipe: Main recipe document with ingredients, instructions, and metadata
+- Ingredient: Ingredient document with cost and conversion tracking
+- Full integration with app.registries.models.models_registry
+
+Models support:
+- MongoEngine Document patterns
+- Auto-registration via MODEL_CLASSES
+- Dual-write to 'recipes' and 'global_recipes' collections
+- Permission-based editing (can_edit)
+- Comprehensive search and query methods
 """
+
+from __future__ import annotations
 
 import logging
 import uuid
@@ -25,11 +35,38 @@ from mongoengine import (
 
 logger = logging.getLogger(__name__)
 
+# Registry metadata for auto-discovery
+MODEL_NAMESPACE = "kitchen"
+__version__ = "1.0.0"
+__models_pkg__ = "app.models.recipe"
+__models_tag__ = "recipe"
+
 
 # -----------------------------
 # Ingredient (Document)
 # -----------------------------
 class Ingredient(Document):
+    """
+    Ingredient document for storing ingredient data with cost tracking.
+
+    Supports:
+    - Purchase unit (pu) and recipe unit (ru) tracking
+    - Unit cost calculations
+    - Conversion ratios between purchase and recipe units
+    - Yield percentage adjustments
+
+    Attributes:
+        ingredient_id: Unique identifier (UUID)
+        name: Ingredient name (required)
+        supplier: Supplier name
+        pu: Purchase unit (e.g., "kg", "box")
+        puc: Purchase unit cost
+        ru: Recipe unit (e.g., "g", "ml")
+        ruc: Recipe unit cost
+        conversion_ratio: Ratio between purchase and recipe units
+        yield_percentage: Yield after preparation (default: 100)
+    """
+
     meta = {
         "collection": "ingredients",
         "indexes": [
@@ -52,6 +89,15 @@ class Ingredient(Document):
     # ---------- parity helpers ----------
     @staticmethod
     def from_dict(data: Optional[Dict[str, Any]]) -> Optional["Ingredient"]:
+        """
+        Create Ingredient instance from dictionary.
+
+        Args:
+            data: Dictionary with ingredient fields
+
+        Returns:
+            Ingredient instance or None if data is invalid
+        """
         if not data:
             return None
         return Ingredient(
@@ -67,6 +113,12 @@ class Ingredient(Document):
         )
 
     def to_dict(self) -> Dict[str, Any]:
+        """
+        Convert ingredient to dictionary representation.
+
+        Returns:
+            Dictionary with all ingredient fields
+        """
         return {
             "ingredient_id": self.ingredient_id,
             "name": self.name,
@@ -79,25 +131,82 @@ class Ingredient(Document):
             "yield_percentage": self.yield_percentage,
         }
 
+    def to_public_dict(self) -> Dict[str, Any]:
+        """
+        Return public-safe representation (same as to_dict for ingredients).
+
+        Returns:
+            Dictionary with all ingredient fields
+        """
+        return self.to_dict()
+
     # Original API compatibility
-    def save(self, *args, **kwargs):  # type: ignore[override]
+    def save(self, *args: Any, **kwargs: Any) -> str:
+        """
+        Save ingredient and return ingredient_id.
+
+        Returns:
+            ingredient_id string
+        """
         super().save(*args, **kwargs)
         return self.ingredient_id
 
     @staticmethod
     def find_by_id(ingredient_id: str) -> Optional["Ingredient"]:
+        """
+        Find ingredient by ID.
+
+        Args:
+            ingredient_id: Unique ingredient identifier
+
+        Returns:
+            Ingredient instance or None if not found
+        """
         try:
             return Ingredient.objects(ingredient_id=ingredient_id).first()
         except Exception as e:
-            logger.error(f"Error finding ingredient: {e}")
+            logger.error(
+                f"Error finding ingredient by ID",
+                extra={"ingredient_id": ingredient_id, "error": str(e)},
+                exc_info=True
+            )
             return None
 
     @staticmethod
     def find_all() -> List["Ingredient"]:
+        """
+        Retrieve all ingredients.
+
+        Returns:
+            List of all Ingredient instances
+        """
         try:
             return list(Ingredient.objects)
         except Exception as e:
-            logger.error(f"Error retrieving ingredients: {e}")
+            logger.error(f"Error retrieving ingredients: {e}", exc_info=True)
+            return []
+
+    @staticmethod
+    def search(query: Optional[str] = None, supplier: Optional[str] = None) -> List["Ingredient"]:
+        """
+        Search ingredients by name or supplier.
+
+        Args:
+            query: Ingredient name search term
+            supplier: Supplier name filter
+
+        Returns:
+            List of matching Ingredient instances
+        """
+        try:
+            q = Ingredient.objects
+            if query:
+                q = q.filter(name__icontains=query)
+            if supplier:
+                q = q.filter(supplier__icontains=supplier)
+            return list(q)
+        except Exception as e:
+            logger.error(f"Error searching ingredients: {e}", exc_info=True)
             return []
 
 
@@ -105,6 +214,48 @@ class Ingredient(Document):
 # Recipe (Document)
 # -----------------------------
 class Recipe(Document):
+    """
+    Recipe document for MyCookBook application.
+
+    Stores complete recipe data with ingredients, instructions, and metadata.
+    Supports dual-write to 'recipes' (primary) and 'global_recipes' collections.
+
+    Features:
+    - Permission-based editing via can_edit()
+    - User context population from Flask g or session
+    - Comprehensive search with multiple filters
+    - Automatic timestamp management
+
+    Attributes:
+        recipe_id: Unique identifier (UUID)
+        name: Recipe name (interchangeable with title)
+        title: Recipe title (interchangeable with name)
+        description: Recipe description
+        ingredients: List of ingredient dictionaries
+        sub_recipes: List of sub-recipe dictionaries
+        instructions: List of instruction dictionaries
+        cuisine: Cuisine type
+        dietary: List of dietary requirements
+        cookery_method: Cooking method
+        storage: Storage instructions
+        shelf_life: Shelf life duration
+        created_at: Creation timestamp
+        updated_at: Last update timestamp
+        display_url: Display URL for recipe
+        img_url: Image URL
+        tags: List of tags
+        linking_id: Organisation/linking identifier
+        payroll_id: Creator payroll ID
+        venue_id: Venue identifier
+        venue_name: Venue name
+        created_by: Creator name
+
+    Business Rules:
+        - System admins can edit all recipes
+        - Users can edit their own recipes (payroll_id match)
+        - Venue managers can edit venue recipes
+    """
+
     meta = {
         "collection": "recipes",
         "indexes": [
@@ -153,6 +304,15 @@ class Recipe(Document):
     # ---------- parity helpers ----------
     @staticmethod
     def from_dict(data: Optional[Dict[str, Any]]) -> Optional["Recipe"]:
+        """
+        Create Recipe instance from dictionary.
+
+        Args:
+            data: Dictionary with recipe fields
+
+        Returns:
+            Recipe instance or None if data is invalid
+        """
         if not data:
             return None
 
@@ -189,6 +349,12 @@ class Recipe(Document):
         )
 
     def to_dict(self) -> Dict[str, Any]:
+        """
+        Convert recipe to dictionary representation.
+
+        Returns:
+            Dictionary with all recipe fields
+        """
         return {
             "recipe_id": self.recipe_id,
             "name": self.name,
@@ -215,6 +381,15 @@ class Recipe(Document):
         }
 
     def to_public_dict(self) -> Dict[str, Any]:
+        """
+        Return public-safe representation.
+
+        Excludes sensitive fields: linking_id, payroll_id, venue_id.
+        Preserves venue_name for display purposes.
+
+        Returns:
+            Dictionary with public-safe recipe fields
+        """
         data = self.to_dict()
         # keep venue_name visible; hide sensitive attribution fields
         for field in ("linking_id", "payroll_id", "venue_id"):
@@ -222,7 +397,19 @@ class Recipe(Document):
         return data
 
     # ---------- persistence ----------
-    def save(self, *args, **kwargs):  # type: ignore[override]
+    def save(self, *args: Any, **kwargs: Any) -> str:
+        """
+        Save recipe and return recipe_id.
+
+        Performs:
+        - Auto-generates recipe_id if missing
+        - Applies system admin overrides
+        - Updates modified timestamp
+        - Dual-writes to global_recipes collection
+
+        Returns:
+            recipe_id string
+        """
         # Preserve the original semantics:
         # - auto recipe_id if missing
         # - set updated_at if present
@@ -245,12 +432,22 @@ class Recipe(Document):
             col = self._get_collection().database["global_recipes"]
             col.update_one({"recipe_id": self.recipe_id}, {"$set": self.to_dict()}, upsert=True)
         except Exception as e:
-            logger.warning(f"global_recipes dual-write failed for {self.recipe_id}: {e}")
+            logger.warning(
+                f"global_recipes dual-write failed",
+                extra={"recipe_id": self.recipe_id, "error": str(e)},
+                exc_info=True
+            )
 
         return self.recipe_id
 
     # ---------- auth / context ----------
     def _is_system_admin(self) -> bool:
+        """
+        Check if current user is system admin.
+
+        Returns:
+            True if user has system_admin role, False otherwise
+        """
         try:
             if hasattr(g, "user") and g.user:
                 return g.user.get("role_id") == "system_admin"
@@ -266,6 +463,12 @@ class Recipe(Document):
         return False
 
     def _populate_user_details(self) -> None:
+        """
+        Populate user attribution fields from Flask context.
+
+        Attempts to get user from g.user first, then falls back to session.
+        Sets linking_id, payroll_id, venue_id, venue_name, and created_by.
+        """
         try:
             user = None
             if hasattr(g, "user") and g.user:
@@ -290,6 +493,20 @@ class Recipe(Document):
 
     # ---------- permissions ----------
     def can_edit(self, user: Optional[Dict[str, Any]]) -> bool:
+        """
+        Check if user has permission to edit this recipe.
+
+        Args:
+            user: User dict with role_id, payroll_id, venue_id
+
+        Returns:
+            True if user can edit, False otherwise
+
+        Business Rules:
+            - System admins can edit all recipes
+            - Users can edit their own recipes (payroll_id match)
+            - Venue managers (role contains 'MGT' or 'management') can edit venue recipes
+        """
         if not user:
             return False
         if user.get("role_id") == "system_admin":
@@ -305,34 +522,79 @@ class Recipe(Document):
     # ---------- queries (parity APIs) ----------
     @staticmethod
     def find_by_id(recipe_id: str) -> Optional["Recipe"]:
+        """
+        Find recipe by ID.
+
+        Args:
+            recipe_id: Unique recipe identifier
+
+        Returns:
+            Recipe instance or None if not found
+        """
         try:
             return Recipe.objects(recipe_id=recipe_id).first()
         except Exception as e:
-            logger.error(f"Error finding recipe: {e}")
+            logger.error(
+                f"Error finding recipe by ID",
+                extra={"recipe_id": recipe_id, "error": str(e)},
+                exc_info=True
+            )
             return None
 
     @staticmethod
     def find_all() -> List["Recipe"]:
+        """
+        Retrieve all recipes.
+
+        Returns:
+            List of all Recipe instances
+        """
         try:
             return list(Recipe.objects)
         except Exception as e:
-            logger.error(f"Error retrieving recipes: {e}")
+            logger.error(f"Error retrieving recipes: {e}", exc_info=True)
             return []
 
     @staticmethod
     def find_by_payroll_id(payroll_id: str) -> List["Recipe"]:
+        """
+        Find all recipes created by a specific user.
+
+        Args:
+            payroll_id: User payroll identifier
+
+        Returns:
+            List of Recipe instances for user
+        """
         try:
             return list(Recipe.objects(payroll_id=payroll_id))
         except Exception as e:
-            logger.error(f"Error finding recipes by payroll_id: {e}")
+            logger.error(
+                f"Error finding recipes by payroll_id",
+                extra={"payroll_id": payroll_id, "error": str(e)},
+                exc_info=True
+            )
             return []
 
     @staticmethod
     def find_by_venue_id(venue_id: str) -> List["Recipe"]:
+        """
+        Find all recipes for a specific venue.
+
+        Args:
+            venue_id: Venue identifier
+
+        Returns:
+            List of Recipe instances for venue
+        """
         try:
             return list(Recipe.objects(venue_id=venue_id))
         except Exception as e:
-            logger.error(f"Error finding recipes by venue_id: {e}")
+            logger.error(
+                f"Error finding recipes by venue_id",
+                extra={"venue_id": venue_id, "error": str(e)},
+                exc_info=True
+            )
             return []
 
     @staticmethod
@@ -345,6 +607,21 @@ class Recipe(Document):
         venue_id: Optional[str] = None,
         payroll_id: Optional[str] = None,
     ) -> List["Recipe"]:
+        """
+        Search recipes with multiple filters.
+
+        Args:
+            query: Text search in title/description
+            cuisine: Cuisine type filter
+            dietary: Dietary requirement(s) filter
+            method: Cookery method filter
+            tags: Tag(s) filter
+            venue_id: Venue identifier filter
+            payroll_id: User identifier filter
+
+        Returns:
+            List of matching Recipe instances
+        """
         try:
             q = Recipe.objects  # base queryset
 
@@ -382,43 +659,84 @@ class Recipe(Document):
 
             return list(q)
         except Exception as e:
-            logger.error(f"Error searching recipes: {e}")
+            logger.error(f"Error searching recipes: {e}", exc_info=True)
             return []
+
+
+# -----------------------------
+# Signals (MongoEngine hooks)
+# -----------------------------
+
+@classmethod
+def _recipe_pre_save(cls, sender, document, **kwargs):
+    """
+    Pre-save hook for Recipe documents.
+
+    Ensures name/title compatibility and populates user details.
+    """
+    if not document.name and document.title:
+        document.name = document.title
+    if not document.title and document.name:
+        document.title = document.name
+    document._populate_user_details()
+
+
+# Connect signal ONLY to Recipe (prevents global hook)
+signals.pre_save.connect(_recipe_pre_save, sender=Recipe)
 
 
 # -----------------------------
 # Auto-register hooks
 # -----------------------------
+
+__models__ = [Recipe, Ingredient]
+
 MODEL_CLASSES = {
     "Ingredient": Ingredient,
     "Recipe": Recipe,
 }
 
-def register_models(app, registry):
+
+def get_models() -> List[type]:
     """
-    Optional explicit hook (the auto-loader will also discover these classes).
+    Return all model classes for registry discovery.
+
+    Returns:
+        List of model class types
+    """
+    return __models__
+
+
+def register_models(app, registry) -> None:
+    """
+    Registry hook for model registration and index creation.
+
+    Called by auto-loader during application initialization.
     Ensures indexes and registers classes into the global ModelRegistry.
+
+    Args:
+        app: Flask application instance
+        registry: ModelRegistry instance
     """
     try:
         Ingredient.ensure_indexes()
         Recipe.ensure_indexes()
     except Exception as e:
-        logger.warning(f"ensure_indexes failed: {e}")
+        logger.warning(f"ensure_indexes failed: {e}", exc_info=True)
 
     registry.register("Ingredient", Ingredient)
     registry.register("Recipe", Recipe)
 
 
 # -----------------------------
-# Signals (optional but useful)
+# Exports
 # -----------------------------
-@signals.pre_save.connect
-def _populate_user_before_save(sender, document, **kwargs):
-    # Only for our Recipe model
-    if sender is Recipe and isinstance(document, Recipe):
-        # Backfill missing name/title compatibility and user details
-        if not document.name and document.title:
-            document.name = document.title
-        if not document.title and document.name:
-            document.title = document.name
-        document._populate_user_details()
+
+__all__ = [
+    "Recipe",
+    "Ingredient",
+    "MODEL_CLASSES",
+    "register_models",
+    "get_models",
+    "__models__",
+]
