@@ -1,14 +1,30 @@
 begin with opening and reading the contents of the following files in full in the following sequence:
 - 'claude\CLAUDE.md', 
 - 'claude/context/20251119_2100_project-context.md', 
-- 'claude/context/sessions/in-progress/20251119_session-012-context.md' 
 - all files in the 'claude\docs' directory 
-- all files in the 'app/utils/onboarding' directory
 
 completetion of the development session detailed in 'claude/context/sessions/in-progress/20251119_session-012-context.md' has been partially completed,
 therefore it would be beneficial to perfom a through assesment of all works complete detailed as completed in the 'claude/context/20251119_2100_project-context.md',  
 
 once all files have been read in full and the previously completed works have been assesed continue development session 12 as detailed in the, 'claude/context/sessions/in-progress/20251119_session-012-context.md' file which includes the intergration of the 'onboarding_utils' which were not previosuly considered or intergrated as part of the intial develpment of the onboarding system however provide significant improvments,
+
+ensure that effective and efficient token budgeting is observed at all times, ensure all code produced is crosschecked for compatibility, production readiness and validity, the introduction of breaking changes is strictly prohibited at all times,
+
+required '/plugins' for development session are available within the 'claude\plugins' directory employ '/agents', '/tools' and '/skills' autonomously when competing all required tasks,
+this can be deployed as a in parallel multi-agent approach or designating individual '/agents' as required to assist in completing tasks, reference the associated documentation in the 'claude\docs' directory on how to initiate or instruct '/agents' as required,
+
+ensure that the 'claude\CLAUDE.md' contract is adhered to at all times 
+==============================================================================================================================================================================================
+=================================================================================================================================================================================================================
+
+begin with opening and reading the contents of the following files in full in the following sequence:
+- 'claude\CLAUDE.md', 
+- all files in the 'claude\docs' directory
+
+- deploy a full scaler review of the project in its current position, use a multi /agent approach autonomously applying the use of /tools and /skills as required to ensure a complete and effective assesmnet is carried out
+identify all areas of concern paying specific attention to any misconfigurations, import erros, csp violations and styling conflicts effecting the apps funtionlity and prodcution readiness
+avoid excessive document production, the prefrence is to provide a comprhensive style report with sections from each /agent detailing the concerns identified in bullet point style format with inline commenting for additional context
+for comlpex concerns 
 
 ensure that effective and efficient token budgeting is observed at all times, ensure all code produced is crosschecked for compatibility, production readiness and validity, the introduction of breaking changes is strictly prohibited at all times,
 
