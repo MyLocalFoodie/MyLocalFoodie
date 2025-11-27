@@ -14,8 +14,12 @@ required '/plugins' for development session are available within the 'claude\plu
 this can be deployed as a in parallel multi-agent approach or designating individual '/agents' as required to assist in completing tasks, reference the associated documentation in the 'claude\docs' directory on how to initiate or instruct '/agents' as required,
 
 ensure that the 'claude\CLAUDE.md' contract is adhered to at all times 
-==============================================================================================================================================================================================
-=================================================================================================================================================================================================================
+
+
+========================================================================================================================================================================================================================================================================================================================================================================
+========================================================================================================================================================================================================================================================================================================================================================================
+
+
 
 begin with opening and reading the contents of the following files in full in the following sequence:
 - 'claude\CLAUDE.md', 
@@ -32,3 +36,28 @@ required '/plugins' for development session are available within the 'claude\plu
 this can be deployed as a in parallel multi-agent approach or designating individual '/agents' as required to assist in completing tasks, reference the associated documentation in the 'claude\docs' directory on how to initiate or instruct '/agents' as required,
 
 ensure that the 'claude\CLAUDE.md' contract is adhered to at all times 
+
+
+========================================================================================================================================================================================================================================================================================================================================================================
+========================================================================================================================================================================================================================================================================================================================================================================
+
+
+begin with opening and reading the contents of the following files in full in the following sequence:
+- 'claude\CLAUDE.md', 
+- all files in the 'claude\docs' directory
+
+- deploy a full scaler review of the project in its current position, use a multi /agent approach autonomously applying the use of /tools and /skills as required to ensure a complete and effective assesmnet is carried out
+identify all areas of concern paying specific attention to any misconfigurations, import erros, csp violations and styling conflicts effecting the apps funtionlity and prodcution readiness, as a predominnet rule you should avoid excessive document production, the prefrence is to provide a comprhensive point based style report with sections from each /agent detailing the concerns identified in bullet point style format with inline commenting for additional contextfor comlpex concerns.
+
+ensure that effective and efficient token budgeting is observed at all times, ensure all code produced is crosschecked for compatibility, production readiness and validity, the introduction of breaking changes is strictly prohibited at all times,
+
+autonomously deploy the /agents, /tools and /skills made avaible to you in this project through the .claude/plugins, .claude/agents, .claude/tools and .claude/skills directories
+
+all code must be complete and backwards compatible with the current ecosystem and not introduce breaking changes
+
+required '/plugins' for development session are available within the 'claude\plugins' directory employ '/agents', '/tools' and '/skills' autonomously when competing all required tasks,
+this can be deployed as a in parallel multi-agent approach or designating individual '/agents' as required to assist in completing tasks, reference the associated documentation in the 'claude\docs' directory on how to initiate or instruct '/agents' as required,
+
+ensure that the 'claude\CLAUDE.md' contract is adhered to at all times 
+
+when you are ready to begin the first task please advise with the output statement "lets begin the update adhering to all provided instructions, requirents and workflows deploying /agents, /tools and /skills autonomously as requred"
