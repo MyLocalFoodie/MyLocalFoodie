@@ -61,3 +61,32 @@ this can be deployed as a in parallel multi-agent approach or designating indivi
 ensure that the 'claude\CLAUDE.md' contract is adhered to at all times 
 
 when you are ready to begin the first task please advise with the output statement "lets begin the update adhering to all provided instructions, requirements and workflows deploying /agents, /tools and /skills autonomously as required"
+
+========================================================================================================================================================================================================================================================================================================================================================================
+========================================================================================================================================================================================================================================================================================================================================================================
+
+
+begin with opening and reading the contents of the following files in full in the following sequence:
+- 'claude\CLAUDE.md', 
+- '.claude\context\context.md'
+- all files in the 'claude\docs' directory
+
+- use a multi /agent approach autonomously applying the use of /tools and /skills as required to ensure a complete the following tasks for works not yet completed and validated
+- add location feature is broken,m cannot add new locations on 'save' a "A section with this name already exists at this level. Please choose a different name" error is observed despite the section name being unique and not in use or ever being in use (see below terminal logs for mre ontext)
+- location stack feature on the 'locations' page (index.html" is not currently functional
+- dark mode is not uet funcitonal
+
+prpare a plan to resolve all concersn, orchistrate multy /agent approach, ensure al work carried out in this session is periodically validated and cross checked for backwards compataibity and funtionlity 
+ensure all code developed and/or updated/imprved is complete prodcution ready and adheres to bet in class practices throight
+identify all areas of concern paying specific attention to any misconfigurations, import errors, styling conflicts effecting the apps functionality and production readiness, as a predominate rule you should avoid excessive document production, the preference is to provide a comprehensive point based style report with sections from each /agent detailing the concerns identified in bullet point style format with inline commenting for additional context for complex concerns.
+
+ensure that effective and efficient token budgeting is observed at all times, ensure all code produced is crosschecked for compatibility, production readiness and validity, the introduction of breaking changes is strictly prohibited at all times,
+
+autonomously deploy the /agents, /tools and /skills made available to you in this project through the .claude/plugins, .claude/agents, .claude/tools and .claude/skills directories
+
+all code must be complete and backwards compatible with the current ecosystem and not introduce breaking changes
+
+required '/plugins' for development session are available within the 'claude\plugins' directory employ '/agents', '/tools' and '/skills' autonomously when competing all required tasks,
+this can be deployed as a in parallel multi-agent approach or designating individual '/agents' as required to assist in completing tasks, reference the associated documentation in the 'claude\docs' directory on how to initiate or instruct '/agents' as required,
+
+ensure that the 'claude\CLAUDE.md' contract is adhered to at all times 
