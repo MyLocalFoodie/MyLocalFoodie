@@ -5,7 +5,7 @@
   <!-- Meta -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{% block title %}Home - Melbourne Venue Co Portal{% endblock %}</title>
+  <title>{% block title %}Home -Le REpertoire{% endblock %}</title>
   <meta name="color-scheme" content="light dark" />
 
   {# Optional CSP meta fallback (header is preferred) #}
@@ -158,6 +158,22 @@
       color: #fff !important;
     }
 
+    /* Simple widget cards */
+    .widget-container {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+    @media (min-width: 768px) {
+      .widget-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .widget-card {
+      /* tailwind-compatible card */
+    }
+
     /* Reduced motion */
     @media (prefers-reduced-motion: reduce) {
       .drawer-panel,
@@ -240,94 +256,191 @@
       {% block header %}{% endblock %}
 
       {% block content %}
-      <!-- KPI Cards -->
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-lg bg-white p-6 shadow-md">
-          <div class="flex items-center">
-            <div class="rounded-full bg-blue-500 p-3 text-white">
-              <i class="fas fa-wallet"></i>
-            </div>
-            <div class="ml-4">
-              <p class="text-sm text-gray-600">Daily Wage Cost Expenditure</p>
-              <p class="text-2xl font-bold">$53k</p>
-              <p class="text-sm text-green-500">+55% than last week</p>
-            </div>
+      <!-- Dashboard -->
+      <section class="p-4 space-y-6">
+
+        <!-- Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+          <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <h3 class="text-gray-500 dark:text-gray-400 text-sm">Revenue</h3>
+            <p class="text-2xl font-bold" id="revenue">$30,569</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <h3 class="text-gray-500 dark:text-gray-400 text-sm">Invoices</h3>
+            <p class="text-2xl font-bold" id="invoices-count">45/76</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <h3 class="text-gray-500 dark:text-gray-400 text-sm">
+              Wage Cost: Kitchen
+            </h3>
+            <p class="text-2xl font-bold" id="wage-kitchen">27.78%</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <h3 class="text-gray-500 dark:text-gray-400 text-sm">
+              Wage Cost: Bar
+            </h3>
+            <p class="text-2xl font-bold" id="wage-bar">19.89%</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <h3 class="text-gray-500 dark:text-gray-400 text-sm">
+              Food Cost
+            </h3>
+            <p class="text-2xl font-bold" id="food-cost">33.33%</p>
           </div>
         </div>
 
-        <div class="rounded-lg bg-white p-6 shadow-md">
-          <div class="flex items-center">
-            <div class="rounded-full bg-pink-500 p-3 text-white">
-              <i class="fas fa-shopping-cart"></i>
-            </div>
-            <div class="ml-4">
-              <p class="text-sm text-gray-600">Daily Purchase Expenditure</p>
-              <p class="text-2xl font-bold">$2,300</p>
-              <p class="text-sm text-green-500">+3% than last month</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="rounded-lg bg-white p-6 shadow-md">
-          <div class="flex items-center">
-            <div class="rounded-full bg-green-500 p-3 text-white">
-              <i class="fas fa-dollar-sign"></i>
-            </div>
-            <div class="ml-4">
-              <p class="text-sm text-gray-600">Daily Revenue</p>
-              <p class="text-2xl font-bold">$3,462</p>
-              <p class="text-sm text-red-500">-2% than yesterday</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="rounded-lg bg-white p-6 shadow-md">
-          <div class="flex items-center">
-            <div class="rounded-full bg-orange-500 p-3 text-white">
-              <i class="fas fa-chart-line"></i>
-            </div>
-            <div class="ml-4">
-              <p class="text-sm text-gray-600">Sales</p>
-              <p class="text-2xl font-bold">$103,430</p>
-              <p class="text-sm text-green-500">+5% than yesterday</p>
-            </div>
-          </div>
-        </div>
+        <!-- Weekly Tracking Panels -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <!-- Panel 1: Weekly Total Revenue (Kitchen + Bar) -->
+  <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+    <div class="flex items-baseline justify-between mb-2">
+      <h3 class="text-gray-700 dark:text-gray-300 font-semibold">
+        Weekly Total Revenue
+      </h3>
+      <p class="text-xs text-gray-500 dark:text-gray-400" id="weekly-range-label">
+        <!-- e.g. Mon 10 Feb – Sun 16 Feb -->
+      </p>
+    </div>
+    <p class="text-3xl font-bold mb-4" id="weekly-revenue-total">
+      $0
+    </p>
+    <div class="space-y-2 text-sm">
+      <div class="flex justify-between">
+        <span>Kitchen</span>
+        <span id="weekly-revenue-kitchen">$0</span>
       </div>
-
-      <!-- Tiles/Widgets -->
-      <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <!-- Daily Calendar -->
-        <div class="cursor-pointer rounded-lg bg-white p-6 shadow-md" onclick="openDailyCalModal()">
-          <h2 class="mb-4 text-lg font-semibold text-gray-700">Daily Calendar</h2>
-          <div id="calendar-events" class="space-y-2">
-            <div class="py-4 text-center">
-              <i class="fas fa-spinner fa-spin"></i> Loading calendar events...
-            </div>
-          </div>
-          <p class="mt-4 text-center text-sm text-gray-500">Click to view the full daily calendar</p>
-        </div>
-
-        <!-- Mail/Notes component (TODO: Create this template) -->
-        {# {% include 'google_feature/components/_mailG.html' %} #}
-
-        <!-- Featured Recipe -->
-        <div class="rounded-lg bg-white p-6 shadow-md">
-          <h2 class="mb-4 text-lg font-semibold text-gray-700">Featured Recipe</h2>
-          <div class="recipe-preview">
-            <h2 class="recipe-title">Delicious Pasta</h2>
-            <p class="recipe-description">A classic Italian dish.</p>
-            <table class="recipe-table">
-              <tr><th>Ingredient</th><th>Quantity</th></tr>
-              <tr><td>Pasta</td><td>200g</td></tr>
-              <tr><td>Tomato Sauce</td><td>150ml</td></tr>
-            </table>
-            <div class="content-tags">
-              <span>#Italian</span><span>#Pasta</span><span>#Dinner</span>
-            </div>
-          </div>
-        </div>
+      <div class="flex justify-between">
+        <span>Bar</span>
+        <span id="weekly-revenue-bar">$0</span>
       </div>
+    </div>
+  </div>
+
+  <!-- Panel 2: Weekly Invoices (Logged-in user's work area) -->
+  <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+    <div class="flex items-baseline justify-between mb-2">
+      <h3 class="text-gray-700 dark:text-gray-300 font-semibold">
+        Weekly Invoices
+      </h3>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        {{ session.get('user', {}).get('work_area_name') or 'My Work Area' }}
+      </p>
+    </div>
+    <p class="text-3xl font-bold mb-4" id="weekly-invoices-count">
+      0
+    </p>
+    <div class="space-y-2 text-sm">
+      <div class="flex justify-between">
+        <span>Total Invoiced</span>
+        <span id="weekly-invoices-amount">$0</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Average per Day</span>
+        <span id="weekly-invoices-average">$0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 3: Weekly Wage Cost (Logged-in user's work area) -->
+  <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+    <div class="flex items-baseline justify-between mb-2">
+      <h3 class="text-gray-700 dark:text-gray-300 font-semibold">
+        Weekly Wage Cost
+      </h3>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        {{ session.get('user', {}).get('work_area_name') or 'My Work Area' }}
+      </p>
+    </div>
+    <p class="text-3xl font-bold mb-4" id="weekly-wage-percent">
+      0%
+    </p>
+    <div class="space-y-2 text-sm">
+      <div class="flex justify-between">
+        <span>Total Wages</span>
+        <span id="weekly-wage-amount">$0</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Target Wage %</span>
+        <span id="weekly-wage-target">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+        <!-- Chart -->
+        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+          <h3 class="text-gray-700 dark:text-gray-300 font-semibold mb-4">
+            Payment Record
+          </h3>
+          <div class="h-64 md:h-72">
+            <canvas
+              id="paymentChart"
+              width="3367"
+              height="384"
+              style="display: block; box-sizing: border-box; height: 256px; width: 2245px;"
+            ></canvas>
+          </div>
+        </div>
+
+        <!-- Widgets -->
+        <div class="widget-container">
+          <!-- Daily Calendar -->
+          <div class="widget-card bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <h2 class="text-lg font-bold mb-4">Daily Calendar</h2>
+            <div id="calendar-widget" class="text-center">
+              <div class="flex justify-center items-center py-4" id="calendar-events">
+                <i class="fas fa-sync-alt fa-spin text-gray-400 mr-2"></i>
+                <span class="text-sm text-gray-500">Loading calendar events...</span>
+              </div>
+              <p
+                class="text-sm text-blue-500 cursor-pointer hover:underline mt-2"
+                onclick="openDailyCalModal()"
+              >
+                Click to view the full daily calendar
+              </p>
+            </div>
+          </div>
+
+          <!-- My Inbox -->
+          <div class="widget-card bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-bold">📨 My Inbox</h2>
+              <div class="flex space-x-2">
+                <button class="text-gray-500 hover:text-gray-700">
+                  <i class="fas fa-pencil-alt text-sm"></i>
+                </button>
+                <button class="text-gray-500 hover:text-gray-700">
+                  <i class="fas fa-sync-alt text-sm"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex space-x-4 mb-4">
+              <button class="text-sm font-medium text-gray-700 border-b-2 border-blue-500 pb-1">Inbox</button>
+              <button class="text-sm font-medium text-gray-500 hover:text-gray-700 pb-1">Unread</button>
+              <button class="text-sm font-medium text-gray-500 hover:text-gray-700 pb-1">Starred</button>
+            </div>
+            <div class="relative mb-4">
+              <input
+                type="text"
+                placeholder="Search emails..."
+                class="w-full px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+              <button class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-search text-sm"></i>
+              </button>
+            </div>
+            <!-- Inbox items populated by Apps Script helper -->
+            <div id="email-list" class="text-sm text-left">
+              <div class="flex justify-center items-center py-4 text-gray-500">
+                <i class="fas fa-sync-alt fa-spin text-gray-400 mr-2"></i>
+                <span>Loading inbox...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
       {% endblock %}
     </main>
 
@@ -384,9 +497,9 @@
         <nav class="overflow-y-auto px-4 sm:px-6 py-6" role="navigation" aria-label="Main navigation">
           <ul class="nav-list space-y-1">
 
-            <!-- Dashboard -->
+            <!-- TOP: Dashboard (/home) -->
             <li class="nav-list-item">
-              <a href="{{ url_for_safe('auth_bp.dashboard', 'menu_dev.dashboard') }}"
+              <a href="{{ url_for('navigation.home') }}"
                  class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
                  aria-label="Dashboard" title="Dashboard">
                 <i class="fas fa-home w-6 text-center text-lg" aria-hidden="true"></i>
@@ -394,7 +507,7 @@
               </a>
             </li>
 
-            <!-- Maestro Chat -->
+            <!-- TOP: Maestro Chat (/maestro-chat) -->
             <li class="nav-list-item">
               <a href="{{ url_for('navigation.maestro_chat') }}"
                  class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
@@ -404,37 +517,27 @@
               </a>
             </li>
 
-            <!-- Menu Development -->
+            <!-- TOP: Allergen Database (NO ROUTE YET) -->
             <li class="nav-list-item">
-              <a href="{{ url_for('navigation.menu_development') }}"
+              <a href="#"
                  class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Menu Development" title="Menu Development">
-                <i class="fas fa-concierge-bell w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Menu Development</span>
+                 aria-label="Allergen Database" title="Allergen Database">
+                <i class="fas fa-exclamation-triangle w-6 text-center text-lg" aria-hidden="true"></i>
+                <span>Allergen Database</span>
               </a>
             </li>
 
-            <!-- Recipes -->
-            <li class="nav-list-item">
-              <a href="{{ url_for('navigation.recipes') }}"
-                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Recipes" title="Recipes">
-                <i class="fas fa-book-open w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Recipes</span>
-              </a>
-            </li>
-
-            <!-- Rosters -->
+            <!-- TOP: Rostering (/rosters) -->
             <li class="nav-list-item">
               <a href="{{ url_for('navigation.rosters') }}"
                  class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Rosters" title="Rosters">
+                 aria-label="Rostering" title="Rostering">
                 <i class="fas fa-calendar-alt w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Rosters</span>
+                <span>Rostering</span>
               </a>
             </li>
 
-            <!-- Ordering -->
+            <!-- TOP: Ordering (/ordering) -->
             <li class="nav-list-item">
               <a href="{{ url_for('navigation.ordering') }}"
                  class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
@@ -444,44 +547,260 @@
               </a>
             </li>
 
-            <!-- Reporting -->
+            <!-- Reports (group) – only /reporting exists -->
             <li class="nav-list-item">
-              <a href="{{ url_for('navigation.reporting') }}"
-                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Reporting" title="Reporting">
-                <i class="fas fa-chart-bar w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Reporting</span>
-              </a>
+              <button
+                type="button"
+                id="reports-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="reports-menu"
+                aria-label="Reports menu"
+                title="Reports">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-chart-bar w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span class="font-medium">Reports</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200"
+                   id="reports-arrow"
+                   aria-hidden="true"></i>
+              </button>
+              <ul
+                id="reports-menu"
+                class="dropdown-menu mt-1 pl-12 space-y-1"
+                role="group"
+                aria-label="Reports submenu">
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Revenue reports" title="Revenue">
+                    <span>Revenue</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Labour Cost reports" title="Labour Cost">
+                    <span>Labour Cost</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Stock Take reports" title="Stock Take">
+                    <span>Stock Take</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="COGS reports" title="COGS">
+                    <span>COGS</span>
+                  </a>
+                </li>
+              </ul>
             </li>
 
-            <!-- Staff -->
+            <!-- Staff Management (group) – only /staff exists -->
             <li class="nav-list-item">
-              <a href="{{ url_for('navigation.staff') }}"
-                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Staff" title="Staff">
-                <i class="fas fa-users w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Staff</span>
-              </a>
+              <button
+                type="button"
+                id="staff-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="staff-menu"
+                aria-label="Staff Management menu"
+                title="Staff Management">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-users w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span class="font-medium">Staff Management</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200"
+                   id="staff-arrow"
+                   aria-hidden="true"></i>
+              </button>
+              <ul
+                id="staff-menu"
+                class="dropdown-menu mt-1 pl-12 space-y-1"
+                role="group"
+                aria-label="Staff Management submenu">
+                <li>
+                  <a href="{{ url_for('navigation.staff') }}"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Staff dashboard" title="Dashboard">
+                    <span>Dashboard</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Employee Directory" title="Employee Directory">
+                    <span>Employee Directory</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Payroll" title="Payroll">
+                    <span>Payroll</span>
+                  </a>
+                </li>
+              </ul>
             </li>
 
-            <!-- Resources -->
+            <!-- Menu Development (group) – /menu-development and /recipes exist -->
             <li class="nav-list-item">
-              <a href="{{ url_for('navigation.resources') }}"
-                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Resources" title="Resources">
-                <i class="fas fa-book w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Resources</span>
-              </a>
+              <button
+                type="button"
+                id="menu-dev-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="menu-dev-menu"
+                aria-label="Menu Development menu"
+                title="Menu Development">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-concierge-bell w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span class="font-medium">Menu Development</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200"
+                   id="menu-dev-arrow"
+                   aria-hidden="true"></i>
+              </button>
+              <ul
+                id="menu-dev-menu"
+                class="dropdown-menu mt-1 pl-12 space-y-1"
+                role="group"
+                aria-label="Menu Development submenu">
+                <li>
+                  <a href="{{ url_for('navigation.menu_development') }}"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Menu Development dashboard" title="Dashboard">
+                    <span>Dashboard</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('navigation.recipes') }}"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Recipe Search" title="Recipe Search">
+                    <span>Recipe Search</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Recipe Generator" title="Recipe Generator">
+                    <span>Recipe Generator</span>
+                  </a>
+                </li>
+              </ul>
             </li>
 
-            <!-- Onboarding -->
+            <!-- Resources (group) – only /resources exists -->
             <li class="nav-list-item">
-              <a href="{{ url_for('navigation.onboarding') }}"
-                 class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
-                 aria-label="Onboarding" title="Onboarding">
-                <i class="fas fa-user-plus w-6 text-center text-lg" aria-hidden="true"></i>
-                <span>Onboarding</span>
-              </a>
+              <button
+                type="button"
+                id="resources-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="resources-menu"
+                aria-label="Resources menu"
+                title="Resources">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-book w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span class="font-medium">Resources</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200"
+                   id="resources-arrow"
+                   aria-hidden="true"></i>
+              </button>
+              <ul
+                id="resources-menu"
+                class="dropdown-menu mt-1 pl-12 space-y-1"
+                role="group"
+                aria-label="Resources submenu">
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Venue resources" title="Venue">
+                    <span>Venue</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Kitchen resources" title="Kitchen">
+                    <span>Kitchen</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Bar resources" title="Bar">
+                    <span>Bar</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Suppliers" title="Suppliers">
+                    <span>Suppliers</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Compliance resources" title="Compliance">
+                    <span>Compliance</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Employment resources" title="Employment">
+                    <span>Employment</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- Onboarding (group) – /onboarding + /onboarding/employee exist -->
+            <li class="nav-list-item">
+              <button
+                type="button"
+                id="onboarding-toggle"
+                class="nav-link-hover w-full justify-between flex items-center gap-3 rounded-md px-4 py-1.5 text-sm"
+                aria-expanded="false"
+                aria-controls="onboarding-menu"
+                aria-label="Onboarding menu"
+                title="Onboarding">
+                <span class="inline-flex items-center gap-3">
+                  <i class="fas fa-user-plus w-6 text-center text-lg" aria-hidden="true"></i>
+                  <span class="font-medium">Onboarding</span>
+                </span>
+                <i class="fas fa-chevron-down text-sm transition-transform duration-200"
+                   id="onboarding-arrow"
+                   aria-hidden="true"></i>
+              </button>
+              <ul
+                id="onboarding-menu"
+                class="dropdown-menu mt-1 pl-12 space-y-1"
+                role="group"
+                aria-label="Onboarding submenu">
+                <li>
+                  <a href="{{ url_for('navigation.onboarding') }}"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="Onboarding dashboard" title="Dashboard">
+                    <span>Dashboard</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('navigation.onboarding_employee') }}"
+                     class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                     aria-label="New Staff onboarding" title="New Staff">
+                    <span>New Staff</span>
+                  </a>
+                </li>
+              </ul>
             </li>
 
             <!-- Settings Dropdown -->
@@ -606,29 +925,40 @@
       window.addEventListener('keydown', onKeyDown);
     })();
 
-    // Settings dropdown functionality
-    (function initSettingsDropdown() {
-      const toggleBtn = document.getElementById('settings-toggle');
-      const menu = document.getElementById('settings-menu');
-      const arrow = document.getElementById('settings-arrow');
+    // Generic dropdown functionality for all navigation sections
+    (function initNavigationDropdowns() {
+      const dropdowns = [
+        { toggle: 'reports-toggle', menu: 'reports-menu', arrow: 'reports-arrow' },
+        { toggle: 'staff-toggle', menu: 'staff-menu', arrow: 'staff-arrow' },
+        { toggle: 'menu-dev-toggle', menu: 'menu-dev-menu', arrow: 'menu-dev-arrow' },
+        { toggle: 'resources-toggle', menu: 'resources-menu', arrow: 'resources-arrow' },
+        { toggle: 'onboarding-toggle', menu: 'onboarding-menu', arrow: 'onboarding-arrow' },
+        { toggle: 'settings-toggle', menu: 'settings-menu', arrow: 'settings-arrow' }
+      ];
 
-      if (!toggleBtn || !menu || !arrow) return;
+      dropdowns.forEach(dropdown => {
+        const toggleBtn = document.getElementById(dropdown.toggle);
+        const menu = document.getElementById(dropdown.menu);
+        const arrow = document.getElementById(dropdown.arrow);
 
-      function toggleSettings() {
-        const isOpen = menu.classList.contains('open');
+        if (!toggleBtn || !menu || !arrow) return;
 
-        if (isOpen) {
-          menu.classList.remove('open');
-          arrow.style.transform = 'rotate(0deg)';
-          toggleBtn.setAttribute('aria-expanded', 'false');
-        } else {
-          menu.classList.add('open');
-          arrow.style.transform = 'rotate(180deg)';
-          toggleBtn.setAttribute('aria-expanded', 'true');
+        function toggleDropdown() {
+          const isOpen = menu.classList.contains('open');
+
+          if (isOpen) {
+            menu.classList.remove('open');
+            arrow.style.transform = 'rotate(0deg)';
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          } else {
+            menu.classList.add('open');
+            arrow.style.transform = 'rotate(180deg)';
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          }
         }
-      }
 
-      toggleBtn.addEventListener('click', toggleSettings);
+        toggleBtn.addEventListener('click', toggleDropdown);
+      });
     })();
   """) }}
 
@@ -725,7 +1055,12 @@
   """) }}
 
   <!-- Google integration & home-specific JS -->
-  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/home.js") ~ '" defer') }}
+   {{ script_nonce(src="https://unpkg.com/feather-icons", defer=true) }}
+   {{ script_nonce(src="https://cdn.jsdelivr.net/npm/chart.js", defer=true) }}
+   {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/home.js") ~ '" defer') }}
+   {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/charts/reporting_metrics.js") ~ '" defer') }}
+
+
 
   <!-- Apps Script helpers -->
   {{ script_nonce("""
