@@ -364,6 +364,14 @@ app/api/v1/chatbot/
 ├── responses.py                  # Chat response handling
 ├── task_classifier.py            # Task classification
 │
+├── chatkit/                      # OpenAI ChatKit integration
+│   ├── __init__.py
+│   ├── bp.py                     # ChatKit session management blueprint
+│   ├── config.py                 # Persona-to-workflow mapping
+│   ├── examples.py               # Client usage examples
+│   ├── README.md                 # ChatKit integration documentation
+│   └── INTEGRATION.md            # Integration guide
+│
 ├── core/
 │   ├── __init__.py
 │   ├── bp.py                     # Core chatbot blueprint
@@ -953,6 +961,7 @@ static/css/
 │   ├── _allergen_search.css
 │   └── carousel.css
 │
+├── chatkit.css                  # ChatKit integration styles
 ├── fonts.css
 ├── input.css
 ├── output.css
@@ -1009,7 +1018,12 @@ static/js/
 │
 ├── chatbot/
 │   └── maestro/
-│       └── maestro.js
+│       ├── maestro.js            # Original maestro client
+│       ├── chatkit_client.js     # ChatKit session management
+│       ├── chatkit_usage_example.html  # Integration example
+│       ├── BACKEND_IMPLEMENTATION.md   # Backend guide
+│       ├── CHATKIT_INTEGRATION.md      # Integration guide
+│       └── README.md             # Documentation
 │
 ├── components/
 │   ├── allergen_search/
@@ -1079,7 +1093,8 @@ templates/
 │   └── resources_base.html
 │
 ├── chatbot/
-│   └── maestro.html              # extends base/main.html
+│   ├── maestro.html              # extends base/main.html (original maestro UI)
+│   └── chatkit_maestro.html      # extends base/main.html (ChatKit integration)
 │
 ├── common/                       # Common/shared templates
 │   ├── account_settings.html
@@ -1245,6 +1260,13 @@ tests/
 ├── calendar/                     # Calendar tests
 │   ├── __init__.py
 │   └── test_calendar_permissions.py
+│
+├── chatkit/                      # ChatKit integration tests
+│   ├── __init__.py
+│   ├── conftest.py               # ChatKit test fixtures
+│   ├── test_chatkit_api.py       # API endpoint tests
+│   ├── test_chatkit_config.py    # Configuration tests
+│   └── TEST_GUIDE.md             # Testing documentation
 │
 └── fixtures/                     # Test fixtures
     └── __init__.py
