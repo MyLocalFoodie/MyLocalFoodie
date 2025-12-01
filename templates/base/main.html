@@ -16,10 +16,14 @@
 
   <title>{% block title %}Le Repertoire{% endblock %}</title>
 
-  <!-- Tailwind CSS (local, CSP-safe) -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}" />
-  <!-- Global site styles -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <!-- Tailwind CSS v3.4.18 (compiled, optimized) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}" />
+  <!-- Custom application styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}" />
+  <!-- CSP-compliant utility classes -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}" />
+  <!-- Font declarations -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}" />
 
   <!-- Icons & Fonts -->
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
@@ -217,7 +221,7 @@
 
         <!-- Left Panel (25% flex-basis, responsive) -->
         <section class="flex-1 min-w-[300px] max-w-full panel-left">
-          <div class="panel">
+          <div class="panel max-h-[calc(100vh-10rem)] overflow-y-auto">
             {% block left_panel %}
               <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-4">Left Panel</h3>
               <p class="text-sm text-gray-600 dark:text-gray-400">No content provided for the left panel.</p>
@@ -227,7 +231,7 @@
 
         <!-- Right Panel (75% flex-basis, responsive) -->
         <section class="flex-[3] min-w-[300px] max-w-full panel-right">
-          <div class="panel">
+          <div class="panel max-h-[calc(100vh-10rem)] overflow-y-auto">
             {% block right_panel %}
               <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-4">Right Panel</h3>
               <p class="text-sm text-gray-600 dark:text-gray-400">No content provided for the right panel.</p>
