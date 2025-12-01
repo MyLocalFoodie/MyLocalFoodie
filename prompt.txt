@@ -1,4 +1,4 @@
-begin with opening and reading the contents of the following files in full in the following sequence:
+t reabegin with opening and reading the contents of the following files in full in the following sequence:
 - 'claude\CLAUDE.md', 
 - 'claude/context/20251119_2100_project-context.md', 
 - all files in the 'claude\docs' directory 
@@ -80,6 +80,8 @@ prpare a plan to resolve all concersn, orchistrate multy /agent approach, ensure
 ensure all code developed and/or updated/imprved is complete prodcution ready and adheres to bet in class practices throight
 identify all areas of concern paying specific attention to any misconfigurations, import errors, styling conflicts effecting the apps functionality and production readiness, as a predominate rule you should avoid excessive document production, the preference is to provide a comprehensive point based style report with sections from each /agent detailing the concerns identified in bullet point style format with inline commenting for additional context for complex concerns.
 
+
+next read and deploy the workflow as detailed in the "M:\reimagined-octo-enigma-main\MyLocalFoodie\.claude\ai_chat_update\AUTONOMOUS_INTEGRATION_PROMPT.md" file
 ensure that effective and efficient token budgeting is observed at all times, ensure all code produced is crosschecked for compatibility, production readiness and validity, the introduction of breaking changes is strictly prohibited at all times,
 
 autonomously deploy the /agents, /tools and /skills made available to you in this project through the .claude/plugins, .claude/agents, .claude/tools and .claude/skills directories
