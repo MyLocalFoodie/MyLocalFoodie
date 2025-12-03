@@ -22,8 +22,13 @@ ensure that the 'claude\CLAUDE.md' contract is adhered to at all times
 
 
 begin with opening and reading the contents of the following files in full in the following sequence:
+- .claude\DIRECTORY_STRUCTURE.md
 - 'claude\CLAUDE.md', 
+- .claude\settings.local.json
 - all files in the 'claude\docs' directory
+- .claude\logs\[2025-12-04 081225,640] DEBUG in blueprint_registry No blueprin
+- .claude\hooks\hooks.json
+-  .claude\commands\commands.json
 
 - deploy a full scaler review of the project in its current position, use a multi /agent approach autonomously applying the use of /tools and /skills as required to ensure a complete and effective assesmnet is carried out
 identify all areas of concern paying specific attention to any misconfigurations, import erros, csp violations and styling conflicts effecting the apps funtionlity and prodcution readiness
@@ -43,8 +48,13 @@ ensure that the 'claude\CLAUDE.md' contract is adhered to at all times
 
 
 begin with opening and reading the contents of the following files in full in the following sequence:
+- .claude\DIRECTORY_STRUCTURE.md
 - 'claude\CLAUDE.md', 
+- .claude\settings.local.json
 - all files in the 'claude\docs' directory
+- .claude\logs\[2025-12-04 081225,640] DEBUG in blueprint_registry No blueprin
+- .claude\hooks\hooks.json
+-  .claude\commands\commands.json
 
 - deploy a full scaler review of the project in its current position, use a multi /agent approach autonomously applying the use of /tools and /skills as required to ensure a complete and effective assessment is carried out
 identify all areas of concern paying specific attention to any misconfigurations, import errors, csp violations and styling conflicts effecting the apps functionality and production readiness, as a predominate rule you should avoid excessive document production, the preference is to provide a comprehensive point based style report with sections from each /agent detailing the concerns identified in bullet point style format with inline commenting for additional context for complex concerns.
