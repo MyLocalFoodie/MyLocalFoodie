@@ -1,0 +1,26 @@
+personas:
+  # Active personas for Maestro Chat dropdown
+  - id: executive-chef
+    label: Executive Chef
+    path: executive-chef.md
+  - id: business-manager
+    label: Business Manager
+    path: business-manager.md
+  - id: accountant
+    label: Accountant
+    path: accountant.md
+  - id: hr-manager
+    label: HR Manager
+    path: hr-manager.md
+
+  # Legacy/specialized personas
+  - id: hr-pro
+    label: HR Assistant (Advanced)
+    path: hr-pro/hr-persona.md
+  - id: cookery-pro
+    label: Modernist Cuisine
+    path: cookery-pro/modernist-cuisine-persona.md
+  - id: compliance
+    label: Compliance Officer
+    path: compliance.md
+
