@@ -150,12 +150,13 @@ export function renderResults(recipes) {
     card.className =
       "p-4 bg-white rounded shadow-md hover:shadow-lg transition-shadow focus-within:ring-2 focus-within:ring-red-500 outline-none";
     card.setAttribute("tabindex", "0");
-    card.setAttribute("aria-label", `Recipe: ${String(r.title ?? "Untitled")}`);
+    const recipeTitle = String(r.title ?? r.name ?? "Untitled Recipe");
+    card.setAttribute("aria-label", `Recipe: ${recipeTitle}`);
 
     // Title
     const h3 = document.createElement("h3");
     h3.className = "font-semibold text-lg mb-1 text-gray-900";
-    h3.textContent = String(r.title ?? "Untitled Recipe");
+    h3.textContent = recipeTitle;
 
     // Venue name
     const venue = document.createElement("p");
@@ -166,7 +167,7 @@ export function renderResults(recipes) {
     const link = document.createElement("a");
     link.className = "text-red-600 underline hover:text-red-800 transition-colors";
     link.href = `/recipes/${encodeURIComponent(r.recipe_id)}`;
-    link.setAttribute("aria-label", `Open ${String(r.title ?? "recipe")}`);
+    link.setAttribute("aria-label", `Open ${recipeTitle}`);
     link.textContent = "Open";
 
     // Metadata (updated date)
