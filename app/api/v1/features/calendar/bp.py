@@ -48,7 +48,7 @@ from app.utils.auth.decorators import require_auth
 from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
 # Services
-from app.services.calendar_services import (
+from app.services.calendar.calendar_services import (
     CalendarService,
     CalendarEventService,
     InvitationService,

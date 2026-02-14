@@ -317,6 +317,11 @@ class Recipe(Document):
     venue_id = StringField()
     venue_name = StringField()
     created_by = StringField()
+    work_area_id = StringField()
+    work_area_name = StringField()
+    preffered_name = StringField()
+    preferred_name = StringField()
+    costing = DictField()
 
     # ---------- parity helpers ----------
     @staticmethod
@@ -364,6 +369,11 @@ class Recipe(Document):
             venue_id=data.get("venue_id"),
             venue_name=data.get("venue_name"),
             created_by=data.get("created_by"),
+            work_area_id=data.get("work_area_id"),
+            work_area_name=data.get("work_area_name"),
+            preffered_name=data.get("preffered_name") or data.get("preferred_name"),
+            preferred_name=data.get("preferred_name") or data.get("preffered_name"),
+            costing=data.get("costing") or {},
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -397,6 +407,11 @@ class Recipe(Document):
             "venue_id": self.venue_id,
             "venue_name": self.venue_name,
             "created_by": self.created_by,
+            "work_area_id": self.work_area_id,
+            "work_area_name": self.work_area_name,
+            "preffered_name": self.preffered_name or self.preferred_name,
+            "preferred_name": self.preferred_name or self.preffered_name,
+            "costing": self.costing or {},
         }
 
     def to_public_dict(self) -> Dict[str, Any]:
@@ -449,7 +464,9 @@ class Recipe(Document):
         # Dual-write to global_recipes for compatibility
         try:
             col = self._get_collection().database["global_recipes"]
-            col.update_one({"recipe_id": self.recipe_id}, {"$set": self.to_dict()}, upsert=True)
+            result = col.update_one({"recipe_id": self.recipe_id}, {"$set": self.to_dict()}, upsert=True)
+            if hasattr(result, "acknowledged") and not result.acknowledged:
+                raise RuntimeError("global_recipes dual-write was not acknowledged")
         except Exception as e:
             logger.warning(
                 f"global_recipes dual-write failed",
@@ -505,6 +522,11 @@ class Recipe(Document):
                 self.payroll_id = self.payroll_id or user.get("payroll_id")
                 self.venue_id = self.venue_id or user.get("venue_id")
                 self.venue_name = self.venue_name or user.get("venue_name")
+                self.work_area_id = self.work_area_id or user.get("work_area_id")
+                self.work_area_name = self.work_area_name or user.get("work_area_name")
+                resolved_preferred = user.get("preffered_name") or user.get("preferred_name")
+                self.preffered_name = self.preffered_name or resolved_preferred
+                self.preferred_name = self.preferred_name or user.get("preferred_name") or resolved_preferred
                 if not self.created_by:
                     self.created_by = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
         except Exception as e:
