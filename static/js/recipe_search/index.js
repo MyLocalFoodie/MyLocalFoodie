@@ -299,12 +299,80 @@ function setupFormHandler(els) {
 function endpointForTab(tab) {
   switch (tab) {
     case "mine":
-      return "/api/v1/recipes/search/mine";
+      return {
+        primary: "/api/v1/recipes/search/mine",
+        fallback: "/api/user_recipes",
+      };
     case "venue":
-      return "/api/v1/recipes/search/venue";
+      return {
+        primary: "/api/v1/recipes/search/venue",
+        fallback: "/api/user_recipes",
+      };
     default:
-      return "/api/v1/recipes/search/global";
+      return {
+        primary: "/api/v1/recipes/search/global",
+        fallback: "/api/global_recipes",
+      };
   }
+}
+
+function buildPrimaryParams() {
+  const params = new URLSearchParams();
+  if (STATE.q) params.set("q", STATE.q);
+  if (STATE.category) params.set("category", STATE.category);
+
+  if (Array.isArray(STATE.tags)) {
+    for (const t of STATE.tags) {
+      if (t) params.append("tags[]", t);
+    }
+  }
+
+  if (!VALID_SORT.has(STATE.sort)) {
+    STATE.sort = "newest";
+  }
+  const backendSort = SORT_MAPPING[STATE.sort] || 'newest';
+  params.set("sort", backendSort);
+  params.set("page", String(Math.max(1, STATE.page)));
+  params.set("page_size", String(clamp(STATE.page_size, 1, MAX_PAGE_SIZE)));
+  return params;
+}
+
+function buildFallbackParams() {
+  const params = new URLSearchParams();
+  if (STATE.q) params.set("search_query", STATE.q);
+
+  // Legacy API only supports coarse filters; map what we can without breaking existing behavior.
+  if (STATE.category) {
+    params.set("cuisine", STATE.category);
+  }
+  if (Array.isArray(STATE.tags) && STATE.tags.length > 0) {
+    params.set("dietary", STATE.tags[0]);
+  }
+
+  params.set("page", String(Math.max(1, STATE.page)));
+  params.set("limit", String(clamp(STATE.page_size, 1, MAX_PAGE_SIZE)));
+  return params;
+}
+
+function normalizeLegacyRecipe(recipe) {
+  if (!recipe || typeof recipe !== "object") return null;
+
+  const normalized = { ...recipe };
+
+  // Legacy payloads may only have Mongo _id, while UI expects recipe_id.
+  if (!normalized.recipe_id && normalized._id) {
+    if (typeof normalized._id === "string") {
+      normalized.recipe_id = normalized._id;
+    } else if (normalized._id.$oid) {
+      normalized.recipe_id = normalized._id.$oid;
+    }
+  }
+
+  if (!normalized.title && normalized.name) {
+    normalized.title = normalized.name;
+  }
+
+  return normalized;
 }
 
 /**
@@ -332,37 +400,30 @@ async function fetchAndRender() {
   ctrl = new AbortController();
 
   // Compose query params
-  const params = new URLSearchParams();
-  if (STATE.q) params.set("q", STATE.q);
-  if (STATE.category) params.set("category", STATE.category);
-  
-  if (Array.isArray(STATE.tags)) {
-    for (const t of STATE.tags) {
-      if (t) params.append("tags[]", t);
-    }
-  }
-  
-  if (!VALID_SORT.has(STATE.sort)) {
-    STATE.sort = "newest";
-  }
-  // Map frontend sort key to backend API parameter
-  const backendSort = SORT_MAPPING[STATE.sort] || 'newest';
-  params.set("sort", backendSort);
-  params.set("page", String(Math.max(1, STATE.page)));
-  params.set("page_size", String(clamp(STATE.page_size, 1, MAX_PAGE_SIZE)));
-
-  const url = `${endpointForTab(STATE.tab)}?${params.toString()}`;
+  const endpoint = endpointForTab(STATE.tab);
+  const primaryUrl = `${endpoint.primary}?${buildPrimaryParams().toString()}`;
 
   try {
     setLoading(true);
 
-    const res = await fetch(url, {
+    let res = await fetch(primaryUrl, {
       signal: ctrl.signal,
       headers: {
         Accept: "application/json",
       },
       credentials: "same-origin", // send cookies if present
     });
+
+    // Backward compatibility: fallback to legacy recipe search API if v1 is unavailable.
+    if (res.status === 404 && endpoint.fallback) {
+      const fallbackUrl = `${endpoint.fallback}?${buildFallbackParams().toString()}`;
+      console.warn(`[Recipe Search] Primary endpoint unavailable, falling back to ${endpoint.fallback}`);
+      res = await fetch(fallbackUrl, {
+        signal: ctrl.signal,
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+    }
 
     if (!res.ok) {
       // Attempt to extract error text for better feedback
@@ -385,7 +446,26 @@ async function fetchAndRender() {
       throw new Error("Invalid response format");
     }
 
-    const { data = [], page = 1, total_pages = 1, total = 0 } = json;
+    let data = [];
+    let page = 1;
+    let total_pages = 1;
+    let total = 0;
+
+    // New API shape
+    if (json && typeof json === "object" && !Array.isArray(json)) {
+      data = Array.isArray(json.data) ? json.data : [];
+      page = Number.isFinite(json.page) ? json.page : 1;
+      total_pages = Number.isFinite(json.total_pages) ? json.total_pages : 1;
+      total = Number.isFinite(json.total) ? json.total : data.length;
+    }
+
+    // Legacy API shape (array payload)
+    if (Array.isArray(json)) {
+      data = json.map(normalizeLegacyRecipe).filter(Boolean);
+      page = STATE.page;
+      total = data.length;
+      total_pages = data.length < STATE.page_size ? STATE.page : STATE.page + 1;
+    }
 
     // PRODUCTION: Validate data array
     if (!Array.isArray(data)) {
@@ -415,7 +495,7 @@ async function fetchAndRender() {
     console.error("[Recipe Search] Fetch error:", {
       message: err?.message,
       tab: STATE.tab,
-      url: url,
+      url: primaryUrl,
       error: err,
     });
 

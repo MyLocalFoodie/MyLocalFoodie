@@ -136,20 +136,38 @@ def google_config():
 def login():
     """Handle login page and form submission (username/password)"""
     if request.method == "POST":
-        user_id = request.form.get("user_id")
-        password = request.form.get("password")
-        next_page = request.form.get("next")
+        payload = request.get_json(silent=True) if request.is_json else None
+        user_id = (payload or {}).get("user_id", request.form.get("user_id"))
+        password = (payload or {}).get("password", request.form.get("password"))
+        next_page = (payload or {}).get("next", request.form.get("next"))
+        wants_json = request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+        if not user_id or not password:
+            msg = {"success": False, "message": "User ID and password are required."}
+            if wants_json:
+                return jsonify(msg), 400
+            flash(msg["message"])
+            return redirect(url_for("auth_bp.index"))
 
         try:
+            allowed, blocked_message = AuthUtils.validate_login_attempt(user_id)
+            if not allowed:
+                msg = {"success": False, "message": blocked_message or "Too many login attempts."}
+                if wants_json:
+                    return jsonify(msg), 429
+                flash(msg["message"])
+                return redirect(url_for("auth_bp.index"))
+
             user_info = AuthUtils.authenticate_user(user_id, password)
             if user_info:
                 sanitized_user = sanitize_for_json(user_info)
-                session["user"] = sanitized_user
+                AuthUtils.initialize_session(sanitized_user)
+                AuthUtils.clear_login_attempts(user_id)
 
                 token = AuthUtils.create_session_token(sanitized_user)
 
                 # Ajax / fetch case
-                if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                if wants_json:
                     return jsonify({
                         "success": True,
                         "token": token,
@@ -163,16 +181,24 @@ def login():
 
             # Invalid credentials
             msg = {"success": False, "message": "Invalid credentials. Please try again."}
-            if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
-                return jsonify(msg)
+            if wants_json:
+                return jsonify(msg), 401
+            flash(msg["message"])
+            return redirect(url_for("auth_bp.index"))
+
+        except AuthError as e:
+            logger.error(f"Login auth error: {e.message}")
+            msg = {"success": False, "message": "Login failed. Please try again later."}
+            if wants_json:
+                return jsonify(msg), 500
             flash(msg["message"])
             return redirect(url_for("auth_bp.index"))
 
         except Exception as e:
             logger.error(f"Login error: {str(e)}")
             msg = {"success": False, "message": "Login failed. Please try again later."}
-            if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
-                return jsonify(msg)
+            if wants_json:
+                return jsonify(msg), 500
             flash(msg["message"])
             return redirect(url_for("auth_bp.index"))
 
