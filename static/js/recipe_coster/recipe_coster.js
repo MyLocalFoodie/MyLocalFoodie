@@ -175,15 +175,106 @@
     updateSaveButton();
 
     // Validation on click
-    save.addEventListener('click', (e) => {
+    save.addEventListener('click', async (e) => {
       if (save.dataset.enabled !== '1') {
         e.preventDefault();
         alert("please enter 'recipe name' and 'description' to save recipe card");
       } else {
-        // TODO: Implement actual save logic
-        console.log('Saving recipe...');
+        e.preventDefault();
+        await persistRecipe(save);
       }
     });
+  }
+
+  async function persistRecipe(saveButton) {
+    const payload = buildRecipePayload();
+
+    if (!payload.ingredients.length) {
+      alert('Please add ingredients before saving recipe card');
+      return;
+    }
+
+    const originalLabel = saveButton.textContent;
+    saveButton.disabled = true;
+    saveButton.textContent = 'Saving...';
+
+    try {
+      const response = await fetch('/api/v1/recipes/costing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Unable to save recipe');
+      }
+
+      alert('Recipe saved successfully.');
+      console.info('Recipe saved', { recipe_id: data.recipe_id });
+    } catch (error) {
+      console.error('Recipe save failed', error);
+      alert(error.message || 'Failed to save recipe. Please try again.');
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = originalLabel;
+    }
+  }
+
+  function buildRecipePayload() {
+    const title = (byId('title')?.value || '').trim();
+    const description = (byId('description')?.value || '').trim();
+    const tags = JSON.parse(byId('source-tags-hidden')?.value || '[]');
+    const instructionsHtml = byId('steps-hidden-input')?.value || '';
+
+    const foodCost = parseFloat((byId('food-cost-input')?.value || '0').replace('%', '')) || 0;
+    const wastage = parseFloat((byId('wastage-input')?.value || '0').replace('%', '')) || 0;
+    const recipeYield = parseFloat(byId('yield-input')?.value || '0') || 0;
+
+    const rows = Array.from(byId('costings-table-body')?.querySelectorAll('tr') || []);
+    const ingredients = rows.map(row => {
+      const supplier = getText(row.cells[COL.SUPPLIER]);
+      const name = row.dataset?.fullName || getText(row.cells[COL.INGREDIENT]);
+      const pu = getText(row.cells[COL.PU]);
+      const su = getText(row.cells[COL.SU]);
+      const suc = numOrNull(getText(row.cells[COL.SUC]));
+      const ru = getText(row.cells[COL.RU]);
+      const ruc = readNumericFromCell(row.cells[COL.RUC], '.ruc-input');
+      const qty = readNumericFromCell(row.cells[COL.QTY], '.qty-input');
+      const subtotal = parseFloat((row.cells[COL.SUBTOTAL]?.textContent || '').replace(/,/g, '')) || 0;
+      const commentInp = row.cells[COL.COMMENTS]?.querySelector('.comment-input');
+
+      return {
+        supplier,
+        name,
+        pu,
+        su,
+        suc,
+        ru,
+        ruc,
+        qty,
+        subtotal,
+        comments: commentInp ? (commentInp.value || '').trim() : getText(row.cells[COL.COMMENTS])
+      };
+    });
+
+    return {
+      title,
+      description,
+      tags,
+      instructions: instructionsHtml,
+      ingredients,
+      costing: {
+        food_cost_pct: foodCost,
+        wastage_pct: wastage,
+        recipe_yield: recipeYield,
+        recipe_cost: parseFloat(byId('recipe-cost-display')?.textContent || '0') || 0,
+        portion_cost: parseFloat(byId('portion-cost-display')?.textContent || '0') || 0,
+        menu_value: parseFloat(byId('menu-value-display')?.textContent || '0') || 0,
+        revenue: parseFloat(byId('revenue-display')?.textContent || '0') || 0
+      }
+    };
   }
 
   /**

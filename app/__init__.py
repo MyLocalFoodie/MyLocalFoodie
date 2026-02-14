@@ -263,6 +263,17 @@ def create_app(config_name: Optional[str] = None) -> Flask:
             raise
 
     try:
+        # 3) Ensure Recipe Coster API is mounted even if feature auto-discovery partially fails
+        if "feature_recipe_coster" not in app.blueprints:
+            from app.api.v1.features.recipe_coster import get_blueprint as get_recipe_coster_blueprint
+            app.register_blueprint(get_recipe_coster_blueprint())
+            logger.info("Fallback: registered 'feature_recipe_coster' blueprint at '/api/v1/recipes/costing'")
+    except Exception as e:
+        logger.error(f"Failed to register fallback recipe_coster blueprint: {str(e)}")
+        if config_name == 'production':
+            raise
+
+    try:
         # 3) Register ChatKit integration blueprint
         from app.api.v1.chatbot.chatkit import bp as chatkit_bp
         url_prefix = "/api/v1/chatbot/chatkit"
