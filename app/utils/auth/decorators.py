@@ -91,7 +91,9 @@ def _get_token_from_request() -> Optional[str]:
     Checks (in order):
     1. Authorization header (Bearer token)
     2. X-API-Key header
-    3. Query parameter 'token'
+
+    Note: Query parameter token extraction was removed for security.
+    Tokens in URLs leak via Referer headers, browser history, and server logs.
     """
     # Check Authorization header
     auth_header = request.headers.get('Authorization', '')
@@ -102,11 +104,6 @@ def _get_token_from_request() -> Optional[str]:
     api_key = request.headers.get('X-API-Key', '')
     if api_key:
         return api_key.strip()
-
-    # Check query parameter
-    token = request.args.get('token', '')
-    if token:
-        return token.strip()
 
     return None
 

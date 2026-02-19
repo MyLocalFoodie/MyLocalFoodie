@@ -1,17 +1,41 @@
-// Google Authentication Integration
+// Google Authentication Integration (Google Identity Services)
+// Uses the modern google.accounts.id API (replaces deprecated gapi.auth2)
+
+'use strict';
 
 // Track initialization state
 let googleAuthInitialized = false;
 let googleAuthInitializing = false;
 let googleConfig = null;
 
-// Initialize Google Sign-In
+/**
+ * Fetch Google OAuth config from the server.
+ * Returns { client_id, scopes } or null on failure.
+ */
+function fetchGoogleConfig() {
+  if (googleConfig && googleConfig.client_id) {
+    return Promise.resolve(googleConfig);
+  }
+  return fetch('/auth/google-config')
+    .then(function (response) {
+      if (!response.ok) throw new Error('Failed to fetch Google config');
+      return response.json();
+    })
+    .then(function (config) {
+      if (!config.client_id) throw new Error('Missing client_id in Google config');
+      googleConfig = config;
+      return config;
+    });
+}
+
+/**
+ * Initialize Google Identity Services.
+ */
 function initGoogleAuth() {
-  // Prevent duplicated initialization
   if (googleAuthInitialized) return Promise.resolve();
   if (googleAuthInitializing) {
-    return new Promise((resolve) => {
-      const checkInterval = setInterval(() => {
+    return new Promise(function (resolve) {
+      var checkInterval = setInterval(function () {
         if (googleAuthInitialized) {
           clearInterval(checkInterval);
           resolve();
@@ -22,262 +46,194 @@ function initGoogleAuth() {
 
   googleAuthInitializing = true;
 
-  // First try to get client ID from meta tag (backward compatibility)
-  const metaClientId = document.querySelector('meta[name="google-signin-client_id"]')?.content;
+  return fetchGoogleConfig()
+    .then(function (config) {
+      // google.accounts.id is loaded from https://accounts.google.com/gsi/client
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
+        throw new Error('Google Identity Services library not loaded');
+      }
 
-  // If meta tag is present and has content, use it directly
-  if (metaClientId) {
-    return new Promise((resolve) => {
-      gapi.load("auth2", () => {
-        gapi.auth2
-          .init({
-            client_id: metaClientId,
-            cookiepolicy: "single_host_origin",
-            scope: "profile email",
-          })
-          .then(() => {
-            googleAuthInitialized = true;
-            googleAuthInitializing = false;
-            resolve();
-          })
-          .catch((error) => {
-            console.error("Google Auth initialization error:", error);
-
-            // If meta tag initialization fails, try server config
-            fetchConfigAndInit()
-              .then(resolve)
-              .catch((e) => {
-                googleAuthInitializing = false;
-                showError("Authentication Error", "Failed to initialize Google authentication");
-              });
-          });
+      google.accounts.id.initialize({
+        client_id: config.client_id,
+        callback: handleCredentialResponse,
+        auto_select: false,
+        cancel_on_tap_outside: true,
       });
-    });
-  } else {
-    // No meta tag, use server config
-    return fetchConfigAndInit();
-  }
-}
 
-// Fetch config from server and initialize
-function fetchConfigAndInit() {
-  return fetch("/auth/google-config")
-    .then((response) => {
-      if (!response.ok) throw new Error("Failed to fetch Google config");
-      return response.json();
+      googleAuthInitialized = true;
+      googleAuthInitializing = false;
     })
-    .then((config) => {
-      if (!config.client_id) throw new Error("Missing client_id in Google config");
-      googleConfig = config;
-
-      return new Promise((resolve, reject) => {
-        gapi.load("auth2", () => {
-          gapi.auth2
-            .init({
-              client_id: config.client_id,
-              cookiepolicy: "single_host_origin",
-              scope: config.scopes || "profile email",
-            })
-            .then(() => {
-              googleAuthInitialized = true;
-              googleAuthInitializing = false;
-              resolve();
-            })
-            .catch((error) => {
-              console.error("Google Auth initialization error:", error);
-              googleAuthInitializing = false;
-              reject(error);
-            });
-        });
-      });
-    })
-    .catch((error) => {
-      console.error("Google Auth setup failed:", error);
+    .catch(function (error) {
+      console.error('Google Auth initialization error:', error);
       googleAuthInitializing = false;
       return Promise.reject(error);
     });
 }
 
-// Handle Google Sign-In button click
-function handleGoogleSignIn() {
-  // Store the redirect URL from input or query parameters
-  const nextInput = document.querySelector('input[name="next"]');
-  const nextUrl = nextInput ? nextInput.value : "/auth/dashboard";
-  localStorage.setItem("redirect_after_login", nextUrl);
-
-  // Show loading overlay
-  const loadingOverlay = document.getElementById("loading-overlay");
-  if (loadingOverlay) {
-    loadingOverlay.classList.remove("hidden");
+/**
+ * Handle the credential response from Google Identity Services.
+ * Called by GIS after the user signs in.
+ * @param {Object} response - GIS credential response with `credential` (JWT)
+ */
+function handleCredentialResponse(response) {
+  if (!response || !response.credential) {
+    showError('Authentication Error', 'No credential received from Google.');
+    return;
   }
 
-  // Initialize and trigger sign in
-  initGoogleAuth()
-    .then(() => gapi.auth2.getAuthInstance().signIn())
-    .then((googleUser) => {
-      const id_token = googleUser.getAuthResponse().id_token;
-
-      // Send token to backend for verification
-      return fetch("/auth/login/google", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
-        },
-        body: JSON.stringify({
-          id_token: id_token,
-          next: nextUrl,
-        }),
-      });
-    })
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.success) {
-        // Clear stored redirect URL
-        localStorage.removeItem("redirect_after_login");
-
-        // Store authentication token if provided
-        if (data.token) {
-          sessionStorage.setItem("access_token", data.token);
-        }
-
-        // Redirect to the URL provided by the server
-        window.location.href = data.redirect_url;
-      } else {
-        showError("Authentication failed", data.message || "Unable to verify your Google account.");
-      }
-    })
-    .catch((error) => {
-      console.error("Google sign-in error:", error);
-      showError("Authentication Error", "There was a problem authenticating with Google. Please try again.");
-    })
-    .finally(() => {
-      // Hide loading overlay
-      if (loadingOverlay) {
-        loadingOverlay.classList.add("hidden");
-      }
-    });
-}
-
-// (Optional callback pattern; kept for compatibility)
-function onSignIn(googleUser) {
-  const id_token = googleUser.getAuthResponse().id_token;
-
-  // Get the next URL from localStorage or default to dashboard
-  const nextUrl = localStorage.getItem("redirect_after_login") || "/auth/dashboard";
+  var idToken = response.credential;
+  var nextUrl = localStorage.getItem('redirect_after_login') || '/auth/dashboard';
 
   // Show loading overlay
-  const loadingOverlay = document.getElementById("loading-overlay");
+  var loadingOverlay = document.getElementById('loading-overlay');
   if (loadingOverlay) {
-    loadingOverlay.classList.remove("hidden");
+    loadingOverlay.classList.remove('hidden');
   }
 
   // Send token to backend for verification
-  fetch("/auth/login/google", {
-    method: "POST",
+  fetch('/auth/login/google', {
+    method: 'POST',
     headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-Token": getCSRFToken(),
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCSRFToken(),
     },
+    credentials: 'same-origin',
     body: JSON.stringify({
-      id_token: id_token,
+      id_token: idToken,
       next: nextUrl,
     }),
   })
-    .then((response) => response.json())
-    .then((data) => {
+    .then(function (resp) { return resp.json(); })
+    .then(function (data) {
       if (data.success) {
-        localStorage.removeItem("redirect_after_login");
+        localStorage.removeItem('redirect_after_login');
         if (data.token) {
-          sessionStorage.setItem("access_token", data.token);
+          sessionStorage.setItem('access_token', data.token);
         }
         window.location.href = data.redirect_url;
       } else {
-        showError("Authentication failed", data.message || "Unable to verify your Google account.");
+        showError('Authentication failed', data.message || 'Unable to verify your Google account.');
       }
     })
-    .catch((error) => {
-      console.error("Google sign-in error:", error);
-      showError("Authentication Error", "There was a problem authenticating with Google. Please try again.");
+    .catch(function (error) {
+      console.error('Google sign-in error:', error);
+      showError('Authentication Error', 'There was a problem authenticating with Google. Please try again.');
     })
-    .finally(() => {
+    .finally(function () {
       if (loadingOverlay) {
-        loadingOverlay.classList.add("hidden");
+        loadingOverlay.classList.add('hidden');
       }
     });
 }
 
-function onSignInError(error) {
-  console.error("Google Sign-In Error:", error);
-  showError("Google Sign-In Error", "There was a problem signing in with Google. Please try again.");
+/**
+ * Handle Google Sign-In button click.
+ * Triggers the GIS One Tap or popup flow.
+ */
+function handleGoogleSignIn(event) {
+  if (event) event.preventDefault();
+
+  // Store redirect URL
+  var nextInput = document.querySelector('input[name="next"]');
+  var nextUrl = nextInput ? nextInput.value : '/auth/dashboard';
+  localStorage.setItem('redirect_after_login', nextUrl);
+
+  // Show loading overlay
+  var loadingOverlay = document.getElementById('loading-overlay');
+  if (loadingOverlay) {
+    loadingOverlay.classList.remove('hidden');
+  }
+
+  initGoogleAuth()
+    .then(function () {
+      // Trigger the Google sign-in popup
+      google.accounts.id.prompt(function (notification) {
+        if (notification.isNotDisplayed()) {
+          // One Tap not displayed; fall back to rendering a GIS button
+          console.warn('Google One Tap not displayed:', notification.getNotDisplayedReason());
+
+          var tempContainer = document.createElement('div');
+          tempContainer.id = 'g_id_temp_btn';
+          tempContainer.style.position = 'fixed';
+          tempContainer.style.top = '50%';
+          tempContainer.style.left = '50%';
+          tempContainer.style.transform = 'translate(-50%, -50%)';
+          tempContainer.style.zIndex = '10000';
+          document.body.appendChild(tempContainer);
+
+          google.accounts.id.renderButton(tempContainer, {
+            type: 'standard',
+            theme: 'outline',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'rectangular',
+          });
+
+          // Auto-click the rendered button
+          setTimeout(function () {
+            var btn = tempContainer.querySelector('[role="button"]') || tempContainer.querySelector('div[aria-labelledby]');
+            if (btn) btn.click();
+            // Clean up temp container after a delay
+            setTimeout(function () {
+              if (tempContainer.parentNode) {
+                tempContainer.parentNode.removeChild(tempContainer);
+              }
+            }, 60000);
+          }, 300);
+        }
+        if (notification.isSkippedMoment()) {
+          // User closed the prompt
+          if (loadingOverlay) loadingOverlay.classList.add('hidden');
+        }
+      });
+    })
+    .catch(function (error) {
+      console.error('Google sign-in error:', error);
+      if (loadingOverlay) loadingOverlay.classList.add('hidden');
+      showError('Authentication Error', 'Failed to initialize Google authentication. Please try again.');
+    });
 }
 
 function showError(title, message) {
-  const modal = document.getElementById("error-modal");
-  const titleEl = document.getElementById("error-title");
-  const messageEl = document.getElementById("error-message");
+  var modal = document.getElementById('error-modal');
+  var titleEl = document.getElementById('error-title');
+  var messageEl = document.getElementById('error-message');
 
   if (modal && titleEl && messageEl) {
     titleEl.textContent = title;
     messageEl.textContent = message;
-    modal.classList.remove("hidden");
+    modal.classList.remove('hidden');
   } else {
-    alert(`${title}: ${message}`);
+    alert(title + ': ' + message);
   }
 }
 
 function closeModal(modalId) {
-  const modal = document.getElementById(modalId);
+  var modal = document.getElementById(modalId);
   if (modal) {
-    modal.classList.add("hidden");
+    modal.classList.add('hidden');
   }
 }
 
 function getCSRFToken() {
-  const token = document.querySelector('meta[name="csrf-token"]');
-  return token ? token.content : "";
+  var token = document.querySelector('meta[name="csrf-token"]');
+  return token ? token.content : '';
 }
 
 // Initialize when the document is ready
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener('DOMContentLoaded', function () {
   // Set up event listeners for Google sign-in buttons
-  const googleButtons = document.querySelectorAll("#google-signin-btn, .google-signin-btn");
-  googleButtons.forEach((button) => {
-    button.addEventListener("click", handleGoogleSignIn);
+  var googleButtons = document.querySelectorAll('#google-signin-btn, .google-signin-btn');
+  googleButtons.forEach(function (button) {
+    button.addEventListener('click', handleGoogleSignIn);
   });
 
   // Pre-fetch config for faster sign-in experience
-  setTimeout(() => {
+  setTimeout(function () {
     if (!googleConfig && !googleAuthInitialized && !googleAuthInitializing) {
-      fetch("/auth/google-config")
-        .then((response) => response.json())
-        .then((config) => {
-          googleConfig = config;
-        })
-        .catch((err) => {
-          console.warn("Failed to pre-fetch Google config:", err);
-        });
+      fetchGoogleConfig().catch(function (err) {
+        console.warn('Failed to pre-fetch Google config:', err);
+      });
     }
   }, 1000);
 });
-
-// If window.onGapiLoaded was defined by the template
-if (typeof window.onGapiLoaded === "function") {
-  const originalCallback = window.onGapiLoaded;
-  window.onGapiLoaded = function () {
-    originalCallback();
-  };
-}
-
-// Do not auto-initialize auth; initialize on demand when the user clicks sign-in.
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", function () {
-    if (typeof gapi === "undefined") {
-      window.onGapiLoaded = initGoogleAuth;
-    }
-  });
-} else {
-  if (typeof gapi === "undefined") {
-    window.onGapiLoaded = initGoogleAuth;
-  }
-}
