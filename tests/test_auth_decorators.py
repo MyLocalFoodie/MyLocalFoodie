@@ -106,16 +106,45 @@ class TestRequireAuth:
             resp = client.get("/protected", headers={"Authorization": "Bearer bad-token"})
         assert resp.status_code == 401
 
-    def test_query_param_token_not_accepted(self, monkeypatch):
-        """Token in URL query params should NOT be accepted (security fix F04)."""
+    def test_query_param_token_not_accepted_by_default(self, monkeypatch):
+        """Token in URL query params should NOT be accepted by default (security fix F04)."""
         from app.utils.auth import decorators
-        # Even if the token is valid, it should not be accepted via query param
         monkeypatch.setattr(decorators, "verify_token", lambda t: {"payroll_id": "DK-333333"})
 
         app = _build_decorated_app()
         with app.test_client() as client:
             resp = client.get("/protected?token=valid-token")
-        # Should be 401 because query param is no longer accepted
+        # Default behavior: query param is rejected
+        assert resp.status_code == 401
+
+    def test_query_param_token_accepted_when_toggle_enabled(self, monkeypatch):
+        """Token in query param should work when ALLOW_TOKEN_QUERY_PARAM=true (legacy compat)."""
+        import warnings
+        from app.utils.auth import decorators
+        fake_payload = {"payroll_id": "DK-333333", "role": "employee", "permissions": []}
+        monkeypatch.setattr(decorators, "verify_token", lambda t: fake_payload)
+
+        app = _build_decorated_app()
+        app.config["ALLOW_TOKEN_QUERY_PARAM"] = True
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            with app.test_client() as client:
+                resp = client.get("/protected?token=valid-token")
+            assert resp.status_code == 200
+            # Verify a DeprecationWarning was emitted
+            deprecation_warnings = [x for x in w if issubclass(x.category, DeprecationWarning)]
+            assert len(deprecation_warnings) >= 1
+            assert "query parameter" in str(deprecation_warnings[0].message).lower()
+
+    def test_query_param_token_rejected_when_toggle_disabled(self, monkeypatch):
+        """Explicitly setting ALLOW_TOKEN_QUERY_PARAM=False should reject query tokens."""
+        from app.utils.auth import decorators
+        monkeypatch.setattr(decorators, "verify_token", lambda t: {"payroll_id": "DK-333333"})
+
+        app = _build_decorated_app()
+        app.config["ALLOW_TOKEN_QUERY_PARAM"] = False
+        with app.test_client() as client:
+            resp = client.get("/protected?token=valid-token")
         assert resp.status_code == 401
 
 

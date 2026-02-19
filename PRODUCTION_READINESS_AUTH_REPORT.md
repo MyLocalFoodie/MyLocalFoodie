@@ -1,7 +1,45 @@
 # Production Readiness Assessment: Authentication Gate
 **Project:** MyLocalFoodie (Le Repertoire)
 **Date:** 2026-02-19
+**Version:** 1.2
 **Scope:** All authentication gate code, Google Sign-In, session management, JWT, RBAC
+
+---
+
+## Discovery Notes
+
+### Stack
+- **Backend:** Flask (Python 3.11), Flask-WTF (CSRF), PyJWT (HS256 JWTs), bcrypt (password hashing)
+- **Auth libraries:** `google-auth`, `google-auth-oauthlib`, `google-auth-httplib2` (server-side Google token validation)
+- **Frontend:** Vanilla JS, Tailwind CSS, Font Awesome, Jinja2 templates
+- **Database:** MongoDB (PyMongo + MongoEngine), Redis (caching/sessions)
+- **Test framework:** pytest with pytest-flask, mongomock
+- **Deployment model:** Flask app factory pattern, env-driven config, CSP nonce-based security headers
+
+### Key Auth Files
+| File | Role |
+|------|------|
+| `app/api/v1/features/auth/bp.py` | Auth blueprint (login, Google login, logout, token refresh, OAuth callback) |
+| `app/utils/auth/auth_utils.py` | Core auth utilities (JWT generate/verify, session init, password check, user lookup) |
+| `app/utils/auth/decorators.py` | Route protection decorators (require_auth, require_role, etc.) |
+| `app/utils/google_utils.py` | Google ID token server-side validation |
+| `app/config/auth/google_oauth_config.py` | Google OAuth config (client ID, scopes, endpoints) |
+| `app/config/base_config.py` | Session/cookie config, CSRF, env-specific settings |
+| `static/js/auth/auth.js` | Frontend login form handler |
+| `static/js/auth/google_auth.js` | Frontend Google Sign-In (GIS) integration |
+| `templates/index.html` | Login page template |
+| `app/utils/security/csp_utils.py` | CSP manager with nonce injection and Google auth sources |
+
+---
+
+## KB Guidance Applied
+
+- **Context discipline** — All changes scoped to auth/Google files only; no sweeping reformats. Diffs kept minimal and reversible per `context-manager.md` principles.
+- **Single responsibility / composability** — `google_utils.py` created as a standalone utility with no coupling to the auth blueprint, per `architecture.md` SRP patterns.
+- **Security-first defaults with opt-in legacy** — Query-param token removal implemented with a backward-compatible toggle (`ALLOW_TOKEN_QUERY_PARAM`) and deprecation warnings, per `prompt-engineer.md` safety guardrail patterns.
+- **Deterministic tests, no network** — All Google Sign-In tests mock `verify_oauth2_token`; no external calls, per testing best practices in `plugins.md`.
+- **Sensitive file exclusion** — `.env`, credentials, and token files excluded from any operations, per `claude-code-setings.md` guidance.
+- **Reviewer-friendly artifacts** — All reports use evidence-based findings with file:line citations, per `docs-architect.md` formatting standards.
 
 ---
 
@@ -20,7 +58,7 @@ The MyLocalFoodie authentication gate has a solid foundation: bcrypt password ha
 | F01 | **P0** | Google Auth | `app/utils/google_utils.py` does not exist; `bp.py:81-85` catches ImportError and sets `HAS_GOOGLE_OAUTH=False` | Google Sign-In always returns 503. Feature is completely broken. | Create `app/utils/google_utils.py` with `validate_google_token()` using `google.oauth2.id_token.verify_oauth2_token` | Medium |
 | F02 | **P0** | Frontend | `templates/index.html:270-282` — Google button is a `<form method="post">` but `bp.py:329` expects JSON `id_token`. No JS loaded to intercept. `google_auth.js` is not included in `index.html`. | Google Sign-In button submits a form POST without an ID token, always returns 400. | Either load `google_auth.js` + Google Identity Services JS, or use server-side redirect flow. | Medium |
 | F03 | **P1** | Security | `bp.py:164` — `AuthUtils.initialize_session()` does not regenerate the session ID after login. `auth_utils.py:346-381` | Session fixation attack: pre-auth session ID persists post-auth, allowing session hijacking. | Call `session.regenerate()` or `session.clear()` + re-populate after successful authentication. | Small |
-| F04 | **P1** | Security | `decorators.py:107` — `token = request.args.get('token', '')` allows JWT in URL query string. | Tokens in URLs leak via Referer headers, browser history, server logs, and proxies. | Remove query parameter token extraction. Accept tokens only via Authorization header or X-API-Key header. | Small |
+| F04 | **P1** | Security | `decorators.py:107` — `token = request.args.get('token', '')` allows JWT in URL query string. | Tokens in URLs leak via Referer headers, browser history, server logs, and proxies. | Disable by default; add `ALLOW_TOKEN_QUERY_PARAM` toggle for legacy compat with deprecation warnings. See `SECURITY_COMPAT_DECISIONS.md`. | Small |
 | F05 | **P1** | Security | `auth_utils.py:396-427` — Rate limiting stored in Flask session (client-side cookie). | Attacker can bypass rate limiting by clearing cookies or using incognito. | Move rate limiting to server-side storage (Redis or MongoDB) keyed by IP + user_id. | Medium |
 | F06 | **P1** | Security | `google_auth.js:1-283` — Uses deprecated `gapi.auth2` library. Google shut down the legacy Sign-In platform (platform.js) in March 2023. | Google Sign-In may fail silently or be blocked by Google. Modern browsers may not load the deprecated library. | Migrate to Google Identity Services (GIS) `accounts.google.com/gsi/client`. | Medium |
 | F07 | **P2** | Security | `auth_utils.py:255` — JWT signed with `SECRET_KEY` (Flask session secret). `.env.example:66` defines separate `JWT_SECRET_KEY` but it is never used. | Compromise of Flask session secret also compromises JWT signing. Separate keys provide defense in depth. | Use `JWT_SECRET_KEY` if configured, falling back to `SECRET_KEY`. | Small |

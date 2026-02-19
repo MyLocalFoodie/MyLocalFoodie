@@ -83,9 +83,12 @@ Fix session fixation, remove token-in-URL, use dedicated JWT key, add OAuth stat
 1. In `AuthUtils.initialize_session()`, call `session.clear()` then repopulate
 2. This regenerates the session cookie implicitly in Flask
 
-**F04 (Token in URL):**
-1. Remove `request.args.get('token', '')` from `_get_token_from_request()` in decorators.py
-2. Only accept tokens from `Authorization: Bearer` header or `X-API-Key` header
+**F04 (Token in URL — with backward-compatible toggle):**
+1. Default: query-param token extraction is **disabled** (secure).
+2. Add `ALLOW_TOKEN_QUERY_PARAM` config toggle (env var or Flask config).
+3. When toggle is `true`, query-param tokens are accepted but emit a `DeprecationWarning` and a `logger.warning`.
+4. Document in `SECURITY_COMPAT_DECISIONS.md` and `AUTH_MIGRATION_NOTES.md`.
+5. Tests cover both legacy (toggle on) and default (toggle off) behavior.
 
 **F07 (JWT secret key):**
 1. In `generate_token()` and `verify_token()`, prefer `JWT_SECRET_KEY` config if present, fall back to `SECRET_KEY`
@@ -106,7 +109,8 @@ Fix session fixation, remove token-in-URL, use dedicated JWT key, add OAuth stat
 ### Compatibility Strategy
 - `session["user"]` structure unchanged
 - `JWT_SECRET_KEY` is optional (falls back to `SECRET_KEY`)
-- Removing query param token is a minor breaking change for any client using `?token=`, but this is a security fix (document in changelog)
+- Query-param token change is **backward-compatible**: disabled by default for security, but existing clients can set `ALLOW_TOKEN_QUERY_PARAM=true` to re-enable with deprecation warnings
+- See `SECURITY_COMPAT_DECISIONS.md` for full decision log
 
 ---
 

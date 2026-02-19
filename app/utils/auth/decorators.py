@@ -43,13 +43,29 @@ Usage Examples:
 """
 from __future__ import annotations
 
+import os
 from functools import wraps
 from typing import Callable, Any, Optional
 import logging
 
-from flask import request, jsonify, g, session
+from flask import request, jsonify, g, session, current_app
 
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Compatibility toggle: ALLOW_TOKEN_QUERY_PARAM
+# ---------------------------------------------------------------------------
+# Accepting JWT tokens via URL query parameters is a security risk (tokens
+# leak via Referer headers, browser history, server logs, and proxies).
+#
+# Default: False (secure).
+# Set env var ALLOW_TOKEN_QUERY_PARAM=true to re-enable legacy behavior
+# temporarily while migrating clients to use the Authorization header.
+#
+# DEPRECATION NOTICE: This toggle will be removed in a future release.
+# See SECURITY_COMPAT_DECISIONS.md and AUTH_MIGRATION_NOTES.md.
+# ---------------------------------------------------------------------------
+_ALLOW_TOKEN_QUERY_PARAM_DEFAULT = False
 
 # Import existing auth utilities (graceful fallback if not available)
 try:
@@ -85,15 +101,44 @@ except Exception as e:
 # Helper Functions
 # ============================================================================
 
+def _is_query_param_token_allowed() -> bool:
+    """
+    Check whether the legacy query-parameter token path is enabled.
+
+    Resolution order:
+    1. Flask app config ``ALLOW_TOKEN_QUERY_PARAM`` (if inside app context)
+    2. Environment variable ``ALLOW_TOKEN_QUERY_PARAM``
+    3. Module-level default (False — secure by default)
+    """
+    try:
+        cfg_val = current_app.config.get("ALLOW_TOKEN_QUERY_PARAM")
+        if cfg_val is not None:
+            if isinstance(cfg_val, bool):
+                return cfg_val
+            return str(cfg_val).strip().lower() in ("true", "1", "yes")
+    except RuntimeError:
+        pass  # outside app context
+    env_val = os.environ.get("ALLOW_TOKEN_QUERY_PARAM", "")
+    if env_val:
+        return env_val.strip().lower() in ("true", "1", "yes")
+    return _ALLOW_TOKEN_QUERY_PARAM_DEFAULT
+
+
 def _get_token_from_request() -> Optional[str]:
     """
     Extract JWT token from request.
+
     Checks (in order):
     1. Authorization header (Bearer token)
     2. X-API-Key header
+    3. Query parameter ``token`` — **only** if ``ALLOW_TOKEN_QUERY_PARAM``
+       is enabled (opt-in legacy mode with deprecation warning).
 
-    Note: Query parameter token extraction was removed for security.
-    Tokens in URLs leak via Referer headers, browser history, and server logs.
+    Security note
+    -------------
+    Tokens in URLs leak via Referer headers, browser history, server logs,
+    and proxies.  The query-parameter path is disabled by default and will
+    be removed in a future release.
     """
     # Check Authorization header
     auth_header = request.headers.get('Authorization', '')
@@ -104,6 +149,26 @@ def _get_token_from_request() -> Optional[str]:
     api_key = request.headers.get('X-API-Key', '')
     if api_key:
         return api_key.strip()
+
+    # Legacy: query parameter (opt-in, deprecated)
+    if _is_query_param_token_allowed():
+        token = request.args.get('token', '')
+        if token:
+            import warnings
+            warnings.warn(
+                "Passing JWT tokens via the 'token' query parameter is deprecated "
+                "and will be removed in a future release. Use the Authorization "
+                "header (Bearer <token>) instead. "
+                "See AUTH_MIGRATION_NOTES.md for details.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            logger.warning(
+                "DEPRECATED: Token received via query parameter for %s. "
+                "Migrate clients to use Authorization header.",
+                request.path,
+            )
+            return token.strip()
 
     return None
 
