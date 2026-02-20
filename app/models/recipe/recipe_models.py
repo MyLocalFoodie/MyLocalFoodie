@@ -266,7 +266,6 @@ class Recipe(Document):
             {
                 "fields": ["$title", "$description"],
                 "default_language": "english",
-                "background": True,
             },
 
             # Individual field indexes
@@ -280,8 +279,8 @@ class Recipe(Document):
             {"fields": ["tags"]},
 
             # Compound indexes for common query patterns (optimizes venue/user + sort queries)
-            {"fields": ["venue_id", "-created_at"], "background": True},
-            {"fields": ["payroll_id", "-created_at"], "background": True},
+            {"fields": ["venue_id", "-created_at"]},
+            {"fields": ["payroll_id", "-created_at"]},
         ],
     }
 
