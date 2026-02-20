@@ -1,0 +1,1151 @@
+{
+  "session_id": "007",
+  "title": "Maestro Chat Overhaul & Recipe Search Fix",
+  "metadata": {
+    "date": "2025-11-18",
+    "status": "📋 PLANNED - Ready to Execute",
+    "session_focus": "Feature Development & UI/UX Improvements",
+    "priority": "HIGH - User-Facing Features",
+    "estimated_duration": "1-2 days"
+  },
+  "session_objectives": {
+    "primary": [
+      "✅ Comprehensive Maestro Chat Feature Overhaul",
+      "✅ Recipe Search Functionality Repair & Enhancement",
+      "⏳ Begin Test Suite Foundation (if time permits)"
+    ],
+    "strategic_goals": [
+      "Modernize Maestro Chat UI/UX with global fonts and clean styling",
+      "Fix and validate OpenAI Responses API integration for personas",
+      "Restore recipe search functionality (venue/user/global filtering)",
+      "Ensure recipe card icons display correctly in right-panel",
+      "Apply learnings from Session 006 security fixes"
+    ]
+  },
+  "background_context": {
+    "current_state_assessment": {
+      "maestro_chat": "Functional but UI needs modernization",
+      "recipe_search": "Currently not working - filtering broken",
+      "production_readiness": "65-70% (post-Session 006)",
+      "p0_blockers_remaining": 1,
+      "p0_blockers_remaining_note": "testing suite - deferred"
+    },
+    "session_006_achievements": [
+      "✅ 11 of 12 P0 blockers resolved",
+      "✅ Security infrastructure in place (NoSQL prevention)",
+      "✅ Structured logging implemented",
+      "✅ Code quality improved (print statements replaced)"
+    ],
+    "why_this_session": [
+      "User-facing features need attention after infrastructure work",
+      "Maestro Chat is a key differentiator - needs polish",
+      "Recipe Search is core functionality - must work reliably",
+      "Build on security foundation from Session 006"
+    ]
+  },
+  "phase_1": {
+    "name": "Maestro Chat Overhaul",
+    "priority": "HIGH PRIORITY",
+    "objective": "Transform Maestro Chat into a modern, polished, professional AI chatbot interface with properly configured OpenAI integration.",
+    "tasks": {
+      "task_1_1": {
+        "name": "UI/UX Modernization",
+        "subtasks": {
+          "global_fonts_implementation": {
+            "goal": "Consistent, modern typography across Maestro Chat interface",
+            "files_to_modify": [
+              "static/css/maestro.css or create static/css/maestro-modern.css",
+              "templates/chatbot/maestro.html"
+            ],
+            "changes_required": [
+              {
+                "description": "Implement global font stack (e.g., Inter, SF Pro, system fonts)",
+                "code_example": ":root {\n  --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;\n  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;\n}",
+                "completed": false
+              },
+              {
+                "description": "Apply consistent font sizes and weights",
+                "code_example": "--text-xs: 0.75rem;   /* 12px */\n--text-sm: 0.875rem;  /* 14px */\n--text-base: 1rem;    /* 16px */\n--text-lg: 1.125rem;  /* 18px */\n--text-xl: 1.25rem;   /* 20px */",
+                "completed": false
+              },
+              {
+                "description": "Set proper line heights for readability",
+                "code_example": "--leading-tight: 1.25;\n--leading-normal: 1.5;\n--leading-relaxed: 1.75;",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Fonts load correctly across all browsers",
+              "Text is readable and professional",
+              "Consistent hierarchy maintained"
+            ]
+          },
+          "left_panel_styling_modernization": {
+            "goal": "Clean, modern left-panel design for Maestro Chat interface",
+            "current_issues": [
+              "Outdated styling patterns",
+              "Inconsistent spacing",
+              "Poor visual hierarchy",
+              "Lacks modern design patterns"
+            ],
+            "files_to_modify": [
+              "templates/chatbot/maestro.html - Left panel HTML structure",
+              "static/css/maestro.css - Left panel styles",
+              "static/js/chatbot/maestro/maestro.js - Left panel interactions"
+            ],
+            "design_requirements": {
+              "modern_left_panel_styling": "/* Modern left-panel styling */\n.maestro-left-panel {\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  border-radius: 12px;\n  padding: 24px;\n  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);\n}",
+              "persona_selection_cards": ".persona-card {\n  background: rgba(255, 255, 255, 0.1);\n  backdrop-filter: blur(10px);\n  border: 1px solid rgba(255, 255, 255, 0.2);\n  border-radius: 8px;\n  padding: 16px;\n  transition: all 0.3s ease;\n  cursor: pointer;\n}\n\n.persona-card:hover {\n  background: rgba(255, 255, 255, 0.2);\n  transform: translateY(-2px);\n  box-shadow: 0 8px 12px -2px rgba(0, 0, 0, 0.2);\n}\n\n.persona-card.active {\n  background: rgba(255, 255, 255, 0.25);\n  border-color: rgba(255, 255, 255, 0.4);\n}"
+            },
+            "left_panel_components": [
+              {
+                "name": "Persona Selector",
+                "features": [
+                  "Modern card-based design",
+                  "Icon + name + description",
+                  "Active state styling",
+                  "Smooth transitions"
+                ]
+              },
+              {
+                "name": "Chat History",
+                "features": [
+                  "Condensed view of recent conversations",
+                  "Clear visual distinction",
+                  "Clickable to load previous chats"
+                ]
+              },
+              {
+                "name": "Actions Panel",
+                "features": [
+                  "New conversation button",
+                  "Clear chat button",
+                  "Settings/preferences"
+                ]
+              }
+            ],
+            "changes_required": [
+              {
+                "description": "Implement modern card-based persona selector",
+                "completed": false
+              },
+              {
+                "description": "Add glassmorphism effects for depth",
+                "completed": false
+              },
+              {
+                "description": "Improve spacing and alignment",
+                "completed": false
+              },
+              {
+                "description": "Add smooth transitions and hover states",
+                "completed": false
+              },
+              {
+                "description": "Implement active persona highlighting",
+                "completed": false
+              },
+              {
+                "description": "Add icons for each persona (Chef, Manager, Accountant, HR)",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Left panel looks modern and professional",
+              "All personas are clearly distinguishable",
+              "Hover and active states work smoothly",
+              "Responsive on different screen sizes"
+            ]
+          }
+        }
+      },
+      "task_1_2": {
+        "name": "OpenAI Responses API Integration",
+        "subtasks": {
+          "current_state_analysis": {
+            "goal": "Verify and fix OpenAI API integration for persona responses",
+            "files_to_investigate": [
+              "app/api/v1/features/maestro/bp.py - Main chat endpoint",
+              "app/utils/chatbot/maestro/maestro_tools.py - OpenAI client",
+              "app/utils/chatbot/maestro/maestro_utils.py - Response utilities",
+              "app/api/v1/features/maestro/personas/* - Persona configs"
+            ],
+            "required_checks": [
+              {
+                "description": "Verify OpenAI client initialization",
+                "completed": false
+              },
+              {
+                "description": "Check API key configuration",
+                "completed": false
+              },
+              {
+                "description": "Validate persona prompts and system messages",
+                "completed": false
+              },
+              {
+                "description": "Test response generation flow",
+                "completed": false
+              },
+              {
+                "description": "Verify error handling for API failures",
+                "completed": false
+              }
+            ],
+            "expected_flow": {
+              "step_1": {
+                "description": "User sends message",
+                "endpoint": "POST /api/v1/maestro/chat",
+                "payload": {
+                  "message": "How do I cost a recipe?",
+                  "persona": "executive-chef"
+                }
+              },
+              "step_2": {
+                "description": "Backend processes",
+                "actions": [
+                  "Load persona configuration",
+                  "Build system prompt from persona",
+                  "Add user message to conversation",
+                  "Call OpenAI Chat Completions API",
+                  "Stream or return full response"
+                ]
+              },
+              "step_3": {
+                "description": "Return response",
+                "response": {
+                  "ok": true,
+                  "output": "AI response here...",
+                  "persona": "executive-chef"
+                }
+              }
+            }
+          },
+          "persona_system_configuration": {
+            "goal": "Ensure all 4 personas are correctly configured with OpenAI",
+            "personas_to_validate": [
+              {
+                "name": "Executive Chef",
+                "focus": "Culinary expertise"
+              },
+              {
+                "name": "Business Manager",
+                "focus": "Operational insights"
+              },
+              {
+                "name": "Accountant",
+                "focus": "Financial guidance"
+              },
+              {
+                "name": "Human Resource Manager",
+                "focus": "Staffing & compliance"
+              }
+            ],
+            "configuration_requirements": {
+              "example": "# Example: Executive Chef Persona Config\n{\n  \"name\": \"Executive Chef\",\n  \"role\": \"expert_chef\",\n  \"system_prompt\": \"\"\"You are an experienced Executive Chef with deep knowledge of:\n    - Recipe development and costing\n    - Culinary techniques and methods\n    - Ingredient sourcing and quality\n    - Menu planning and optimization\n    - Kitchen operations and efficiency\n\n    Provide professional, actionable advice in a friendly, approachable manner.\n    \"\"\",\n  \"temperature\": 0.7,\n  \"max_tokens\": 500,\n  \"model\": \"gpt-4\"\n}"
+            },
+            "files_to_modify": [
+              {
+                "path": "app/api/v1/features/maestro/personas/executive-chef/bp.py",
+                "completed": false
+              },
+              {
+                "path": "app/api/v1/features/maestro/personas/business-manager/bp.py",
+                "completed": false
+              },
+              {
+                "path": "app/api/v1/features/maestro/personas/accountant/bp.py",
+                "completed": false
+              },
+              {
+                "path": "app/api/v1/features/maestro/personas/hr-pro/bp.py",
+                "completed": false
+              }
+            ],
+            "changes_required": [
+              {
+                "description": "Verify persona system prompts are clear and effective",
+                "completed": false
+              },
+              {
+                "description": "Ensure temperature and max_tokens are appropriate",
+                "completed": false
+              },
+              {
+                "description": "Add conversation context handling",
+                "completed": false
+              },
+              {
+                "description": "Implement conversation history management",
+                "completed": false
+              },
+              {
+                "description": "Add persona-specific tool functions if needed",
+                "completed": false
+              }
+            ],
+            "integration_with_openai": "from openai import OpenAI\n\nclient = OpenAI(api_key=os.getenv(\"OPENAI_API_KEY\"))\n\ndef generate_response(persona: str, message: str, history: list) -> str:\n    \"\"\"Generate AI response using OpenAI Chat Completions API.\"\"\"\n\n    # Load persona configuration\n    persona_config = load_persona_config(persona)\n\n    # Build messages array\n    messages = [\n        {\"role\": \"system\", \"content\": persona_config[\"system_prompt\"]},\n        *history,\n        {\"role\": \"user\", \"content\": message}\n    ]\n\n    # Call OpenAI API\n    response = client.chat.completions.create(\n        model=persona_config[\"model\"],\n        messages=messages,\n        temperature=persona_config[\"temperature\"],\n        max_tokens=persona_config[\"max_tokens\"]\n    )\n\n    return response.choices[0].message.content"
+          },
+          "conversation_history_management": {
+            "goal": "Implement proper conversation context and history",
+            "implementation_strategy": {
+              "storage_options": [
+                "In-memory (session-based) - Simple, fast, limited",
+                "MongoDB - Persistent, scalable, requires cleanup",
+                "Redis - Fast, persistent, good for sessions"
+              ],
+              "recommended": "MongoDB for production, session for MVP"
+            },
+            "history_structure": "{\n  \"conversation_id\": \"uuid\",\n  \"user_id\": \"user123\",\n  \"persona\": \"executive-chef\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"How do I cost a recipe?\",\n      \"timestamp\": \"2025-11-18T16:30:00Z\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"To cost a recipe...\",\n      \"timestamp\": \"2025-11-18T16:30:05Z\"\n    }\n  ],\n  \"created_at\": \"2025-11-18T16:30:00Z\",\n  \"updated_at\": \"2025-11-18T16:30:05Z\"\n}",
+            "api_endpoints": [
+              {
+                "endpoint": "GET /api/v1/maestro/conversations",
+                "description": "List user's conversations",
+                "completed": false
+              },
+              {
+                "endpoint": "GET /api/v1/maestro/conversations/:id",
+                "description": "Load specific conversation",
+                "completed": false
+              },
+              {
+                "endpoint": "POST /api/v1/maestro/conversations",
+                "description": "Create new conversation",
+                "completed": false
+              },
+              {
+                "endpoint": "DELETE /api/v1/maestro/conversations/:id",
+                "description": "Delete conversation",
+                "completed": false
+              }
+            ],
+            "changes_required": [
+              {
+                "description": "Create conversation schema/model",
+                "completed": false
+              },
+              {
+                "description": "Implement conversation CRUD operations",
+                "completed": false
+              },
+              {
+                "description": "Add conversation loading to chat endpoint",
+                "completed": false
+              },
+              {
+                "description": "Implement conversation limit (e.g., last 20 messages)",
+                "completed": false
+              },
+              {
+                "description": "Add conversation pruning/cleanup",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Conversations persist between sessions",
+              "History is loaded correctly in OpenAI calls",
+              "Old conversations can be accessed",
+              "Conversation list displays correctly in left-panel"
+            ]
+          },
+          "error_handling_and_user_feedback": {
+            "goal": "Graceful error handling for AI failures",
+            "error_scenarios": [
+              "OpenAI API rate limit exceeded",
+              "OpenAI API timeout",
+              "Invalid API key",
+              "Network connectivity issues",
+              "Malformed response from OpenAI",
+              "Token limit exceeded"
+            ],
+            "frontend_error_messages": {
+              "rate_limit": "I'm getting a lot of requests right now. Please try again in a moment.",
+              "timeout": "I'm taking longer than usual to respond. Please try again.",
+              "api_error": "I'm having trouble connecting right now. Please try again later.",
+              "token_limit": "Your message is too long. Please try a shorter message.",
+              "general": "Something went wrong. Please try again."
+            },
+            "backend_implementation": "try:\n    response = client.chat.completions.create(...)\n    return {\"ok\": True, \"output\": response.choices[0].message.content}\nexcept openai.RateLimitError:\n    return {\"ok\": False, \"error\": \"rate_limit\", \"message\": \"Rate limit exceeded\"}\nexcept openai.Timeout:\n    return {\"ok\": False, \"error\": \"timeout\", \"message\": \"Request timeout\"}\nexcept openai.APIError as e:\n    logger.error(f\"OpenAI API error: {e}\")\n    return {\"ok\": False, \"error\": \"api_error\", \"message\": \"API error\"}\nexcept Exception as e:\n    logger.error(f\"Unexpected error: {e}\")\n    return {\"ok\": False, \"error\": \"general\", \"message\": \"Unexpected error\"}",
+            "changes_required": [
+              {
+                "description": "Add comprehensive try-catch in maestro_tools.py",
+                "completed": false
+              },
+              {
+                "description": "Implement user-friendly error messages",
+                "completed": false
+              },
+              {
+                "description": "Add retry logic for transient failures",
+                "completed": false
+              },
+              {
+                "description": "Log errors for debugging",
+                "completed": false
+              },
+              {
+                "description": "Display errors gracefully in frontend",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Errors display user-friendly messages",
+              "Errors are logged for debugging",
+              "Retry logic works for transient failures",
+              "No exposed sensitive error details to frontend"
+            ]
+          },
+          "streaming_responses_optional": {
+            "goal": "Implement streaming for better UX (optional enhancement)",
+            "benefits": [
+              "Perceived faster response time",
+              "Better user experience for long responses",
+              "Modern chat interface feel"
+            ],
+            "implementation": "# Backend (streaming)\nfrom flask import Response, stream_with_context\n\n@app.route('/api/v1/maestro/chat/stream', methods=['POST'])\ndef chat_stream():\n    def generate():\n        stream = client.chat.completions.create(\n            model=\"gpt-4\",\n            messages=messages,\n            stream=True\n        )\n        for chunk in stream:\n            if chunk.choices[0].delta.content:\n                yield f\"data: {json.dumps({'content': chunk.choices[0].delta.content})}\\n\\n\"\n\n    return Response(stream_with_context(generate()), mimetype='text/event-stream')\n\n# Frontend (EventSource)\nconst eventSource = new EventSource('/api/v1/maestro/chat/stream');\neventSource.onmessage = (event) => {\n    const data = JSON.parse(event.data);\n    appendToMessage(data.content);\n};",
+            "priority": "LOW - Optional enhancement",
+            "changes_required": [
+              {
+                "description": "Create streaming endpoint",
+                "completed": false
+              },
+              {
+                "description": "Implement EventSource in frontend",
+                "completed": false
+              },
+              {
+                "description": "Add streaming indicator",
+                "completed": false
+              },
+              {
+                "description": "Handle stream errors",
+                "completed": false
+              }
+            ]
+          }
+        }
+      },
+      "task_1_3": {
+        "name": "Chat Interface Polish",
+        "subtasks": {
+          "message_bubbles_styling": {
+            "goal": "Modern chat bubble design for messages",
+            "design_requirements": "/* User message bubbles */\n.message-bubble.user {\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  color: white;\n  border-radius: 18px 18px 4px 18px;\n  padding: 12px 16px;\n  max-width: 70%;\n  margin-left: auto;\n  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);\n}\n\n/* AI message bubbles */\n.message-bubble.assistant {\n  background: #f7f7f8;\n  color: #1a1a1a;\n  border-radius: 18px 18px 18px 4px;\n  padding: 12px 16px;\n  max-width: 70%;\n  margin-right: auto;\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);\n}\n\n/* Message container */\n.message-container {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 20px;\n}",
+            "changes_required": [
+              {
+                "description": "Implement modern bubble styling",
+                "completed": false
+              },
+              {
+                "description": "Add proper alignment (user right, AI left)",
+                "completed": false
+              },
+              {
+                "description": "Add timestamps to messages",
+                "completed": false
+              },
+              {
+                "description": "Add avatar icons for AI personas",
+                "completed": false
+              },
+              {
+                "description": "Implement smooth scroll to latest message",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Messages display in modern bubbles",
+              "Alignment is correct (user right, AI left)",
+              "Timestamps are visible and formatted nicely",
+              "Avatar icons display correctly",
+              "Chat scrolls smoothly to new messages"
+            ]
+          },
+          "typing_indicator": {
+            "goal": "Show typing indicator while AI generates response",
+            "implementation": "<!-- HTML -->\n<div class=\"typing-indicator\" id=\"typing-indicator\" style=\"display: none;\">\n  <div class=\"typing-dot\"></div>\n  <div class=\"typing-dot\"></div>\n  <div class=\"typing-dot\"></div>\n</div>\n\n/* CSS */\n.typing-indicator {\n  display: flex;\n  gap: 4px;\n  padding: 12px 16px;\n  background: #f7f7f8;\n  border-radius: 18px;\n  width: fit-content;\n}\n\n.typing-dot {\n  width: 8px;\n  height: 8px;\n  background: #999;\n  border-radius: 50%;\n  animation: typing 1.4s infinite;\n}\n\n.typing-dot:nth-child(2) {\n  animation-delay: 0.2s;\n}\n\n.typing-dot:nth-child(3) {\n  animation-delay: 0.4s;\n}\n\n@keyframes typing {\n  0%, 60%, 100% {\n    transform: translateY(0);\n    opacity: 0.7;\n  }\n  30% {\n    transform: translateY(-10px);\n    opacity: 1;\n  }\n}\n\n// JavaScript\nfunction showTypingIndicator() {\n  document.getElementById('typing-indicator').style.display = 'flex';\n}\n\nfunction hideTypingIndicator() {\n  document.getElementById('typing-indicator').style.display = 'none';\n}",
+            "changes_required": [
+              {
+                "description": "Add typing indicator HTML",
+                "completed": false
+              },
+              {
+                "description": "Implement CSS animation",
+                "completed": false
+              },
+              {
+                "description": "Show indicator when API call starts",
+                "completed": false
+              },
+              {
+                "description": "Hide indicator when response arrives",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Typing indicator appears when AI is generating",
+              "Animation is smooth and professional",
+              "Indicator disappears when response arrives",
+              "Works correctly with errors"
+            ]
+          },
+          "input_area_modernization": {
+            "goal": "Clean, modern input area for user messages",
+            "design_requirements": "<!-- HTML -->\n<div class=\"chat-input-container\">\n  <textarea\n    id=\"chat-input\"\n    class=\"chat-input\"\n    placeholder=\"Type your message...\"\n    rows=\"1\"\n  ></textarea>\n  <button id=\"send-button\" class=\"send-button\">\n    <svg><!-- Send icon --></svg>\n  </button>\n</div>\n\n/* CSS */\n.chat-input-container {\n  display: flex;\n  gap: 12px;\n  padding: 20px;\n  background: white;\n  border-top: 1px solid #e5e5e5;\n  align-items: flex-end;\n}\n\n.chat-input {\n  flex: 1;\n  padding: 12px 16px;\n  border: 2px solid #e5e5e5;\n  border-radius: 12px;\n  font-size: 16px;\n  resize: none;\n  max-height: 120px;\n  transition: border-color 0.3s;\n}\n\n.chat-input:focus {\n  outline: none;\n  border-color: #667eea;\n}\n\n.send-button {\n  width: 44px;\n  height: 44px;\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  border: none;\n  border-radius: 12px;\n  color: white;\n  cursor: pointer;\n  transition: transform 0.2s, box-shadow 0.2s;\n}\n\n.send-button:hover {\n  transform: translateY(-2px);\n  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);\n}\n\n.send-button:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}",
+            "features": [
+              "Auto-expanding textarea (up to max height)",
+              "Send button with icon",
+              "Send on Enter (Shift+Enter for new line)",
+              "Disabled state while sending",
+              "Character limit indicator (optional)"
+            ],
+            "changes_required": [
+              {
+                "description": "Implement auto-expanding textarea",
+                "completed": false
+              },
+              {
+                "description": "Add Send button with icon",
+                "completed": false
+              },
+              {
+                "description": "Implement Enter to send",
+                "completed": false
+              },
+              {
+                "description": "Disable input while sending",
+                "completed": false
+              },
+              {
+                "description": "Add focus management",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Textarea expands automatically with content",
+              "Send button works correctly",
+              "Enter sends message, Shift+Enter adds line",
+              "Input is disabled while AI is responding",
+              "Focus returns to input after sending"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "phase_2": {
+    "name": "Recipe Search Fix",
+    "priority": "HIGH PRIORITY",
+    "objective": "Restore and enhance recipe search functionality with proper filtering (venue/user/global)",
+    "tasks": {
+      "task_2_1": {
+        "name": "Search API Assessment & Fix",
+        "subtasks": {
+          "current_state_investigation": {
+            "goal": "Understand why recipe search is broken",
+            "files_to_investigate": [
+              "app/api/v1/features/recipe-search/bp.py - Search endpoint",
+              "app/api/v1/features/recipe-search/routes.py - Route definitions",
+              "app/dao/recipe_dao.py - Database queries",
+              "app/models/recipe.py - Recipe model",
+              "static/js/features/recipe-search.js - Frontend integration"
+            ],
+            "investigation_steps": [
+              {
+                "step": "Test API endpoint directly (Postman/curl)",
+                "completed": false
+              },
+              {
+                "step": "Check database queries",
+                "completed": false
+              },
+              {
+                "step": "Verify filtering logic",
+                "completed": false
+              },
+              {
+                "step": "Check error logs",
+                "completed": false
+              },
+              {
+                "step": "Test with different filter combinations",
+                "completed": false
+              }
+            ],
+            "common_issues_to_check": [
+              "Database connection issues",
+              "Incorrect query syntax",
+              "Missing indexes on searchable fields",
+              "Broken filtering logic",
+              "Frontend-backend URL mismatch",
+              "CORS issues",
+              "Authentication/authorization problems"
+            ]
+          },
+          "search_endpoint_implementation": {
+            "goal": "Implement/fix search endpoint with all filters",
+            "endpoint_specification": {
+              "method": "GET",
+              "path": "/api/v1/recipe-search/search",
+              "query_parameters": [
+                {
+                  "name": "query",
+                  "type": "string",
+                  "required": true,
+                  "description": "Search query"
+                },
+                {
+                  "name": "scope",
+                  "type": "string",
+                  "enum": ["venue", "user", "global"],
+                  "default": "venue",
+                  "description": "Search scope"
+                },
+                {
+                  "name": "page",
+                  "type": "integer",
+                  "default": 1,
+                  "description": "Page number"
+                },
+                {
+                  "name": "per_page",
+                  "type": "integer",
+                  "default": 20,
+                  "description": "Results per page"
+                }
+              ],
+              "response_format": {
+                "success": true,
+                "data": "array",
+                "total": "integer",
+                "pages": "integer",
+                "current_page": "integer"
+              }
+            },
+            "filtering_logic": "# Venue scope: Recipes belonging to user's current venue\nif scope == 'venue':\n    query_filter = {'venue_id': user.current_venue_id}\n\n# User scope: Recipes created by the current user\nelif scope == 'user':\n    query_filter = {'created_by': user.id}\n\n# Global scope: All public recipes\nelif scope == 'global':\n    query_filter = {'is_public': True}\n\n# Apply text search\nquery_filter['$text'] = {'$search': search_query}\n\n# Execute query\nrecipes = Recipe.objects(**query_filter).paginate(page=page, per_page=per_page)",
+            "database_query_implementation": "# In recipe_dao.py\ndef search_recipes(query: str, scope: str, user_id: str, venue_id: str, page: int = 1, per_page: int = 20):\n    \"\"\"Search recipes with filtering.\"\"\"\n\n    # Build base filter\n    filters = {}\n\n    # Apply scope filter\n    if scope == 'venue':\n        filters['venue_id'] = venue_id\n    elif scope == 'user':\n        filters['created_by'] = user_id\n    elif scope == 'global':\n        filters['is_public'] = True\n\n    # Text search (requires text index)\n    if query:\n        filters['$text'] = {'$search': query}\n\n    # Execute query with pagination\n    total = Recipe.objects(**filters).count()\n    recipes = Recipe.objects(**filters).skip((page - 1) * per_page).limit(per_page)\n\n    return {\n        'recipes': list(recipes),\n        'total': total,\n        'pages': math.ceil(total / per_page),\n        'current_page': page\n    }",
+            "changes_required": [
+              {
+                "description": "Create/fix search endpoint in bp.py",
+                "completed": false
+              },
+              {
+                "description": "Implement filtering logic in DAO",
+                "completed": false
+              },
+              {
+                "description": "Add text index to Recipe collection (if missing)",
+                "completed": false
+              },
+              {
+                "description": "Implement pagination",
+                "completed": false
+              },
+              {
+                "description": "Add query parameter validation",
+                "completed": false
+              },
+              {
+                "description": "Add comprehensive error handling",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Endpoint returns results for valid queries",
+              "Venue filter works correctly",
+              "User filter works correctly",
+              "Global filter works correctly",
+              "Pagination works",
+              "Empty queries handled gracefully",
+              "Invalid parameters return proper errors"
+            ]
+          },
+          "nosql_injection_prevention": {
+            "goal": "Apply security learnings from Session 006",
+            "security_measures": [
+              "Validate and sanitize all user inputs",
+              "Use parameterized queries",
+              "Implement input length limits",
+              "Escape special MongoDB characters",
+              "Use MongoEngine query builders (not raw queries)"
+            ],
+            "implementation": "from app.utils.security import sanitize_mongodb_input, validate_search_query\n\n# In search endpoint\n@bp.route('/search', methods=['GET'])\ndef search():\n    # Get and validate parameters\n    query = request.args.get('query', '')\n    scope = request.args.get('scope', 'venue')\n\n    # Validate inputs\n    if not validate_search_query(query):\n        return jsonify({\"error\": \"Invalid search query\"}), 400\n\n    if scope not in ['venue', 'user', 'global']:\n        return jsonify({\"error\": \"Invalid scope\"}), 400\n\n    # Sanitize query\n    sanitized_query = sanitize_mongodb_input(query)\n\n    # Proceed with search...",
+            "changes_required": [
+              {
+                "description": "Add input validation for search queries",
+                "completed": false
+              },
+              {
+                "description": "Implement sanitization function",
+                "completed": false
+              },
+              {
+                "description": "Add query length limits",
+                "completed": false
+              },
+              {
+                "description": "Use MongoEngine query builders",
+                "completed": false
+              },
+              {
+                "description": "Add security logging for suspicious queries",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Malicious queries are rejected",
+              "Special characters are handled safely",
+              "Query builders used instead of raw queries",
+              "Security events are logged"
+            ]
+          }
+        }
+      },
+      "task_2_2": {
+        "name": "Frontend Integration",
+        "subtasks": {
+          "search_ui_component": {
+            "goal": "Clean, modern search interface in right-panel",
+            "design_requirements": "<!-- HTML Structure -->\n<div class=\"recipe-search-container\">\n  <!-- Search Input -->\n  <div class=\"search-header\">\n    <input\n      type=\"text\"\n      id=\"recipe-search-input\"\n      class=\"search-input\"\n      placeholder=\"Search recipes...\"\n    />\n    <select id=\"scope-filter\" class=\"scope-filter\">\n      <option value=\"venue\">My Venue</option>\n      <option value=\"user\">My Recipes</option>\n      <option value=\"global\">All Recipes</option>\n    </select>\n  </div>\n\n  <!-- Results Container -->\n  <div id=\"recipe-results\" class=\"recipe-results\">\n    <!-- Recipe cards will be inserted here -->\n  </div>\n\n  <!-- Pagination -->\n  <div id=\"pagination\" class=\"pagination\">\n    <!-- Pagination controls -->\n  </div>\n</div>\n\n/* CSS Styling */\n.search-header {\n  display: flex;\n  gap: 12px;\n  padding: 20px;\n  background: white;\n  border-bottom: 1px solid #e5e5e5;\n}\n\n.search-input {\n  flex: 1;\n  padding: 12px 16px;\n  border: 2px solid #e5e5e5;\n  border-radius: 8px;\n  font-size: 16px;\n}\n\n.scope-filter {\n  padding: 12px 16px;\n  border: 2px solid #e5e5e5;\n  border-radius: 8px;\n  font-size: 16px;\n  cursor: pointer;\n}\n\n.recipe-results {\n  padding: 20px;\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));\n  gap: 20px;\n}",
+            "files_to_modify": [
+              "templates/features/recipe-search.html - Search UI",
+              "static/css/features/recipe-search.css - Styling",
+              "static/js/features/recipe-search.js - Search logic"
+            ],
+            "changes_required": [
+              {
+                "description": "Create search input and filter UI",
+                "completed": false
+              },
+              {
+                "description": "Implement results container",
+                "completed": false
+              },
+              {
+                "description": "Add loading state",
+                "completed": false
+              },
+              {
+                "description": "Implement empty state",
+                "completed": false
+              },
+              {
+                "description": "Add pagination UI",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Search UI is clean and intuitive",
+              "Filter dropdown works correctly",
+              "Loading state displays during search",
+              "Empty state shows when no results",
+              "Pagination controls are visible"
+            ]
+          },
+          "recipe_card_display": {
+            "goal": "Display recipe cards with proper icons and badges",
+            "card_structure": "<!-- Recipe Card Template -->\n<div class=\"recipe-card\" data-recipe-id=\"{recipe_id}\">\n  <!-- Recipe Image/Icon -->\n  <div class=\"recipe-image\">\n    <img src=\"{recipe.image_url}\" alt=\"{recipe.name}\" />\n    <div class=\"recipe-type-badge\">{recipe.type}</div>\n  </div>\n\n  <!-- Recipe Info -->\n  <div class=\"recipe-info\">\n    <h3 class=\"recipe-name\">{recipe.name}</h3>\n    <p class=\"recipe-description\">{recipe.description}</p>\n\n    <!-- Recipe Stats -->\n    <div class=\"recipe-stats\">\n      <span class=\"stat\">\n        <svg><!-- Servings icon --></svg>\n        {recipe.servings} servings\n      </span>\n      <span class=\"stat\">\n        <svg><!-- Time icon --></svg>\n        {recipe.prep_time} min\n      </span>\n      <span class=\"stat\">\n        <svg><!-- Cost icon --></svg>\n        ${recipe.cost_per_serving}\n      </span>\n    </div>\n\n    <!-- Action Buttons -->\n    <div class=\"recipe-actions\">\n      <button class=\"btn-view\">View</button>\n      <button class=\"btn-edit\">Edit</button>\n    </div>\n  </div>\n</div>\n\n/* CSS Styling */\n.recipe-card {\n  background: white;\n  border-radius: 12px;\n  overflow: hidden;\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);\n  transition: transform 0.3s, box-shadow 0.3s;\n  cursor: pointer;\n}\n\n.recipe-card:hover {\n  transform: translateY(-4px);\n  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);\n}\n\n.recipe-image {\n  position: relative;\n  width: 100%;\n  height: 180px;\n  overflow: hidden;\n}\n\n.recipe-image img {\n  width: 100%;\n  height: 100%;\n  object-fit: cover;\n}\n\n.recipe-type-badge {\n  position: absolute;\n  top: 12px;\n  right: 12px;\n  padding: 4px 12px;\n  background: rgba(255, 255, 255, 0.9);\n  border-radius: 12px;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.recipe-info {\n  padding: 16px;\n}\n\n.recipe-name {\n  font-size: 18px;\n  font-weight: 600;\n  margin: 0 0 8px 0;\n  color: #1a1a1a;\n}\n\n.recipe-description {\n  font-size: 14px;\n  color: #666;\n  margin: 0 0 12px 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n}\n\n.recipe-stats {\n  display: flex;\n  gap: 16px;\n  margin-bottom: 12px;\n}\n\n.stat {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 14px;\n  color: #666;\n}\n\n.recipe-actions {\n  display: flex;\n  gap: 8px;\n}\n\n.btn-view,\n.btn-edit {\n  flex: 1;\n  padding: 8px;\n  border: none;\n  border-radius: 8px;\n  font-size: 14px;\n  font-weight: 500;\n  cursor: pointer;\n  transition: background-color 0.2s;\n}\n\n.btn-view {\n  background: #667eea;\n  color: white;\n}\n\n.btn-edit {\n  background: #f7f7f8;\n  color: #1a1a1a;\n}",
+            "icon_requirements": [
+              "Recipe type icons (e.g., 🍕 Pizza, 🍝 Pasta, 🥗 Salad)",
+              "Servings icon",
+              "Time/clock icon",
+              "Cost/dollar icon",
+              "Fallback icon for missing images"
+            ],
+            "changes_required": [
+              {
+                "description": "Create recipe card HTML template",
+                "completed": false
+              },
+              {
+                "description": "Implement card styling",
+                "completed": false
+              },
+              {
+                "description": "Add recipe type badges",
+                "completed": false
+              },
+              {
+                "description": "Implement icon loading",
+                "completed": false
+              },
+              {
+                "description": "Add fallback for missing images",
+                "completed": false
+              },
+              {
+                "description": "Implement card click handlers",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Recipe cards display correctly",
+              "Images load or show fallback",
+              "Recipe type badges are visible",
+              "Icons display correctly",
+              "Hover effects work smoothly",
+              "Click handlers work"
+            ]
+          },
+          "search_interaction_logic": {
+            "goal": "Implement search behavior and interactions",
+            "javascript_implementation": "// static/js/features/recipe-search.js\n\nclass RecipeSearch {\n  constructor() {\n    this.searchInput = document.getElementById('recipe-search-input');\n    this.scopeFilter = document.getElementById('scope-filter');\n    this.resultsContainer = document.getElementById('recipe-results');\n    this.currentPage = 1;\n    this.perPage = 20;\n\n    this.init();\n  }\n\n  init() {\n    // Debounced search on input\n    this.searchInput.addEventListener('input',\n      this.debounce(() => this.performSearch(), 500)\n    );\n\n    // Filter change\n    this.scopeFilter.addEventListener('change', () => {\n      this.currentPage = 1;\n      this.performSearch();\n    });\n  }\n\n  async performSearch() {\n    const query = this.searchInput.value.trim();\n    const scope = this.scopeFilter.value;\n\n    if (query.length < 2) {\n      this.clearResults();\n      return;\n    }\n\n    try {\n      const params = new URLSearchParams({\n        query,\n        scope,\n        page: this.currentPage,\n        per_page: this.perPage\n      });\n\n      const response = await fetch(`/api/v1/recipe-search/search?${params}`);\n      const data = await response.json();\n\n      if (data.success) {\n        this.renderResults(data.data, data.total, data.pages);\n      } else {\n        this.showError(data.error);\n      }\n    } catch (error) {\n      console.error('Search error:', error);\n      this.showError('Failed to search recipes');\n    }\n  }\n\n  renderResults(recipes, total, pages) {\n    // Clear previous results\n    this.resultsContainer.innerHTML = '';\n\n    if (recipes.length === 0) {\n      this.showNoResults();\n      return;\n    }\n\n    // Render recipe cards\n    recipes.forEach(recipe => {\n      const card = this.createRecipeCard(recipe);\n      this.resultsContainer.appendChild(card);\n    });\n\n    // Render pagination\n    this.renderPagination(pages);\n  }\n\n  createRecipeCard(recipe) {\n    const card = document.createElement('div');\n    card.className = 'recipe-card';\n    card.innerHTML = `\n      <!-- Recipe card HTML from Task 2.3 -->\n    `;\n    return card;\n  }\n\n  debounce(func, wait) {\n    let timeout;\n    return function(...args) {\n      clearTimeout(timeout);\n      timeout = setTimeout(() => func.apply(this, args), wait);\n    };\n  }\n}\n\n// Initialize on page load\ndocument.addEventListener('DOMContentLoaded', () => {\n  new RecipeSearch();\n});",
+            "changes_required": [
+              {
+                "description": "Implement debounced search (avoid API spam)",
+                "completed": false
+              },
+              {
+                "description": "Add proper error handling",
+                "completed": false
+              },
+              {
+                "description": "Implement loading states (spinner during search)",
+                "completed": false
+              },
+              {
+                "description": "Add \"No results\" message",
+                "completed": false
+              },
+              {
+                "description": "Implement pagination controls",
+                "completed": false
+              },
+              {
+                "description": "Add filter change handling",
+                "completed": false
+              },
+              {
+                "description": "Cache recent searches (optional)",
+                "completed": false
+              }
+            ],
+            "validation": [
+              "Search works without spamming API",
+              "Loading indicator shows during search",
+              "Results render correctly in right-panel",
+              "\"No results\" message displays when appropriate",
+              "Pagination works",
+              "Filters update results correctly"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "phase_3": {
+    "name": "Test Suite Foundation",
+    "priority": "TIME PERMITTING",
+    "objective": "Begin implementing comprehensive test suite (deferred from Session 006)",
+    "tasks": {
+      "task_3_1": {
+        "name": "Pytest Infrastructure Setup",
+        "priority": "LOW (only if Phases 1-2 complete early)",
+        "if_time_permits": [
+          {
+            "description": "Create `tests/` directory structure",
+            "completed": false
+          },
+          {
+            "description": "Configure `pytest.ini`",
+            "completed": false
+          },
+          {
+            "description": "Set up `conftest.py` with fixtures",
+            "completed": false
+          },
+          {
+            "description": "Create test database configuration",
+            "completed": false
+          },
+          {
+            "description": "Configure coverage reporting",
+            "completed": false
+          }
+        ]
+      }
+    }
+  },
+  "success_criteria": {
+    "maestro_chat_phase_1": [
+      {
+        "criterion": "Global fonts applied consistently",
+        "completed": false
+      },
+      {
+        "criterion": "Left-panel has modern, clean styling",
+        "completed": false
+      },
+      {
+        "criterion": "Persona cards are visually appealing",
+        "completed": false
+      },
+      {
+        "criterion": "OpenAI API integration working for all 4 personas",
+        "completed": false
+      },
+      {
+        "criterion": "Chat messages display in modern bubbles",
+        "completed": false
+      },
+      {
+        "criterion": "Typing indicator shows during AI generation",
+        "completed": false
+      },
+      {
+        "criterion": "Input area is clean and functional",
+        "completed": false
+      },
+      {
+        "criterion": "Overall UI feels polished and professional",
+        "completed": false
+      }
+    ],
+    "recipe_search_phase_2": [
+      {
+        "criterion": "Search API endpoint functional",
+        "completed": false
+      },
+      {
+        "criterion": "Venue filtering works correctly",
+        "completed": false
+      },
+      {
+        "criterion": "User filtering works correctly",
+        "completed": false
+      },
+      {
+        "criterion": "Global filtering works correctly",
+        "completed": false
+      },
+      {
+        "criterion": "Recipe cards display in right-panel",
+        "completed": false
+      },
+      {
+        "criterion": "Recipe images/icons load correctly",
+        "completed": false
+      },
+      {
+        "criterion": "Recipe type badges display correctly",
+        "completed": false
+      },
+      {
+        "criterion": "Search is responsive and fast",
+        "completed": false
+      },
+      {
+        "criterion": "NoSQL injection prevention applied",
+        "completed": false
+      }
+    ],
+    "testing_phase_3_optional": [
+      {
+        "criterion": "Pytest infrastructure created (if time)",
+        "completed": false
+      },
+      {
+        "criterion": "Initial tests written (if time)",
+        "completed": false
+      }
+    ]
+  },
+  "risk_assessment": {
+    "high_risk": [
+      {
+        "risk": "OpenAI API Integration",
+        "description": "May require debugging if not configured correctly"
+      },
+      {
+        "risk": "Recipe Search Database",
+        "description": "Queries may need optimization"
+      },
+      {
+        "risk": "Frontend-Backend Integration",
+        "description": "May have async/state management issues"
+      }
+    ],
+    "medium_risk": [
+      {
+        "risk": "CSS Styling",
+        "description": "Browser compatibility issues"
+      },
+      {
+        "risk": "Icon Loading",
+        "description": "Path issues or missing assets"
+      },
+      {
+        "risk": "Pagination",
+        "description": "Off-by-one errors common"
+      }
+    ],
+    "low_risk": [
+      {
+        "risk": "Font Loading",
+        "description": "Well-established patterns"
+      },
+      {
+        "risk": "Hover Effects",
+        "description": "CSS transitions are reliable"
+      }
+    ]
+  },
+  "dependencies_and_blockers": {
+    "external_dependencies": [
+      "OpenAI API key must be configured",
+      "Database must have recipe data for testing",
+      "Static assets (icons, images) must exist"
+    ],
+    "potential_blockers": [
+      "OpenAI API quota limits",
+      "Missing recipe data in database",
+      "Frontend framework conflicts"
+    ]
+  },
+  "estimated_effort_breakdown": {
+    "phases": [
+      {
+        "phase": "Phase 1: Maestro Chat",
+        "tasks": "UI/UX + OpenAI",
+        "hours": "6-8",
+        "priority": "HIGH",
+        "subtasks": [
+          {
+            "name": "UI Modernization",
+            "description": "Fonts, left-panel, styling",
+            "hours": "3-4",
+            "priority": "HIGH"
+          },
+          {
+            "name": "OpenAI Integration",
+            "description": "API, personas config",
+            "hours": "2-3",
+            "priority": "HIGH"
+          },
+          {
+            "name": "Testing & Polish",
+            "description": "Validation, fixes",
+            "hours": "1",
+            "priority": "HIGH"
+          }
+        ]
+      },
+      {
+        "phase": "Phase 2: Recipe Search",
+        "tasks": "Search + Display",
+        "hours": "4-6",
+        "priority": "HIGH",
+        "subtasks": [
+          {
+            "name": "API Assessment & Fix",
+            "description": "Search endpoint, queries",
+            "hours": "2-3",
+            "priority": "HIGH"
+          },
+          {
+            "name": "Frontend Integration",
+            "description": "Search UI, cards",
+            "hours": "2-3",
+            "priority": "HIGH"
+          }
+        ]
+      },
+      {
+        "phase": "Phase 3: Testing",
+        "tasks": "If time permits",
+        "hours": "2+",
+        "priority": "LOW"
+      }
+    ],
+    "total_hours": "12-16",
+    "realistic_timeline": "1.5-2 days"
+  },
+  "session_categories": {
+    "todos_session_start": [
+      {
+        "task": "Implement global fonts for Maestro Chat",
+        "completed": false
+      },
+      {
+        "task": "Modernize left-panel styling",
+        "completed": false
+      },
+      {
+        "task": "Configure OpenAI persona system",
+        "completed": false
+      },
+      {
+        "task": "Verify OpenAI API integration",
+        "completed": false
+      },
+      {
+        "task": "Assess recipe search current state",
+        "completed": false
+      },
+      {
+        "task": "Fix recipe search API endpoint",
+        "completed": false
+      },
+      {
+        "task": "Implement recipe filtering (venue/user/global)",
+        "completed": false
+      },
+      {
+        "task": "Fix recipe card display in right-panel",
+        "completed": false
+      },
+      {
+        "task": "Ensure recipe icons load correctly",
+        "completed": false
+      },
+      {
+        "task": "Add NoSQL injection prevention to recipe search",
+        "completed": false
+      },
+      {
+        "task": "Test all features end-to-end",
+        "completed": false
+      },
+      {
+        "task": "Update documentation",
+        "completed": false
+      }
+    ],
+    "completed": "(To be filled during session)",
+    "validated": "(To be filled during session)",
+    "next_session_recommended": [
+      "Complete test suite (Session 008 or dedicated testing session)",
+      "API response format standardization (P1)",
+      "Frontend design system implementation (P1)"
+    ]
+  },
+  "session_files": {
+    "context_files": [
+      "This file: `.claude/context/sessions/in-progress/20251118_1630_session-007-session-context.md`",
+      "JSON: `.claude/context/sessions/in-progress/20251118_1630_session-007-session-context.json`"
+    ],
+    "referenced_files": [
+      "Session 006: `.claude/context/sessions/completed/20251118_0010_session-006-session-context.md`",
+      "Project Context: `.claude/context/20251118_1630_project-context.md` (to be created)",
+      "CLAUDE.md: `.claude/CLAUDE.md`"
+    ]
+  },
+  "notes": {
+    "important": "This session focuses on user-facing features after infrastructure work in Session 006.",
+    "session_can_be_split": {
+      "session_007a": "Maestro Chat Overhaul (6-8 hours)",
+      "session_007b": "Recipe Search Fix (4-6 hours)",
+      "session_007c": "Testing Foundation (if time)"
+    },
+    "skills_to_use": [
+      "/backend-development:openai-integration - For Maestro Chat OpenAI fixes",
+      "Standard development skills for UI/UX work"
+    ],
+    "progress_tracking": "Update this file regularly with completion status and findings."
+  },
+  "session_status_summary": {
+    "status": "📋 PLANNED - Ready to Execute",
+    "priority": "HIGH - User-Facing Features",
+    "next_action": "Begin Phase 1 - Maestro Chat UI Modernization"
+  }
+}
