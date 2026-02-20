@@ -1,0 +1,35 @@
+{% extends "base/dashboard_base.html" %}
+
+{% block title %}System Settings{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">System Preferences</h1>
+  <div class="bg-white dark:bg-gray-800 rounded shadow p-6">
+    <div class="space-y-6">
+      <div>
+        <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Display Settings</h2>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-700 dark:text-gray-300">Theme</span>
+            <span class="text-gray-500 dark:text-gray-400">System default</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-700 dark:text-gray-300">Language</span>
+            <span class="text-gray-500 dark:text-gray-400">English (AU)</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Notification Preferences</h2>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-700 dark:text-gray-300">Email notifications</span>
+            <span class="text-gray-500 dark:text-gray-400">Enabled</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
