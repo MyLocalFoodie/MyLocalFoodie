@@ -1,0 +1,536 @@
+{
+  "session": {
+    "number": 11,
+    "date": "2025-11-19",
+    "previous_session": 10,
+    "status": "ready_to_begin",
+    "priority": "P0",
+    "estimated_duration_hours": "8-12"
+  },
+  "objective": {
+    "summary": "Complete Calendar System to 90% production readiness",
+    "goals": [
+      "Implement comprehensive test suite (90% coverage for access logic)",
+      "Secure and update API blueprint endpoints",
+      "Achieve 90% production readiness for Calendar System",
+      "Bring overall project to 88% production readiness"
+    ]
+  },
+  "session_010_achievements": {
+    "calendar_models": "100%",
+    "rbac_access_policy": "100%",
+    "calendar_services": "100%",
+    "documentation": "100%",
+    "production_readiness": "60%"
+  },
+  "tasks": {
+    "p0_critical": [
+      {
+        "id": "p0-1",
+        "name": "RBAC Permission Tests",
+        "priority": "P0",
+        "estimated_hours": "2-3",
+        "status": "not_started",
+        "location": "tests/calendar/test_calendar_permissions.py",
+        "description": "Verify exact RBAC permission matrices for all 4 calendar types",
+        "test_scenarios": {
+          "company_calendar": [
+            "ADM-EXE-* users can read/write same company",
+            "ADM-SRM-* users can read/write same company",
+            "Other roles can read-only same company",
+            "Different company users get no access",
+            "Cross-company create/update/delete blocked"
+          ],
+          "venue_calendar": [
+            "Executives and supervisors can read/write same venue",
+            "Other roles same venue can read-only",
+            "Different venue users get no access",
+            "Different company users get no access"
+          ],
+          "work_area_calendar": [
+            "Executives and managers can read/write same work area",
+            "Other roles same venue can read-only",
+            "Different company users get no access"
+          ],
+          "user_calendar": [
+            "Owner can read/write their calendar",
+            "Executives with accepted invitation can read/write",
+            "Non-executives with accepted invitation can read-only",
+            "Users without invitation get no access",
+            "Different company users get no access"
+          ],
+          "cross_company_isolation": [
+            "Query by company_id never returns other company events",
+            "Invitation to different company blocked",
+            "Event creation with different company_id blocked",
+            "Update of other company event blocked",
+            "Delete of other company event blocked"
+          ]
+        },
+        "success_criteria": {
+          "test_count": "40+",
+          "pass_rate": "100%",
+          "coverage": "95%+ for calendar_access.py",
+          "zero_cross_company_leakage": true
+        }
+      },
+      {
+        "id": "p0-2",
+        "name": "Calendar Model Tests",
+        "priority": "P0",
+        "estimated_hours": "1-2",
+        "status": "not_started",
+        "location": "tests/calendar/test_calendar_models.py",
+        "description": "Test model validation, methods, and data integrity",
+        "test_categories": [
+          "ScopedDocument validation and audit fields",
+          "Calendar types and validation",
+          "CalendarEvent CRUD and soft delete",
+          "Invitation state machine transitions"
+        ],
+        "success_criteria": {
+          "test_count": "25+",
+          "coverage": "85%+ for calendar_models.py",
+          "state_machine_verified": true
+        }
+      },
+      {
+        "id": "p0-3",
+        "name": "Calendar Service Tests",
+        "priority": "P0",
+        "estimated_hours": "1-2",
+        "status": "not_started",
+        "location": "tests/calendar/test_calendar_services.py",
+        "description": "Test service methods with authorization enforcement",
+        "test_categories": [
+          "CalendarService.get_user_authorized_events",
+          "CalendarService.create_event",
+          "CalendarService.update_event",
+          "CalendarService.delete_event",
+          "InvitationService.send_invitation",
+          "InvitationService.respond_to_invitation",
+          "InvitationService.cancel_invitation"
+        ],
+        "success_criteria": {
+          "test_count": "30+",
+          "coverage": "90%+ for calendar_services.py",
+          "authorization_verified": true
+        }
+      },
+      {
+        "id": "p0-4",
+        "name": "Invitation Workflow Tests",
+        "priority": "P0",
+        "estimated_hours": "1",
+        "status": "not_started",
+        "location": "tests/calendar/test_calendar_invitations.py",
+        "description": "Test complete invitation workflows end-to-end",
+        "workflows": [
+          "Create → send → accept → verify permissions",
+          "Create → send → decline → verify no permissions",
+          "Create → send → cancel → verify guest removed",
+          "Executive acceptance grants write access",
+          "Non-executive acceptance grants read-only"
+        ],
+        "success_criteria": {
+          "test_count": "15+",
+          "coverage": "95%+ for invitation logic",
+          "all_workflows_tested": true
+        }
+      },
+      {
+        "id": "p0-5",
+        "name": "Secure Blueprint Endpoints",
+        "priority": "P0",
+        "estimated_hours": "2-3",
+        "status": "not_started",
+        "location": "app/api/v1/features/calendar/bp.py",
+        "description": "Update existing blueprint with security and new endpoints",
+        "changes_required": [
+          "Add @require_auth to all endpoints",
+          "Add @sanitize_request_json to JSON endpoints",
+          "Replace direct model access with service calls",
+          "Add UserContext.from_current_user()",
+          "Add proper error handling",
+          "Add new invitation endpoints",
+          "Add calendars list endpoint"
+        ],
+        "new_endpoints": [
+          "POST /events/<event_id>/invite",
+          "POST /invitations/<invitation_id>/accept",
+          "POST /invitations/<invitation_id>/decline",
+          "DELETE /invitations/<invitation_id>",
+          "GET /calendars"
+        ],
+        "success_criteria": {
+          "all_endpoints_authenticated": true,
+          "all_endpoints_use_services": true,
+          "input_sanitization_added": true,
+          "consistent_response_format": true
+        }
+      },
+      {
+        "id": "p0-6",
+        "name": "API Endpoint Tests",
+        "priority": "P0",
+        "estimated_hours": "1-2",
+        "status": "not_started",
+        "location": "tests/calendar/test_calendar_routes.py",
+        "description": "Test API endpoints with authentication and authorization",
+        "test_categories": [
+          "Authentication requirements",
+          "Event endpoints (GET, POST, PUT, DELETE)",
+          "Invitation endpoints",
+          "Calendars list endpoint",
+          "Input validation",
+          "Error responses"
+        ],
+        "success_criteria": {
+          "test_count": "20+",
+          "coverage": "85%+ for bp.py",
+          "authentication_verified": true,
+          "authorization_verified": true
+        }
+      }
+    ],
+    "p1_high_priority": [
+      {
+        "id": "p1-1",
+        "name": "Database Indexing Script",
+        "priority": "P1",
+        "estimated_hours": "0.5",
+        "status": "not_started",
+        "location": "app/scripts/create_calendar_indexes.py",
+        "description": "Automated script to create all calendar indexes",
+        "implementation": "Simple script calling ensure_indexes()"
+      },
+      {
+        "id": "p1-2",
+        "name": "Fixtures and CLI",
+        "priority": "P1",
+        "estimated_hours": "1-2",
+        "status": "not_started",
+        "locations": [
+          "fixtures/calendar_seed.json",
+          "Flask CLI command"
+        ],
+        "description": "Demo data for testing and development",
+        "fixture_data": {
+          "companies": 2,
+          "venues_per_company": 3,
+          "work_areas_per_venue": 2,
+          "users": 10,
+          "events": 20,
+          "invitations": 10
+        }
+      }
+    ],
+    "p2_lower_priority": [
+      {
+        "id": "p2-1",
+        "name": "Templates",
+        "priority": "P2",
+        "estimated_hours": "4-6",
+        "status": "deferred_to_session_012",
+        "location": "templates/components/calendar/",
+        "files": [
+          "_calendar.html",
+          "_event_modal.html"
+        ]
+      },
+      {
+        "id": "p2-2",
+        "name": "JavaScript",
+        "priority": "P2",
+        "estimated_hours": "2-3",
+        "status": "deferred_to_session_012",
+        "location": "static/calendar/calendar.js",
+        "features": [
+          "Fetch events for calendar grid",
+          "Create/update/delete events",
+          "Send/accept/decline invitations",
+          "Progressive enhancement"
+        ]
+      },
+      {
+        "id": "p2-3",
+        "name": "Context Provider",
+        "priority": "P2",
+        "estimated_hours": "1",
+        "status": "deferred_to_session_012",
+        "location": "app/context/calendar_context.py",
+        "purpose": "Load calendar data for templates"
+      }
+    ]
+  },
+  "known_issues": [
+    {
+      "id": "issue-1",
+      "title": "Import Path Consistency",
+      "severity": "low",
+      "description": "Verify import paths work from all contexts",
+      "action": "Test imports in blueprints and tests"
+    },
+    {
+      "id": "issue-2",
+      "title": "UserContext.from_current_user Compatibility",
+      "severity": "medium",
+      "description": "Verify current_user has all required fields",
+      "action": "Add defensive checks in from_current_user()"
+    },
+    {
+      "id": "issue-3",
+      "title": "Error Messages",
+      "severity": "low",
+      "description": "Standardize error messages for consistency",
+      "action": "Review and update error messages for user-friendliness"
+    },
+    {
+      "id": "issue-4",
+      "title": "Logging Levels",
+      "severity": "low",
+      "description": "Ensure appropriate logging levels",
+      "action": "Review logging levels (DEBUG vs INFO)"
+    }
+  ],
+  "test_infrastructure": {
+    "dependencies": [
+      "pytest>=8.3.4",
+      "pytest-cov>=4.1.0",
+      "pytest-flask>=1.3.0",
+      "mongomock>=4.1.2"
+    ],
+    "directory_structure": [
+      "tests/conftest.py",
+      "tests/calendar/__init__.py",
+      "tests/calendar/test_calendar_models.py",
+      "tests/calendar/test_calendar_permissions.py",
+      "tests/calendar/test_calendar_services.py",
+      "tests/calendar/test_calendar_invitations.py",
+      "tests/calendar/test_calendar_routes.py",
+      "tests/fixtures/calendar_fixtures.py"
+    ]
+  },
+  "success_metrics": {
+    "code_coverage": {
+      "overall_calendar": "70%",
+      "calendar_models": "85%",
+      "calendar_access": "95%",
+      "calendar_services": "90%",
+      "bp": "85%"
+    },
+    "test_counts": {
+      "permission_tests": "40+",
+      "model_tests": "25+",
+      "service_tests": "30+",
+      "invitation_tests": "15+",
+      "route_tests": "20+",
+      "total_minimum": 130
+    },
+    "production_readiness": {
+      "calendar_system_current": "60%",
+      "calendar_system_target": "90%",
+      "overall_project_current": "85%",
+      "overall_project_target": "88%"
+    }
+  },
+  "workflow": {
+    "phases": [
+      {
+        "phase": 1,
+        "name": "Test Infrastructure",
+        "duration_hours": 0.5,
+        "tasks": [
+          "Set up test directory structure",
+          "Create conftest.py with fixtures",
+          "Install test dependencies",
+          "Verify pytest runs"
+        ]
+      },
+      {
+        "phase": 2,
+        "name": "Permission Tests",
+        "duration_hours": "2-3",
+        "tasks": [
+          "Create test_calendar_permissions.py",
+          "Write fixtures for companies, users, events",
+          "Implement all permission matrix tests",
+          "Run tests, verify 100% pass rate"
+        ]
+      },
+      {
+        "phase": 3,
+        "name": "Model Tests",
+        "duration_hours": "1-2",
+        "tasks": [
+          "Create test_calendar_models.py",
+          "Test all models",
+          "Test state machine",
+          "Run tests, verify coverage"
+        ]
+      },
+      {
+        "phase": 4,
+        "name": "Service Tests",
+        "duration_hours": "1-2",
+        "tasks": [
+          "Create test_calendar_services.py",
+          "Test all service methods",
+          "Test authorization enforcement",
+          "Run tests, verify coverage"
+        ]
+      },
+      {
+        "phase": 5,
+        "name": "Invitation Workflow Tests",
+        "duration_hours": 1,
+        "tasks": [
+          "Create test_calendar_invitations.py",
+          "Test complete workflows",
+          "Test edge cases",
+          "Run tests, verify coverage"
+        ]
+      },
+      {
+        "phase": 6,
+        "name": "Secure Endpoints",
+        "duration_hours": "2-3",
+        "tasks": [
+          "Update bp.py with security decorators",
+          "Integrate services",
+          "Add new endpoints",
+          "Update error handling"
+        ]
+      },
+      {
+        "phase": 7,
+        "name": "Route Tests",
+        "duration_hours": "1-2",
+        "tasks": [
+          "Create test_calendar_routes.py",
+          "Test authentication",
+          "Test all endpoints",
+          "Run tests, verify coverage"
+        ]
+      },
+      {
+        "phase": 8,
+        "name": "Review & Documentation",
+        "duration_hours": 0.5,
+        "tasks": [
+          "Run full test suite",
+          "Check coverage reports",
+          "Update documentation",
+          "Update session context"
+        ]
+      }
+    ],
+    "total_estimated_hours": "8-12",
+    "buffer_hours": "1-2"
+  },
+  "deliverables": {
+    "code": [
+      "tests/calendar/test_calendar_permissions.py (40+ tests)",
+      "tests/calendar/test_calendar_models.py (25+ tests)",
+      "tests/calendar/test_calendar_services.py (30+ tests)",
+      "tests/calendar/test_calendar_invitations.py (15+ tests)",
+      "tests/calendar/test_calendar_routes.py (20+ tests)",
+      "Updated app/api/v1/features/calendar/bp.py",
+      "tests/conftest.py with fixtures"
+    ],
+    "documentation": [
+      "Test coverage report",
+      "Updated README if needed",
+      "Session 011 summary"
+    ],
+    "git": [
+      "All tests committed",
+      "Updated bp.py committed",
+      "Documentation committed",
+      "Pushed to remote"
+    ]
+  },
+  "risk_mitigation": [
+    {
+      "risk": "Test database setup issues",
+      "probability": "medium",
+      "mitigation": "Use mongomock for unit tests",
+      "fallback": "Use separate test database"
+    },
+    {
+      "risk": "Authentication mocking in tests",
+      "probability": "medium",
+      "mitigation": "Create test auth fixtures",
+      "fallback": "Use flask_login test utilities"
+    },
+    {
+      "risk": "Coverage targets not met",
+      "probability": "low",
+      "mitigation": "Focus on critical paths first",
+      "fallback": "Document untested edge cases"
+    },
+    {
+      "risk": "Time constraints",
+      "probability": "medium",
+      "mitigation": "Prioritize permission and service tests",
+      "fallback": "Defer route tests to next session"
+    }
+  ],
+  "post_session_state": {
+    "expected_production_readiness": {
+      "calendar_system": "90%",
+      "overall_project": "88%"
+    },
+    "expected_test_coverage": {
+      "calendar_access": "95%+",
+      "calendar_services": "90%+",
+      "calendar_models": "85%+",
+      "bp": "85%+",
+      "overall_calendar": "70%+"
+    },
+    "remaining_for_production": [
+      "Frontend (templates + JS) - Session 012",
+      "Integration testing - Session 012",
+      "Performance optimization - Session 013",
+      "Recipe search repair - Session 012"
+    ]
+  },
+  "key_principles": [
+    "Security First: All tests must verify authorization enforcement",
+    "No Shortcuts: Test every permission matrix scenario",
+    "Zero Cross-Company Leakage: Critical security requirement",
+    "Service Layer Only: Never bypass services in endpoints",
+    "Comprehensive Coverage: Better thorough than shallow tests"
+  ],
+  "common_pitfalls_to_avoid": [
+    "Don't skip permission edge cases",
+    "Don't mock authorization logic",
+    "Don't use same company for all tests",
+    "Don't forget soft delete filtering",
+    "Don't bypass UserContext"
+  ],
+  "references": {
+    "session_010_deliverables": [
+      "app/models/calendar/calendar_models.py",
+      "app/api/v1/features/calendar/services/calendar_access.py",
+      "app/api/v1/features/calendar/services/calendar_services.py",
+      "app/api/v1/features/calendar/CALENDAR_ARCHITECTURE.md",
+      "app/models/calendar/README.md",
+      "app/api/v1/features/calendar/services/README.md",
+      "app/api/v1/features/calendar/README.md"
+    ],
+    "related_documentation": [
+      "claude/CLAUDE.md",
+      "claude/context/20251119_1930_project-context.md",
+      "claude/summaries/2025-11-19_session-010-summary.md"
+    ]
+  },
+  "metadata": {
+    "version": "1.0",
+    "created": "2025-11-19",
+    "session": 11,
+    "status": "ready_to_begin",
+    "priority": "P0",
+    "target_outcome": "90% Calendar Production Readiness"
+  }
+}
