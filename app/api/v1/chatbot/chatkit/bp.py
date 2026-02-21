@@ -67,6 +67,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+import httpx
 from flask import Blueprint, current_app, g, jsonify, request, make_response
 
 # Security imports - authentication and input sanitization
@@ -430,8 +431,6 @@ def _create_chatkit_session(
         # Make API request
         # Note: Using the client's internal HTTP client for direct API access
         # since ChatKit is not yet a first-class OpenAI SDK feature
-        import httpx
-
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
@@ -561,11 +560,10 @@ def create_session():
         return _server_error("Missing OPENAI_API_KEY environment variable")
 
     # Parse request body (already sanitized by @sanitize_request_json)
-    try:
-        payload = request.get_json(silent=True) or {}
-    except Exception as e:
-        logger.warning(f"Failed to parse request JSON: {e}")
+    payload = request.get_json(silent=True)
+    if payload is None and request.data:
         return _bad_request("Invalid JSON in request body")
+    payload = payload or {}
 
     # Extract parameters
     persona = (payload.get("persona") or "").strip() or None

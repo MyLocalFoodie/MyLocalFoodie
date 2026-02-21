@@ -247,7 +247,7 @@ def validate_workflow_id(workflow_id: str) -> bool:
         return False
 
     # Length check (reasonable bounds)
-    if len(workflow_id) < 10 or len(workflow_id) > 100:
+    if len(workflow_id) < 11 or len(workflow_id) > 100:
         logger.debug(f"Invalid workflow ID length: {len(workflow_id)}")
         return False
 
