@@ -10,6 +10,7 @@ Run with:
 """
 
 import pytest
+import mongomock
 from datetime import datetime, timezone, timedelta
 from mongoengine import connect, disconnect
 
@@ -27,7 +28,12 @@ from app.models.calendar.calendar_models import (
 def db_connection():
     """Setup test database connection."""
     disconnect()  # Disconnect any existing connections
-    connect('mongoenginetest', host='mongomock://localhost', alias='default')
+    connect(
+        'mongoenginetest',
+        host='mongodb://localhost',
+        alias='default',
+        mongo_client_class=mongomock.MongoClient,
+    )
     yield
     disconnect()
 
@@ -254,12 +260,12 @@ class TestInvitation:
         )
         invitation.save()
 
-        # Transition NEW ’ SENT
+        # Transition NEW ï¿½ SENT
         invitation.transition_to(INVITATION_STATUS_SENT, sample_user['payroll_id'])
         assert invitation.status == INVITATION_STATUS_SENT
         assert invitation.sent_at is not None
 
-        # Transition SENT ’ ACCEPTED
+        # Transition SENT ï¿½ ACCEPTED
         invitation.transition_to(INVITATION_STATUS_ACCEPTED, 'payroll_002')
         assert invitation.status == INVITATION_STATUS_ACCEPTED
         assert invitation.responded_at is not None
