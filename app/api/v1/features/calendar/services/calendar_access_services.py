@@ -364,17 +364,18 @@ def can_user_write_to_calendar(
     user_role_id: str,
     user_payroll_id: str,
     user_company_id: str,
-    user_venue_id: str,
-    user_work_area_id: str,
-    calendar_company_id: str,
+    user_venue_id: str = "",
+    user_work_area_id: str = "",
+    calendar_company_id: str = "",
     calendar_venue_id: Optional[str] = None,
     calendar_work_area_id: Optional[str] = None,
     calendar_owner_payroll_id: Optional[str] = None,
+    owner_payroll_id: Optional[str] = None,
     is_invited: bool = False,
     invitation_accepted: bool = False,
-) -> bool:
+) -> PermissionResult:
     """
-    Convenience function to check if user can WRITE to a calendar.
+    Check if user can WRITE to a calendar.
 
     Args:
         calendar_type: Type of calendar (company/venue/work_area/user)
@@ -387,12 +388,15 @@ def can_user_write_to_calendar(
         calendar_venue_id: Calendar's venue ID (optional)
         calendar_work_area_id: Calendar's work area ID (optional)
         calendar_owner_payroll_id: Calendar owner's payroll ID (for user calendars)
+        owner_payroll_id: Alias for calendar_owner_payroll_id
         is_invited: Whether user is invited
         invitation_accepted: Whether invitation is accepted
 
     Returns:
-        True if user can write, False otherwise
+        PermissionResult with access decision
     """
+    # Support owner_payroll_id as alias for calendar_owner_payroll_id
+    effective_owner = calendar_owner_payroll_id or owner_payroll_id
     policy = CalendarAccessPolicy()
 
     if calendar_type == "company":
@@ -421,16 +425,25 @@ def can_user_write_to_calendar(
             user_role_id,
             user_payroll_id,
             user_company_id,
-            calendar_owner_payroll_id or "",
+            effective_owner or "",
             calendar_company_id,
             is_invited,
             invitation_accepted,
         )
     else:
         logger.warning(f"Unknown calendar type: {calendar_type}")
-        return False
+        return PermissionResult(
+            allowed=False,
+            can_write=False,
+            reason=f"Unknown calendar type: {calendar_type}",
+        )
 
-    return result.allowed and result.can_write
+    # For write check, 'allowed' means write is permitted
+    return PermissionResult(
+        allowed=result.allowed and result.can_write,
+        can_write=result.can_write,
+        reason=result.reason,
+    )
 
 
 def can_user_read_calendar(
@@ -438,32 +451,35 @@ def can_user_read_calendar(
     user_role_id: str,
     user_payroll_id: str,
     user_company_id: str,
-    user_venue_id: str,
-    user_work_area_id: str,
-    calendar_company_id: str,
+    user_venue_id: str = "",
+    user_work_area_id: str = "",
+    calendar_company_id: str = "",
     calendar_venue_id: Optional[str] = None,
     calendar_work_area_id: Optional[str] = None,
     calendar_owner_payroll_id: Optional[str] = None,
+    owner_payroll_id: Optional[str] = None,
     is_invited: bool = False,
     invitation_accepted: bool = False,
-) -> bool:
+) -> PermissionResult:
     """
-    Convenience function to check if user can READ a calendar.
+    Check if user can READ a calendar.
 
     Args:
         (Same as can_user_write_to_calendar)
 
     Returns:
-        True if user can read, False otherwise
+        PermissionResult with access decision
     """
+    # Support owner_payroll_id as alias for calendar_owner_payroll_id
+    effective_owner = calendar_owner_payroll_id or owner_payroll_id
     policy = CalendarAccessPolicy()
 
     if calendar_type == "company":
-        result = policy.check_company_calendar_access(
+        return policy.check_company_calendar_access(
             user_role_id, user_company_id, calendar_company_id
         )
     elif calendar_type == "venue":
-        result = policy.check_venue_calendar_access(
+        return policy.check_venue_calendar_access(
             user_role_id,
             user_company_id,
             user_venue_id,
@@ -471,7 +487,7 @@ def can_user_read_calendar(
             calendar_venue_id or "",
         )
     elif calendar_type == "work_area":
-        result = policy.check_work_area_calendar_access(
+        return policy.check_work_area_calendar_access(
             user_role_id,
             user_company_id,
             user_venue_id,
@@ -480,20 +496,22 @@ def can_user_read_calendar(
             calendar_work_area_id or "",
         )
     elif calendar_type == "user":
-        result = policy.check_user_calendar_access(
+        return policy.check_user_calendar_access(
             user_role_id,
             user_payroll_id,
             user_company_id,
-            calendar_owner_payroll_id or "",
+            effective_owner or "",
             calendar_company_id,
             is_invited,
             invitation_accepted,
         )
     else:
         logger.warning(f"Unknown calendar type: {calendar_type}")
-        return False
-
-    return result.allowed
+        return PermissionResult(
+            allowed=False,
+            can_write=False,
+            reason=f"Unknown calendar type: {calendar_type}",
+        )
 
 
 # ============================================================================

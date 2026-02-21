@@ -16,15 +16,30 @@ from ..system.constants import PERSONAS_DIR
 
 logger = logging.getLogger(__name__)
 
-# Initialize services (reuse same instances as chat_bp)
-persona_service = PersonaService(persona_directory=PERSONAS_DIR)
-bedrock_service = BedrockService()
-stream_service = StreamService()
-chat_service = ChatService(
-    persona_service=persona_service,
-    bedrock_service=bedrock_service,
-    stream_service=stream_service
-)
+# Lazy-initialize services (defer until first request to avoid import-time failures)
+_chat_service = None
+_stream_service = None
+
+
+def _get_chat_service():
+    global _chat_service
+    if _chat_service is None:
+        persona_svc = PersonaService(persona_directory=PERSONAS_DIR)
+        bedrock_svc = BedrockService()
+        stream_svc = StreamService()
+        _chat_service = ChatService(
+            persona_service=persona_svc,
+            bedrock_service=bedrock_svc,
+            stream_service=stream_svc,
+        )
+    return _chat_service
+
+
+def _get_stream_service():
+    global _stream_service
+    if _stream_service is None:
+        _stream_service = StreamService()
+    return _stream_service
 
 message_bp = Blueprint('message', __name__, url_prefix='/api/v1/chat')
 
@@ -60,7 +75,7 @@ def send_message(conversation_id):
         content = data['content']
 
         # Send message (includes validation and sanitization)
-        message_data = chat_service.send_message(conversation_id, payroll_id, content)
+        message_data = _get_chat_service().send_message(conversation_id, payroll_id, content)
 
         return jsonify(message_data), 201
 
@@ -111,7 +126,7 @@ def stream_response(conversation_id):
         if not payroll_id:
             # Return error event in SSE format
             def error_gen():
-                yield stream_service.format_sse_message(
+                yield _get_stream_service().format_sse_message(
                     {"error": "User payroll_id not found"},
                     event_type='error'
                 )
@@ -123,7 +138,7 @@ def stream_response(conversation_id):
                 logger.info(f"Starting SSE stream for conversation {conversation_id}")
 
                 # Process and stream response with RAG
-                for sse_chunk in chat_service.process_and_stream_response(
+                for sse_chunk in _get_chat_service().process_and_stream_response(
                     conversation_id,
                     payroll_id
                 ):
@@ -131,11 +146,11 @@ def stream_response(conversation_id):
 
             except (ConversationNotFoundError, UnauthorizedError) as e:
                 logger.warning(f"Stream error: {e}")
-                yield stream_service.error_message(e)
+                yield _get_stream_service().error_message(e)
 
             except Exception as e:
                 logger.error(f"Unexpected stream error: {e}")
-                yield stream_service.error_message(e)
+                yield _get_stream_service().error_message(e)
 
         return Response(generate(), mimetype='text/event-stream')
 
@@ -143,6 +158,6 @@ def stream_response(conversation_id):
         logger.error(f"Error initializing stream: {e}")
 
         def error_gen():
-            yield stream_service.error_message(e)
+            yield _get_stream_service().error_message(e)
 
         return Response(error_gen(), mimetype='text/event-stream')

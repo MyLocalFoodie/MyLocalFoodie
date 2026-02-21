@@ -1,5 +1,5 @@
 # ============================================================================
-#      app/api/v1/features/calendar/services/calendar_services.py
+#      app/services/calendar/calendar_services.py
 #                 Calendar Business Logic & CRUD Operations
 # ============================================================================
 """
@@ -45,6 +45,31 @@ logger = logging.getLogger(__name__)
 
 SERVICE_NAMESPACE = "calendar"
 SERVICE_PRIORITY = 100
+
+# ============================================================================
+# Custom Exceptions
+# ============================================================================
+
+
+class CalendarServiceError(Exception):
+    """Base exception for calendar service errors."""
+    pass
+
+
+class UnauthorizedError(CalendarServiceError):
+    """Raised when user lacks permission for the requested operation."""
+    pass
+
+
+class NotFoundError(CalendarServiceError):
+    """Raised when a requested resource is not found."""
+    pass
+
+
+class InvalidStateError(CalendarServiceError):
+    """Raised when an operation is invalid for the current state."""
+    pass
+
 
 # ============================================================================
 # User Context Class
@@ -102,12 +127,252 @@ class UserContext:
 
 
 # ============================================================================
+# Helper: Convert dict or UserContext to UserContext
+# ============================================================================
+
+
+def _to_user_context(user) -> UserContext:
+    """Convert user dict or UserContext to UserContext."""
+    if isinstance(user, UserContext):
+        return user
+    if isinstance(user, dict):
+        return UserContext(
+            payroll_id=user.get("payroll_id", ""),
+            linking_id=user.get("linking_id", ""),
+            company_id=user.get("company_id", ""),
+            company_name=user.get("company_name", ""),
+            venue_id=user.get("venue_id", ""),
+            venue_name=user.get("venue_name", ""),
+            work_area_id=user.get("work_area_id", ""),
+            work_area_name=user.get("work_area_name", ""),
+            role_id=user.get("role_id", ""),
+            role_name=user.get("role_name", ""),
+            first_name=user.get("first_name", ""),
+            last_name=user.get("last_name", ""),
+        )
+    raise TypeError(f"Expected dict or UserContext, got {type(user)}")
+
+
+# ============================================================================
 # Calendar Services
 # ============================================================================
 
 
 class CalendarService:
     """Calendar CRUD operations with authorization."""
+
+    @staticmethod
+    def list_calendars_for_user(
+        user,
+        calendar_type: Optional[str] = None,
+    ) -> List[Calendar]:
+        """
+        List calendars accessible to the user.
+
+        Args:
+            user: UserContext or dict with user identity fields
+            calendar_type: Optional filter by calendar type
+
+        Returns:
+            List of Calendar objects the user can read
+        """
+        ctx = _to_user_context(user)
+        query = Q(company_id=ctx.company_id, is_active=True)
+        if calendar_type:
+            query &= Q(calendar_type=calendar_type)
+
+        calendars = Calendar.objects(query).order_by("calendar_type", "display_name")
+
+        result = []
+        for cal in calendars:
+            can_read = can_user_read_calendar(
+                calendar_type=cal.calendar_type,
+                user_role_id=ctx.role_id,
+                user_payroll_id=ctx.payroll_id,
+                user_company_id=ctx.company_id,
+                user_venue_id=ctx.venue_id,
+                user_work_area_id=ctx.work_area_id,
+                calendar_company_id=cal.company_id,
+                calendar_venue_id=cal.venue_id,
+                calendar_work_area_id=cal.work_area_id,
+                calendar_owner_payroll_id=cal.payroll_id,
+            )
+            if can_read.allowed:
+                result.append(cal)
+
+        logger.info(
+            f"User {ctx.payroll_id} listed {len(result)} calendars "
+            f"(type filter: {calendar_type})"
+        )
+        return result
+
+    @staticmethod
+    def create_calendar(
+        user,
+        calendar_type: str,
+        display_name: Optional[str] = None,
+        description: Optional[str] = None,
+    ) -> Calendar:
+        """
+        Create a new calendar with authorization check.
+
+        Args:
+            user: UserContext or dict
+            calendar_type: Type (company/venue/work_area/user)
+            display_name: Optional display name
+            description: Optional description
+
+        Returns:
+            Created Calendar
+
+        Raises:
+            UnauthorizedError: If user cannot create this calendar type
+            ValueError: If validation fails
+        """
+        ctx = _to_user_context(user)
+
+        if calendar_type not in ["company", "venue", "work_area", "user"]:
+            raise ValueError(f"Invalid calendar_type: {calendar_type}")
+
+        owner_payroll_id = ctx.payroll_id if calendar_type == "user" else None
+
+        can_write = can_user_write_to_calendar(
+            calendar_type=calendar_type,
+            user_role_id=ctx.role_id,
+            user_payroll_id=ctx.payroll_id,
+            user_company_id=ctx.company_id,
+            user_venue_id=ctx.venue_id,
+            user_work_area_id=ctx.work_area_id,
+            calendar_company_id=ctx.company_id,
+            calendar_venue_id=ctx.venue_id,
+            calendar_work_area_id=ctx.work_area_id,
+            calendar_owner_payroll_id=owner_payroll_id,
+        )
+        if not can_write.can_write:
+            raise UnauthorizedError(
+                f"User {ctx.payroll_id} cannot create {calendar_type} calendar"
+            )
+
+        if not display_name:
+            display_name = f"{ctx.first_name or ctx.payroll_id}'s {calendar_type} calendar"
+
+        calendar = Calendar(
+            linking_id=ctx.linking_id,
+            payroll_id=ctx.payroll_id,
+            company_id=ctx.company_id,
+            company_name=ctx.company_name,
+            venue_id=ctx.venue_id,
+            venue_name=ctx.venue_name,
+            work_area_id=ctx.work_area_id,
+            work_area_name=ctx.work_area_name,
+            role_id=ctx.role_id,
+            role_name=ctx.role_name,
+            created_by_payroll_id=ctx.payroll_id,
+            updated_by_payroll_id=ctx.payroll_id,
+            calendar_type=calendar_type,
+            display_name=display_name,
+            description=description or "",
+        )
+        calendar.save()
+
+        logger.info(
+            f"Created {calendar_type} calendar {calendar.id} by {ctx.payroll_id}"
+        )
+        return calendar
+
+    @staticmethod
+    def get_calendar_by_id(user, calendar_id: str) -> Calendar:
+        """
+        Get calendar by ID with authorization check.
+
+        Args:
+            user: UserContext or dict
+            calendar_id: Calendar ID
+
+        Returns:
+            Calendar object
+
+        Raises:
+            NotFoundError: If calendar not found
+            UnauthorizedError: If user cannot read this calendar
+        """
+        ctx = _to_user_context(user)
+
+        try:
+            calendar = Calendar.objects.get(id=calendar_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Calendar {calendar_id} not found")
+
+        can_read = can_user_read_calendar(
+            calendar_type=calendar.calendar_type,
+            user_role_id=ctx.role_id,
+            user_payroll_id=ctx.payroll_id,
+            user_company_id=ctx.company_id,
+            user_venue_id=ctx.venue_id,
+            user_work_area_id=ctx.work_area_id,
+            calendar_company_id=calendar.company_id,
+            calendar_venue_id=calendar.venue_id,
+            calendar_work_area_id=calendar.work_area_id,
+            calendar_owner_payroll_id=calendar.payroll_id,
+        )
+        if not can_read.allowed:
+            raise UnauthorizedError(
+                f"User {ctx.payroll_id} cannot access calendar {calendar_id}"
+            )
+
+        return calendar
+
+    @staticmethod
+    def update_calendar(user, calendar_id: str, **update_fields) -> Calendar:
+        """
+        Update a calendar with authorization check.
+
+        Args:
+            user: UserContext or dict
+            calendar_id: Calendar ID
+            **update_fields: Fields to update
+
+        Returns:
+            Updated Calendar
+
+        Raises:
+            NotFoundError: If calendar not found
+            UnauthorizedError: If user cannot write to this calendar
+        """
+        ctx = _to_user_context(user)
+
+        try:
+            calendar = Calendar.objects.get(id=calendar_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Calendar {calendar_id} not found")
+
+        can_write = can_user_write_to_calendar(
+            calendar_type=calendar.calendar_type,
+            user_role_id=ctx.role_id,
+            user_payroll_id=ctx.payroll_id,
+            user_company_id=ctx.company_id,
+            user_venue_id=ctx.venue_id,
+            user_work_area_id=ctx.work_area_id,
+            calendar_company_id=calendar.company_id,
+            calendar_venue_id=calendar.venue_id,
+            calendar_work_area_id=calendar.work_area_id,
+            calendar_owner_payroll_id=calendar.payroll_id,
+        )
+        if not can_write.can_write:
+            raise UnauthorizedError(
+                f"User {ctx.payroll_id} cannot update calendar {calendar_id}"
+            )
+
+        allowed_fields = {"display_name", "description", "is_active"}
+        for field, value in update_fields.items():
+            if field in allowed_fields and hasattr(calendar, field):
+                setattr(calendar, field, value)
+
+        calendar.update_audit_fields(ctx.payroll_id)
+        calendar.save()
+
+        logger.info(f"Updated calendar {calendar_id} by {ctx.payroll_id}")
+        return calendar
 
     @staticmethod
     def get_user_authorized_events(
@@ -118,14 +383,6 @@ class CalendarService:
     ) -> List[CalendarEvent]:
         """
         Get all events authorized for user across all calendars.
-
-        Queries:
-        - User's personal calendar (owner)
-        - Company calendar (same company)
-        - Venue calendar (same venue)
-        - Work area calendar (same work area)
-        - Events where user is a guest
-        - Events with accepted invitations
 
         Args:
             user: UserContext
@@ -210,7 +467,7 @@ class CalendarService:
             Created CalendarEvent
 
         Raises:
-            PermissionError: If user cannot write to calendar
+            UnauthorizedError: If user cannot write to calendar
             ValueError: If validation fails
         """
         # Validate calendar type
@@ -238,8 +495,8 @@ class CalendarService:
             calendar_owner_payroll_id=owner_payroll_id,
         )
 
-        if not can_write:
-            raise PermissionError(
+        if not can_write.can_write:
+            raise UnauthorizedError(
                 f"User {user.payroll_id} cannot write to {calendar_type} calendar"
             )
 
@@ -298,11 +555,13 @@ class CalendarService:
             Updated CalendarEvent
 
         Raises:
-            DoesNotExist: If event not found
-            PermissionError: If user cannot write to event
+            NotFoundError: If event not found
+            UnauthorizedError: If user cannot write to event
         """
-        # Fetch event
-        event = CalendarEvent.objects.get(id=event_id)
+        try:
+            event = CalendarEvent.objects.get(id=event_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Event {event_id} not found")
 
         # Authorization check
         can_write = can_user_write_to_calendar(
@@ -318,8 +577,10 @@ class CalendarService:
             calendar_owner_payroll_id=event.owner_payroll_id,
         )
 
-        if not can_write:
-            raise PermissionError(f"User {user.payroll_id} cannot update event {event_id}")
+        if not can_write.can_write:
+            raise UnauthorizedError(
+                f"User {user.payroll_id} cannot update event {event_id}"
+            )
 
         # Update fields
         for field, value in update_fields.items():
@@ -344,11 +605,13 @@ class CalendarService:
             event_id: Event ID to delete
 
         Raises:
-            DoesNotExist: If event not found
-            PermissionError: If user cannot delete event
+            NotFoundError: If event not found
+            UnauthorizedError: If user cannot delete event
         """
-        # Fetch event
-        event = CalendarEvent.objects.get(id=event_id)
+        try:
+            event = CalendarEvent.objects.get(id=event_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Event {event_id} not found")
 
         # Authorization check
         can_write = can_user_write_to_calendar(
@@ -364,14 +627,185 @@ class CalendarService:
             calendar_owner_payroll_id=event.owner_payroll_id,
         )
 
-        if not can_write:
-            raise PermissionError(f"User {user.payroll_id} cannot delete event {event_id}")
+        if not can_write.can_write:
+            raise UnauthorizedError(
+                f"User {user.payroll_id} cannot delete event {event_id}"
+            )
 
         # Soft delete
         event.soft_delete(user.payroll_id)
         event.save()
 
         logger.info(f"Soft deleted event {event_id} by {user.payroll_id}")
+
+
+# ============================================================================
+# Calendar Event Services
+# ============================================================================
+
+
+class CalendarEventService:
+    """Calendar event CRUD operations with authorization.
+
+    Provides a dict-friendly API surface that delegates to CalendarService
+    for core operations.
+    """
+
+    @staticmethod
+    def list_events_in_range(
+        user,
+        start: Optional[datetime] = None,
+        end: Optional[datetime] = None,
+        calendar_type: Optional[str] = None,
+        limit: int = 100,
+    ) -> List[CalendarEvent]:
+        """
+        List events in a date range with authorization filtering.
+
+        Args:
+            user: UserContext or dict
+            start: Range start
+            end: Range end
+            calendar_type: Optional filter by calendar type
+            limit: Max results
+
+        Returns:
+            List of authorized CalendarEvent objects
+        """
+        ctx = _to_user_context(user)
+
+        query = Q(company_id=ctx.company_id, deleted=False)
+
+        sub_queries = [
+            Q(calendar_type="user", owner_payroll_id=ctx.payroll_id),
+            Q(calendar_type="company"),
+            Q(calendar_type="venue", venue_id=ctx.venue_id),
+            Q(calendar_type="work_area", work_area_id=ctx.work_area_id),
+            Q(guests=ctx.payroll_id),
+        ]
+        query &= (
+            sub_queries[0]
+            | sub_queries[1]
+            | sub_queries[2]
+            | sub_queries[3]
+            | sub_queries[4]
+        )
+
+        if calendar_type:
+            query &= Q(calendar_type=calendar_type)
+
+        if start and end:
+            query &= Q(start__lt=end, end__gt=start)
+        elif start:
+            query &= Q(end__gte=start)
+        elif end:
+            query &= Q(start__lte=end)
+
+        events = CalendarEvent.objects(query).order_by("start").limit(limit)
+
+        logger.info(
+            f"Retrieved {len(events)} events for user {ctx.payroll_id} "
+            f"(range: {start} to {end}, type: {calendar_type})"
+        )
+        return list(events)
+
+    @staticmethod
+    def create_event(
+        user,
+        calendar_type: str,
+        title: str,
+        start: datetime,
+        end: datetime,
+        **kwargs,
+    ) -> CalendarEvent:
+        """
+        Create a calendar event with authorization check.
+
+        Args:
+            user: UserContext or dict
+            calendar_type: Type (company/venue/work_area/user)
+            title: Event title
+            start: Start time (UTC)
+            end: End time (UTC)
+            **kwargs: Additional event fields
+
+        Returns:
+            Created CalendarEvent
+        """
+        ctx = _to_user_context(user)
+        return CalendarService.create_event(
+            ctx, calendar_type, title, start, end, **kwargs
+        )
+
+    @staticmethod
+    def get_event_by_id(user, event_id: str) -> CalendarEvent:
+        """
+        Get event by ID with authorization check.
+
+        Args:
+            user: UserContext or dict
+            event_id: Event ID
+
+        Returns:
+            CalendarEvent object
+
+        Raises:
+            NotFoundError: If event not found
+            UnauthorizedError: If user cannot read this event
+        """
+        ctx = _to_user_context(user)
+
+        try:
+            event = CalendarEvent.objects.get(id=event_id, deleted=False)
+        except DoesNotExist:
+            raise NotFoundError(f"Event {event_id} not found")
+
+        can_read = can_user_read_calendar(
+            calendar_type=event.calendar_type,
+            user_role_id=ctx.role_id,
+            user_payroll_id=ctx.payroll_id,
+            user_company_id=ctx.company_id,
+            user_venue_id=ctx.venue_id,
+            user_work_area_id=ctx.work_area_id,
+            calendar_company_id=event.company_id,
+            calendar_venue_id=event.venue_id,
+            calendar_work_area_id=event.work_area_id,
+            calendar_owner_payroll_id=event.owner_payroll_id,
+        )
+        if not can_read.allowed:
+            raise UnauthorizedError(
+                f"User {ctx.payroll_id} cannot access event {event_id}"
+            )
+
+        return event
+
+    @staticmethod
+    def update_event(user, event_id: str, **update_fields) -> CalendarEvent:
+        """
+        Update an event with authorization check.
+
+        Args:
+            user: UserContext or dict
+            event_id: Event ID
+            **update_fields: Fields to update
+
+        Returns:
+            Updated CalendarEvent
+        """
+        ctx = _to_user_context(user)
+        return CalendarService.update_event(ctx, event_id, **update_fields)
+
+    @staticmethod
+    def delete_event(user, event_id: str) -> None:
+        """
+        Soft delete an event with authorization check.
+
+        Args:
+            user: UserContext or dict
+            event_id: Event ID
+        """
+        ctx = _to_user_context(user)
+        CalendarService.delete_event(ctx, event_id)
 
 
 # ============================================================================
@@ -383,80 +817,232 @@ class InvitationService:
     """Invitation workflow operations."""
 
     @staticmethod
-    def send_invitation(
-        user: UserContext,
+    def create_invitation(
+        user,
         event_id: str,
         guest_payroll_id: str,
-        message: str = "",
+        message: Optional[str] = None,
     ) -> Invitation:
         """
-        Send an invitation to an event.
-
-        Rules:
-        - Organizer must be event organizer or have write access
-        - Guest must be in same company
+        Create an invitation in NEW state.
 
         Args:
-            user: UserContext (organizer)
+            user: UserContext or dict (organizer)
             event_id: Event to invite to
             guest_payroll_id: Guest to invite
             message: Optional invitation message
 
         Returns:
-            Created Invitation
+            Created Invitation in NEW state
 
         Raises:
-            DoesNotExist: If event not found
-            PermissionError: If not authorized
-            ValueError: If guest in different company
+            NotFoundError: If event not found
+            UnauthorizedError: If not authorized
+            InvalidStateError: If guest in different company
         """
-        # Fetch event
-        event = CalendarEvent.objects.get(id=event_id)
+        ctx = _to_user_context(user)
 
-        # Check same company (CRITICAL: prevents cross-company invitations)
-        if event.company_id != user.company_id:
-            raise ValueError("Cannot invite to events outside your company")
+        try:
+            event = CalendarEvent.objects.get(id=event_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Event {event_id} not found")
 
-        # Check if guest exists and is in same company
-        # NOTE: In production, validate guest_payroll_id against user database
+        if event.company_id != ctx.company_id:
+            raise InvalidStateError(
+                "Cannot invite to events outside your company"
+            )
 
-        # Create invitation
         invitation = Invitation(
-            # Identity fields
-            linking_id=user.linking_id,
-            payroll_id=user.payroll_id,
-            company_id=user.company_id,
-            company_name=user.company_name,
-            venue_id=user.venue_id,
-            venue_name=user.venue_name,
-            work_area_id=user.work_area_id,
-            work_area_name=user.work_area_name,
-            role_id=user.role_id,
-            role_name=user.role_name,
-            # Audit
-            created_by_payroll_id=user.payroll_id,
-            updated_by_payroll_id=user.payroll_id,
-            # Invitation fields
-            organizer_payroll_id=user.payroll_id,
+            linking_id=ctx.linking_id,
+            payroll_id=ctx.payroll_id,
+            company_id=ctx.company_id,
+            company_name=ctx.company_name,
+            venue_id=ctx.venue_id,
+            venue_name=ctx.venue_name,
+            work_area_id=ctx.work_area_id,
+            work_area_name=ctx.work_area_name,
+            role_id=ctx.role_id,
+            role_name=ctx.role_name,
+            created_by_payroll_id=ctx.payroll_id,
+            updated_by_payroll_id=ctx.payroll_id,
+            organizer_payroll_id=ctx.payroll_id,
             guest_payroll_id=guest_payroll_id,
             event_id=str(event.id),
-            message=message,
+            message=message or "",
         )
-
-        # Transition to SENT
-        invitation.transition_to(INVITATION_STATUS_SENT, user.payroll_id)
         invitation.save()
 
-        # Add guest to event
         event.add_guest(guest_payroll_id)
         event.save()
 
         logger.info(
-            f"Sent invitation {invitation.id} from {user.payroll_id} "
+            f"Created invitation {invitation.id} from {ctx.payroll_id} "
             f"to {guest_payroll_id} for event {event_id}"
         )
-
         return invitation
+
+    @staticmethod
+    def send_invitation(
+        user,
+        invitation_id: str,
+    ) -> Invitation:
+        """
+        Send an invitation (transition NEW -> SENT).
+
+        Args:
+            user: UserContext or dict (organizer)
+            invitation_id: Invitation ID to send
+
+        Returns:
+            Updated Invitation
+
+        Raises:
+            NotFoundError: If invitation not found
+            UnauthorizedError: If not the organizer
+            InvalidStateError: If transition is invalid
+        """
+        ctx = _to_user_context(user)
+
+        try:
+            invitation = Invitation.objects.get(id=invitation_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Invitation {invitation_id} not found")
+
+        if invitation.organizer_payroll_id != ctx.payroll_id:
+            raise UnauthorizedError("Only the organizer can send invitations")
+
+        try:
+            invitation.transition_to(INVITATION_STATUS_SENT, ctx.payroll_id)
+        except ValueError as e:
+            raise InvalidStateError(str(e))
+
+        invitation.save()
+
+        logger.info(
+            f"Sent invitation {invitation_id} by {ctx.payroll_id}"
+        )
+        return invitation
+
+    @staticmethod
+    def accept_invitation(
+        user,
+        invitation_id: str,
+        response_message: Optional[str] = None,
+    ) -> Invitation:
+        """
+        Accept an invitation (transition SENT -> ACCEPTED).
+
+        Args:
+            user: UserContext or dict (guest)
+            invitation_id: Invitation ID
+            response_message: Optional response message
+
+        Returns:
+            Updated Invitation
+
+        Raises:
+            NotFoundError: If invitation not found
+            UnauthorizedError: If not the guest
+            InvalidStateError: If transition is invalid
+        """
+        ctx = _to_user_context(user)
+
+        try:
+            invitation = Invitation.objects.get(id=invitation_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Invitation {invitation_id} not found")
+
+        if invitation.guest_payroll_id != ctx.payroll_id:
+            raise UnauthorizedError("Only the invited guest can respond")
+
+        if response_message:
+            invitation.response_message = response_message
+
+        try:
+            invitation.transition_to(INVITATION_STATUS_ACCEPTED, ctx.payroll_id)
+        except ValueError as e:
+            raise InvalidStateError(str(e))
+
+        invitation.save()
+
+        logger.info(f"User {ctx.payroll_id} accepted invitation {invitation_id}")
+        return invitation
+
+    @staticmethod
+    def decline_invitation(
+        user,
+        invitation_id: str,
+        response_message: Optional[str] = None,
+    ) -> Invitation:
+        """
+        Decline an invitation (transition SENT -> DECLINED).
+
+        Args:
+            user: UserContext or dict (guest)
+            invitation_id: Invitation ID
+            response_message: Optional response message
+
+        Returns:
+            Updated Invitation
+
+        Raises:
+            NotFoundError: If invitation not found
+            UnauthorizedError: If not the guest
+            InvalidStateError: If transition is invalid
+        """
+        ctx = _to_user_context(user)
+
+        try:
+            invitation = Invitation.objects.get(id=invitation_id)
+        except DoesNotExist:
+            raise NotFoundError(f"Invitation {invitation_id} not found")
+
+        if invitation.guest_payroll_id != ctx.payroll_id:
+            raise UnauthorizedError("Only the invited guest can respond")
+
+        if response_message:
+            invitation.response_message = response_message
+
+        try:
+            invitation.transition_to(INVITATION_STATUS_DECLINED, ctx.payroll_id)
+        except ValueError as e:
+            raise InvalidStateError(str(e))
+
+        invitation.save()
+
+        logger.info(f"User {ctx.payroll_id} declined invitation {invitation_id}")
+        return invitation
+
+    @staticmethod
+    def list_invitations_for_guest(
+        user,
+        status: Optional[str] = None,
+    ) -> List[Invitation]:
+        """
+        List invitations received by the user.
+
+        Args:
+            user: UserContext or dict
+            status: Optional status filter
+
+        Returns:
+            List of Invitation objects
+        """
+        ctx = _to_user_context(user)
+
+        query = Q(
+            guest_payroll_id=ctx.payroll_id,
+            company_id=ctx.company_id,
+        )
+        if status:
+            query &= Q(status=status)
+
+        invitations = Invitation.objects(query).order_by("-created_at")
+
+        logger.info(
+            f"User {ctx.payroll_id} listed {len(invitations)} received invitations"
+        )
+        return list(invitations)
 
     @staticmethod
     def respond_to_invitation(
@@ -554,12 +1140,22 @@ class InvitationService:
 SERVICE_EXPORTS = {
     "UserContext": UserContext,
     "CalendarService": CalendarService,
+    "CalendarEventService": CalendarEventService,
     "InvitationService": InvitationService,
+    "CalendarServiceError": CalendarServiceError,
+    "UnauthorizedError": UnauthorizedError,
+    "NotFoundError": NotFoundError,
+    "InvalidStateError": InvalidStateError,
 }
 
 # Standard Python exports
 __all__ = [
     "UserContext",
     "CalendarService",
+    "CalendarEventService",
     "InvitationService",
+    "CalendarServiceError",
+    "UnauthorizedError",
+    "NotFoundError",
+    "InvalidStateError",
 ]
