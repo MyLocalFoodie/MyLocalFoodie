@@ -25,7 +25,12 @@ from app.api.v1.features.calendar.services.calendar_access_services import (
 from app.api.v1.features.calendar.services.calendar_services import (
     UserContext,
     CalendarService,
+    CalendarEventService,
     InvitationService,
+    CalendarServiceError,
+    UnauthorizedError,
+    NotFoundError,
+    InvalidStateError,
 )
 
 __all__ = [
@@ -35,5 +40,10 @@ __all__ = [
     "can_user_read_calendar",
     "UserContext",
     "CalendarService",
+    "CalendarEventService",
     "InvitationService",
+    "CalendarServiceError",
+    "UnauthorizedError",
+    "NotFoundError",
+    "InvalidStateError",
 ]

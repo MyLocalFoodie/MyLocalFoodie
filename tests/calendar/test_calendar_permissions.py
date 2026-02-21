@@ -182,7 +182,7 @@ class TestCompanyCalendarPermissions:
             owner_payroll_id=None,
         )
         assert write_result.allowed is False
-        assert "different company" in write_result.reason.lower()
+        assert "cross-company" in write_result.reason.lower()
 
         read_result = can_user_read_calendar(
             calendar_type="company",
@@ -505,6 +505,7 @@ class TestUserCalendarPermissions:
             calendar_venue_id=company_a["venue_id"],
             calendar_work_area_id=company_a["work_area_id"],
             owner_payroll_id=admin_executive_a.payroll_id,
+            is_invited=True,
             invitation_accepted=True,
         )
         assert result.allowed is True
@@ -551,7 +552,7 @@ class TestCrossCompanyIsolation:
             owner_payroll_id=None,
         )
         assert result.allowed is False
-        assert "different company" in result.reason.lower()
+        assert "cross-company" in result.reason.lower()
 
     def test_cross_company_venue_calendar_blocked(
         self, company_a, user_company_b

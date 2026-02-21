@@ -17,15 +17,22 @@ from ..system.constants import PERSONAS_DIR
 
 logger = logging.getLogger(__name__)
 
-# Initialize services
-persona_service = PersonaService(persona_directory=PERSONAS_DIR)
-bedrock_service = BedrockService()
-stream_service = StreamService()
-chat_service = ChatService(
-    persona_service=persona_service,
-    bedrock_service=bedrock_service,
-    stream_service=stream_service
-)
+# Lazy-initialize services (defer until first request to avoid import-time failures)
+_chat_service = None
+
+
+def _get_chat_service():
+    global _chat_service
+    if _chat_service is None:
+        persona_svc = PersonaService(persona_directory=PERSONAS_DIR)
+        bedrock_svc = BedrockService()
+        stream_svc = StreamService()
+        _chat_service = ChatService(
+            persona_service=persona_svc,
+            bedrock_service=bedrock_svc,
+            stream_service=stream_svc,
+        )
+    return _chat_service
 
 chat_bp = Blueprint('chat', __name__, url_prefix='/api/v1/chat')
 
@@ -65,7 +72,7 @@ def create_conversation():
             return jsonify({"error": error_msg}), 400
 
         # Create conversation
-        conversation = chat_service.create_conversation(payroll_id, persona_id)
+        conversation = _get_chat_service().create_conversation(payroll_id, persona_id)
 
         return jsonify({
             "id": str(conversation.id),
@@ -105,7 +112,7 @@ def list_conversations():
         limit = request.args.get('limit', 50, type=int)
 
         # List conversations
-        conversations = chat_service.list_conversations(payroll_id, limit=limit)
+        conversations = _get_chat_service().list_conversations(payroll_id, limit=limit)
 
         return jsonify({"conversations": conversations}), 200
 
@@ -132,7 +139,7 @@ def get_conversation(conversation_id):
             return jsonify({"error": "User payroll_id not found"}), 401
 
         # Get conversation
-        conversation = chat_service.get_conversation(conversation_id, payroll_id)
+        conversation = _get_chat_service().get_conversation(conversation_id, payroll_id)
 
         # Format messages
         messages = []
@@ -183,7 +190,7 @@ def delete_conversation(conversation_id):
             return jsonify({"error": "User payroll_id not found"}), 401
 
         # Delete conversation
-        chat_service.delete_conversation(conversation_id, payroll_id)
+        _get_chat_service().delete_conversation(conversation_id, payroll_id)
 
         return jsonify({"message": "Conversation deleted successfully"}), 200
 
