@@ -292,5 +292,6 @@
 
   <!-- Auth JS (nonced, CSP-safe) -->
   <script {{ nonce_attr() }} src="{{ url_for('static', filename='js/auth/auth.js') }}" defer></script>
+  <script {{ nonce_attr() }} src="{{ url_for('static', filename='js/auth/google_auth.js') }}" defer></script>
 </body>
 </html>
