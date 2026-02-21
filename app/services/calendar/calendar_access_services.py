@@ -152,7 +152,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Cross-company access denied",
+                reason="Different company - access denied",
             )
 
         # Check RW permissions
@@ -201,7 +201,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Cross-company access denied",
+                reason="Different company - access denied",
             )
 
         # Check RW permissions
@@ -262,7 +262,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Cross-company access denied",
+                reason="Different company - access denied",
             )
 
         # Check RW permissions (must be in work area)
@@ -319,7 +319,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Cross-company access denied",
+                reason="Different company - access denied",
             )
 
         # Owner has full RW access
@@ -382,9 +382,9 @@ def can_user_write_to_calendar(
         user_role_id: User's role ID
         user_payroll_id: User's payroll ID
         user_company_id: User's company ID
-        user_venue_id: User's venue ID
-        user_work_area_id: User's work area ID
         calendar_company_id: Calendar's company ID
+        user_venue_id: User's venue ID (optional for company/user types)
+        user_work_area_id: User's work area ID (optional for non-work_area types)
         calendar_venue_id: Calendar's venue ID (optional)
         calendar_work_area_id: Calendar's work area ID (optional)
         calendar_owner_payroll_id: Calendar owner's payroll ID (for user calendars)
@@ -397,6 +397,11 @@ def can_user_write_to_calendar(
     """
     # Support owner_payroll_id as alias for calendar_owner_payroll_id
     effective_owner = calendar_owner_payroll_id or owner_payroll_id
+        PermissionResult with write access decision
+    """
+    effective_owner = calendar_owner_payroll_id or owner_payroll_id
+    effective_invited = is_invited or invitation_accepted
+
     policy = CalendarAccessPolicy()
 
     if calendar_type == "company":
@@ -427,7 +432,7 @@ def can_user_write_to_calendar(
             user_company_id,
             effective_owner or "",
             calendar_company_id,
-            is_invited,
+            effective_invited,
             invitation_accepted,
         )
     else:
@@ -472,6 +477,11 @@ def can_user_read_calendar(
     """
     # Support owner_payroll_id as alias for calendar_owner_payroll_id
     effective_owner = calendar_owner_payroll_id or owner_payroll_id
+        PermissionResult with read access decision
+    """
+    effective_owner = calendar_owner_payroll_id or owner_payroll_id
+    effective_invited = is_invited or invitation_accepted
+
     policy = CalendarAccessPolicy()
 
     if calendar_type == "company":
@@ -502,7 +512,7 @@ def can_user_read_calendar(
             user_company_id,
             effective_owner or "",
             calendar_company_id,
-            is_invited,
+            effective_invited,
             invitation_accepted,
         )
     else:

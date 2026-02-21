@@ -241,13 +241,13 @@ class TestCreateSessionEndpoint:
         create_session_request_minimal,
         mock_httpx,
         mock_httpx_response_success,
-        require_auth_bypass,
     ):
         """
         Test session creation sets session cookie.
 
         Arrange:
             - No existing session cookie
+            - Auth bypass with user that has no ID fields (so cookie path is taken)
 
         Act:
             - POST /api/v1/chatbot/chatkit/create-session
@@ -255,17 +255,21 @@ class TestCreateSessionEndpoint:
         Assert:
             - Response includes Set-Cookie header
         """
-        # Arrange
-        mock_client = MagicMock()
-        mock_client.__enter__.return_value.post.return_value = mock_httpx_response_success
-        mock_httpx.return_value = mock_client
+        # Arrange: bypass auth with a user lacking ID fields so cookie is generated
+        with patch('app.utils.auth.decorators.AuthUtils') as mock_auth:
+            mock_auth.is_authenticated.return_value = True
+            mock_auth.get_current_user.return_value = {'name': 'Test'}
 
-        # Act
-        response = client.post(
-            '/api/v1/chatbot/chatkit/create-session',
-            json=create_session_request_minimal,
-            content_type='application/json',
-        )
+            mock_client = MagicMock()
+            mock_client.__enter__.return_value.post.return_value = mock_httpx_response_success
+            mock_httpx.return_value = mock_client
+
+            # Act
+            response = client.post(
+                '/api/v1/chatbot/chatkit/create-session',
+                json=create_session_request_minimal,
+                content_type='application/json',
+            )
 
         # Assert
         assert 'Set-Cookie' in response.headers
@@ -348,8 +352,12 @@ class TestCreateSessionEndpoint:
         Assert:
             - Returns 400 with error message
         """
-        # Arrange: Clear default workflow for this test
-        with patch.dict('os.environ', {'CHATKIT_DEFAULT_WORKFLOW_ID': ''}):
+        import sys
+        bp_mod = sys.modules['app.api.v1.chatbot.chatkit.bp']
+        saved_map = bp_mod.PERSONA_WORKFLOW_MAP.copy()
+        # Arrange: Clear all workflow mappings so no fallback is available
+        bp_mod.PERSONA_WORKFLOW_MAP = {k: '' for k in saved_map}
+        try:
             # Act
             response = client.post(
                 '/api/v1/chatbot/chatkit/create-session',
@@ -363,6 +371,8 @@ class TestCreateSessionEndpoint:
             assert data['ok'] is False
             assert 'error' in data
             assert 'workflow' in data['error'].lower()
+        finally:
+            bp_mod.PERSONA_WORKFLOW_MAP = saved_map
 
     def test_create_session_missing_api_key(
         self,
@@ -705,10 +715,11 @@ class TestHelperFunctions:
         Assert:
             - Returns workflow for persona
         """
+        import sys
         from app.api.v1.chatbot.chatkit.bp import _resolve_workflow_id
 
-        # Reload blueprint config to pick up mocked env
-        import app.api.v1.chatbot.chatkit.bp as bp_module
+        # Access the actual module (not the Blueprint object shadowed by __init__.py)
+        bp_module = sys.modules['app.api.v1.chatbot.chatkit.bp']
         bp_module.PERSONA_WORKFLOW_MAP = {
             'default': 'workflow_default_001',
             'hr-pro': 'workflow_hr_pro_001',
@@ -736,10 +747,11 @@ class TestHelperFunctions:
         Assert:
             - Returns default workflow
         """
+        import sys
         from app.api.v1.chatbot.chatkit.bp import _resolve_workflow_id
 
-        # Reload blueprint config
-        import app.api.v1.chatbot.chatkit.bp as bp_module
+        # Access the actual module (not the Blueprint object shadowed by __init__.py)
+        bp_module = sys.modules['app.api.v1.chatbot.chatkit.bp']
         bp_module.PERSONA_WORKFLOW_MAP = {
             'default': 'workflow_default_001',
             'hr-pro': 'workflow_hr_pro_001',
@@ -767,16 +779,24 @@ class TestHelperFunctions:
         Assert:
             - Returns None
         """
+        import sys
         from app.api.v1.chatbot.chatkit.bp import _resolve_workflow_id
 
-        # Act
-        result = _resolve_workflow_id(
-            persona=None,
-            explicit_workflow_id=None,
-        )
+        # Arrange: Clear all workflow mappings so no fallback exists
+        bp_mod = sys.modules['app.api.v1.chatbot.chatkit.bp']
+        saved_map = bp_mod.PERSONA_WORKFLOW_MAP.copy()
+        bp_mod.PERSONA_WORKFLOW_MAP = {k: '' for k in saved_map}
+        try:
+            # Act
+            result = _resolve_workflow_id(
+                persona=None,
+                explicit_workflow_id=None,
+            )
 
-        # Assert
-        assert result is None or result == ''
+            # Assert
+            assert result is None or result == ''
+        finally:
+            bp_mod.PERSONA_WORKFLOW_MAP = saved_map
 
     def test_generate_user_id_returns_uuid(self):
         """
@@ -998,13 +1018,13 @@ class TestSecurityAndValidation:
         create_session_request_minimal,
         mock_httpx,
         mock_httpx_response_success,
-        require_auth_bypass,
     ):
         """
         Test session cookie includes required security attributes.
 
         Arrange:
             - Session creation request
+            - Auth bypass with user that has no ID fields (so cookie path is taken)
 
         Act:
             - POST /api/v1/chatbot/chatkit/create-session
@@ -1012,17 +1032,21 @@ class TestSecurityAndValidation:
         Assert:
             - Cookie includes HttpOnly, SameSite, Path, Max-Age
         """
-        # Arrange
-        mock_client = MagicMock()
-        mock_client.__enter__.return_value.post.return_value = mock_httpx_response_success
-        mock_httpx.return_value = mock_client
+        # Arrange: bypass auth with a user lacking ID fields so cookie is generated
+        with patch('app.utils.auth.decorators.AuthUtils') as mock_auth:
+            mock_auth.is_authenticated.return_value = True
+            mock_auth.get_current_user.return_value = {'name': 'Test'}
 
-        # Act
-        response = client.post(
-            '/api/v1/chatbot/chatkit/create-session',
-            json=create_session_request_minimal,
-            content_type='application/json',
-        )
+            mock_client = MagicMock()
+            mock_client.__enter__.return_value.post.return_value = mock_httpx_response_success
+            mock_httpx.return_value = mock_client
+
+            # Act
+            response = client.post(
+                '/api/v1/chatbot/chatkit/create-session',
+                json=create_session_request_minimal,
+                content_type='application/json',
+            )
 
         # Assert
         set_cookie = response.headers.get('Set-Cookie', '')

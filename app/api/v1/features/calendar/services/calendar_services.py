@@ -495,8 +495,8 @@ class CalendarService:
             calendar_owner_payroll_id=owner_payroll_id,
         )
 
-        if not can_write.can_write:
-            raise UnauthorizedError(
+        if not can_write.allowed:
+            raise PermissionError(
                 f"User {user.payroll_id} cannot write to {calendar_type} calendar"
             )
 
@@ -581,6 +581,8 @@ class CalendarService:
             raise UnauthorizedError(
                 f"User {user.payroll_id} cannot update event {event_id}"
             )
+        if not can_write.allowed:
+            raise PermissionError(f"User {user.payroll_id} cannot update event {event_id}")
 
         # Update fields
         for field, value in update_fields.items():
@@ -631,6 +633,8 @@ class CalendarService:
             raise UnauthorizedError(
                 f"User {user.payroll_id} cannot delete event {event_id}"
             )
+        if not can_write.allowed:
+            raise PermissionError(f"User {user.payroll_id} cannot delete event {event_id}")
 
         # Soft delete
         event.soft_delete(user.payroll_id)
