@@ -16,9 +16,9 @@ Features:
 
 from __future__ import annotations
 
-logger = logging.getLogger(__name__)
-
 import logging
+
+logger = logging.getLogger(__name__)
 
 import re
 from pathlib import Path

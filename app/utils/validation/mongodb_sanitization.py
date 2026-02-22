@@ -38,6 +38,7 @@ import logging
 from functools import wraps
 from typing import Any, Dict, List, Optional, Callable
 from flask import request, jsonify
+from werkzeug.exceptions import BadRequest as WerkzeugBadRequest
 
 from app.utils.validation.input_validators import (
     validate_mongo_query,
@@ -244,6 +245,12 @@ def sanitize_request_json(fields: Optional[List[str]] = None, required: bool = F
 
                 logger.debug(f"Sanitized request.json for {f.__name__}: {list(sanitized_json.keys())}")
 
+            except WerkzeugBadRequest:
+                logger.warning(f"Invalid JSON in request body for {f.__name__}")
+                return jsonify({
+                    'ok': False,
+                    'error': 'Invalid JSON in request body'
+                }), 400
             except ValidationError as e:
                 logger.warning(f"Validation error in {f.__name__}: {e.message}")
                 return jsonify({

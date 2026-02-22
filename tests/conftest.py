@@ -48,8 +48,9 @@ def db():
     # Connect to mongomock (in-memory MongoDB)
     connect(
         "test_calendar",
-        host="mongomock://localhost",
+        host="mongodb://localhost",
         uuidRepresentation="standard",
+        mongo_client_class=mongomock.MongoClient,
     )
 
     yield

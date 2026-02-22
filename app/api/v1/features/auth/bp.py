@@ -41,8 +41,6 @@ from flask import (
     current_app as app,
 )
 
-from werkzeug.utils import secure_filename
-
 # -------------------------------------------------------------------
 # Utilities and dependencies (robust imports for package layouts)
 # -------------------------------------------------------------------
@@ -133,9 +131,11 @@ def google_config():
           "scopes": [...]
         }
     """
+    # Return only auth scopes for sign-in (not API scopes like calendar/gmail)
+    auth_scopes = getattr(GoogleOAuthConfig, "GOOGLE_AUTH_SCOPES", GoogleOAuthConfig.GOOGLE_SCOPES)
     return jsonify({
         "client_id": GoogleOAuthConfig.GOOGLE_CLIENT_ID,
-        "scopes": GoogleOAuthConfig.GOOGLE_SCOPES,
+        "scopes": auth_scopes,
     })
 
 

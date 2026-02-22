@@ -53,7 +53,7 @@ def _get_client_id() -> Optional[str]:
     """Resolve the Google Client ID from Flask app config or environment."""
     try:
         from flask import current_app
-        # Try specific config first
+        # Try specific config first (GoogleOAuthConfig module)
         try:
             from app.config.auth.google_oauth_config import GoogleOAuthConfig
             if GoogleOAuthConfig.GOOGLE_CLIENT_ID:
@@ -125,25 +125,32 @@ def validate_google_token(token: str) -> Optional[Dict[str, Any]]:
             logger.warning("validate_google_token: email not verified for %s", id_info.get("email"))
             return None
 
-        # Add convenience fields for MyLocalFoodie compatibility
-        id_info['openId'] = id_info.get('sub')
-        id_info['loginMethod'] = 'google'
-
         logger.info(
             "Google token validated for email=%s sub=%s",
             id_info.get("email"),
             id_info.get("sub"),
         )
 
-        # Ensure backward compatibility with fields expected by AuthUtils.initialize_session
-        id_info.update({
+        return {
+            # Core Google ID token fields
+            "sub": id_info.get("sub"),
+            "email": id_info.get("email"),
+            "email_verified": id_info.get("email_verified", False),
+            "name": id_info.get("name", ""),
+            "given_name": id_info.get("given_name", ""),
+            "family_name": id_info.get("family_name", ""),
+            "picture": id_info.get("picture", ""),
+            "iss": issuer,
+            "aud": id_info.get("aud"),
+            # Convenience fields for MyLocalFoodie compatibility
+            "openId": id_info.get("sub"),
+            "loginMethod": "google",
+            # Fields expected by AuthUtils.initialize_session
             "work_email": id_info.get("email"),
             "first_name": id_info.get("given_name", id_info.get("name", "")),
             "preferred_name": id_info.get("given_name", ""),
             "role_name": "employee",  # default role for Google sign-in users
-        })
-
-        return id_info
+        }
 
     except ValueError as e:
         # Token verification failed (expired, invalid signature, wrong audience)

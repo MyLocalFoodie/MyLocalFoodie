@@ -1,0 +1,10 @@
+{% extends "base/dashboard_base.html" %}
+
+{% block title %}Staff Rosters{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Staff Rosters</h1>
+  {% include "staff_management/components/_roster.html" %}
+</div>
+{% endblock %}

@@ -266,10 +266,9 @@
 
       <div class="divider">Or continue with</div>
 
-      <!-- Google Sign-In -->
-      <form method="post" action="{{ url_for('auth_bp.login_google') }}" class="w-full" aria-label="Google Sign In">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <button type="submit" class="google-btn">
+      <!-- Google Sign-In (JS-driven via google_auth.js; no form POST) -->
+      <div class="w-full" style="display:flex;justify-content:center;">
+        <button type="button" id="google-signin-btn" class="google-btn" aria-label="Sign in with Google">
           <!-- Inline Google "G" SVG to avoid 404 and satisfy CSP -->
           <svg class="google-icon" viewBox="0 0 533.5 544.3" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" role="img">
             <path fill="#4285F4" d="M533.5 278.4c0-17.4-1.6-34.1-4.6-50.2H272.1v95.0h146.9c-6.3 34.1-25.3 63.1-53.9 82.4l87.1 67.6c50.8-46.9 80.3-116 80.3-194.8z"/>
@@ -279,9 +278,20 @@
           </svg>
           <span>Sign in with Google</span>
         </button>
-      </form>
+      </div>
     </div>
   </div>
+
+  <!-- Error Modal -->
+  <div id="error-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10000;">
+    <div style="background:#fff;border-radius:12px;padding:2rem;max-width:400px;width:90%;text-align:center;">
+      <h2 id="error-title" style="color:#dc2626;margin:0 0 .5rem;font-size:1.25rem;"></h2>
+      <p id="error-message" style="color:#374151;margin:0 0 1rem;font-size:.95rem;"></p>
+      <button onclick="closeModal('error-modal')" style="background:var(--brand-accent);color:#fff;border:none;border-radius:.5rem;padding:.5rem 1.5rem;cursor:pointer;font-weight:600;">OK</button>
+    </div>
+  </div>
+  {# Ensure hidden state overrides flex display for error modal #}
+  <style {{ nonce_attr() }}>#error-modal.hidden { display: none !important; }</style>
 
   <!-- Loading Overlay -->
   <div id="loading-overlay" class="loading-overlay hidden">
@@ -289,6 +299,9 @@
       <i class="fas fa-spinner fa-spin"></i>
     </div>
   </div>
+
+  <!-- Google Identity Services (GIS) library -->
+  <script {{ nonce_attr() }} src="https://accounts.google.com/gsi/client" async defer></script>
 
   <!-- Auth JS (nonced, CSP-safe) -->
   <script {{ nonce_attr() }} src="{{ url_for('static', filename='js/auth/auth.js') }}" defer></script>
