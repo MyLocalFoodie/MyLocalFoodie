@@ -1,12 +1,16 @@
-// Google Authentication Integration (Google Identity Services)
-// Uses the modern google.accounts.id API (replaces deprecated gapi.auth2)
+/**
+ * Google Authentication Integration (Modern GIS Version)
+ *
+ * This script handles Google Sign-In using the modern Google Identity Services (GIS) library.
+ * It maintains backward compatibility with existing styling and function names where possible.
+ */
 
 'use strict';
 
 // Track initialization state
-let googleAuthInitialized = false;
-let googleAuthInitializing = false;
-let googleConfig = null;
+var googleAuthInitialized = false;
+var googleAuthInitializing = false;
+var googleConfig = null;
 
 /**
  * Fetch Google OAuth config from the server.
@@ -29,7 +33,25 @@ function fetchGoogleConfig() {
 }
 
 /**
+ * Helper to dynamically load external scripts.
+ * @param {string} src - URL of the script to load
+ * @returns {Promise} Resolves when script is loaded
+ */
+function loadScript(src) {
+  return new Promise(function (resolve, reject) {
+    var script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.defer = true;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+/**
  * Initialize Google Identity Services.
+ * Fetches configuration from the server and loads the GIS library if needed.
  */
 function initGoogleAuth() {
   if (googleAuthInitialized) return Promise.resolve();
@@ -48,11 +70,16 @@ function initGoogleAuth() {
 
   return fetchGoogleConfig()
     .then(function (config) {
-      // google.accounts.id is loaded from https://accounts.google.com/gsi/client
+      // Load the GIS library dynamically if not already present
       if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
-        throw new Error('Google Identity Services library not loaded');
+        return loadScript('https://accounts.google.com/gsi/client').then(function () {
+          return config;
+        });
       }
-
+      return config;
+    })
+    .then(function (config) {
+      // Initialize the Google Identity Services client
       google.accounts.id.initialize({
         client_id: config.client_id,
         callback: handleCredentialResponse,
@@ -62,10 +89,12 @@ function initGoogleAuth() {
 
       googleAuthInitialized = true;
       googleAuthInitializing = false;
+      console.log('Google Auth initialized successfully');
     })
     .catch(function (error) {
       console.error('Google Auth initialization error:', error);
       googleAuthInitializing = false;
+      showError('Authentication Error', 'Failed to initialize Google authentication. Please refresh the page.');
       return Promise.reject(error);
     });
 }
@@ -107,9 +136,11 @@ function handleCredentialResponse(response) {
     .then(function (data) {
       if (data.success) {
         localStorage.removeItem('redirect_after_login');
+        // Store authentication token if provided
         if (data.token) {
           sessionStorage.setItem('access_token', data.token);
         }
+        // Redirect to the URL provided by the server
         window.location.href = data.redirect_url;
       } else {
         showError('Authentication failed', data.message || 'Unable to verify your Google account.');
@@ -194,12 +225,22 @@ function handleGoogleSignIn(event) {
     });
 }
 
+/**
+ * Show error message to user.
+ * Supports login-errors element, error modal, or falls back to alert.
+ */
 function showError(title, message) {
+  // Try inline login-errors element first
+  var loginErrors = document.getElementById('login-errors');
   var modal = document.getElementById('error-modal');
   var titleEl = document.getElementById('error-title');
   var messageEl = document.getElementById('error-message');
 
-  if (modal && titleEl && messageEl) {
+  if (loginErrors) {
+    loginErrors.classList.remove('hidden');
+    var errorMessage = loginErrors.querySelector('p');
+    if (errorMessage) errorMessage.textContent = title + ': ' + message;
+  } else if (modal && titleEl && messageEl) {
     titleEl.textContent = title;
     messageEl.textContent = message;
     modal.classList.remove('hidden');
@@ -208,6 +249,10 @@ function showError(title, message) {
   }
 }
 
+/**
+ * Close a modal by its element ID.
+ * @param {string} modalId - The ID of the modal element to hide
+ */
 function closeModal(modalId) {
   var modal = document.getElementById(modalId);
   if (modal) {
@@ -215,6 +260,10 @@ function closeModal(modalId) {
   }
 }
 
+/**
+ * Retrieve the CSRF token from the page meta tag.
+ * @returns {string} The CSRF token value or empty string
+ */
 function getCSRFToken() {
   var token = document.querySelector('meta[name="csrf-token"]');
   return token ? token.content : '';
@@ -222,8 +271,8 @@ function getCSRFToken() {
 
 // Initialize when the document is ready
 document.addEventListener('DOMContentLoaded', function () {
-  // Set up event listeners for Google sign-in buttons
-  var googleButtons = document.querySelectorAll('#google-signin-btn, .google-signin-btn');
+  // Set up event listeners for Google sign-in buttons (all known selectors)
+  var googleButtons = document.querySelectorAll('#google-signin-btn, .google-signin-btn, .google-btn');
   googleButtons.forEach(function (button) {
     button.addEventListener('click', handleGoogleSignIn);
   });

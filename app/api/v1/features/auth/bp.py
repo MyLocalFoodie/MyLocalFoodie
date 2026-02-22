@@ -79,6 +79,13 @@ except Exception:
 try:
     from app.utils.google_utils import validate_google_token
     HAS_GOOGLE_OAUTH = True
+except ImportError:
+    # Try relative import if absolute fails
+    try:
+        from ....utils.google_utils import validate_google_token
+        HAS_GOOGLE_OAUTH = True
+    except Exception:
+        HAS_GOOGLE_OAUTH = False
 except Exception:
     HAS_GOOGLE_OAUTH = False
 

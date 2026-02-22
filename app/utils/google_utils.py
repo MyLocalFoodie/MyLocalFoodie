@@ -53,6 +53,14 @@ def _get_client_id() -> Optional[str]:
     """Resolve the Google Client ID from Flask app config or environment."""
     try:
         from flask import current_app
+        # Try specific config first (GoogleOAuthConfig module)
+        try:
+            from app.config.auth.google_oauth_config import GoogleOAuthConfig
+            if GoogleOAuthConfig.GOOGLE_CLIENT_ID:
+                return GoogleOAuthConfig.GOOGLE_CLIENT_ID
+        except ImportError:
+            pass
+
         client_id = current_app.config.get("GOOGLE_CLIENT_ID")
         if client_id:
             return client_id
@@ -124,6 +132,7 @@ def validate_google_token(token: str) -> Optional[Dict[str, Any]]:
         )
 
         return {
+            # Core Google ID token fields
             "sub": id_info.get("sub"),
             "email": id_info.get("email"),
             "email_verified": id_info.get("email_verified", False),
@@ -133,7 +142,10 @@ def validate_google_token(token: str) -> Optional[Dict[str, Any]]:
             "picture": id_info.get("picture", ""),
             "iss": issuer,
             "aud": id_info.get("aud"),
-            # Map to fields expected by AuthUtils.initialize_session
+            # Convenience fields for MyLocalFoodie compatibility
+            "openId": id_info.get("sub"),
+            "loginMethod": "google",
+            # Fields expected by AuthUtils.initialize_session
             "work_email": id_info.get("email"),
             "first_name": id_info.get("given_name", id_info.get("name", "")),
             "preferred_name": id_info.get("given_name", ""),
