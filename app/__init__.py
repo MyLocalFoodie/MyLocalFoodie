@@ -250,7 +250,18 @@ def create_app(config_name: Optional[str] = None) -> Flask:
             raise
 
     try:
-        # 2) Ensure Maestro Personas API is mounted if auto-registry didn't find it
+        # 2a) Ensure Maestro API blueprint is mounted if auto-registry didn't find it
+        if "maestro" not in app.blueprints:
+            from app.api.v1.features.maestro.bp import bp as maestro_bp
+            app.register_blueprint(maestro_bp, url_prefix="/api/v1/maestro")
+            logger.info("Fallback: registered 'maestro' blueprint at '/api/v1/maestro'")
+    except Exception as e:
+        logger.error(f"Failed to register fallback maestro blueprint: {str(e)}")
+        if config_name == 'production':
+            raise
+
+    try:
+        # 2b) Ensure Maestro Personas API is mounted if auto-registry didn't find it
         if "maestro_personas" not in app.blueprints:
             from app.api.v1.features.maestro.personas import maestro_personas_bp  # FIX: Use plural 'features' (correct directory name)
             # Use configured prefix or default to /api/v1/personas
