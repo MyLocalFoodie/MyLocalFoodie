@@ -1,26 +1,30 @@
 # app/api/v1/feature/maestro/bp.py
 # -*- coding: utf-8 -*-
 """
-Maestro feature blueprint (production-grade).
+Maestro feature blueprint (production-grade, dual-provider).
 
 - URL prefix: /api/v1/maestro
 - Health probe:  GET  /api/v1/maestro/health
+- Providers:     GET  /api/v1/maestro/providers
 - Chat endpoint: POST /api/v1/maestro/chat     (JSON)
 - Compat route:  POST /api/v1/maestro/respond  (JSON or multipart FormData)
 
-Enhancements:
-- Persona system prompt is now loaded from:
+Dual-Provider Support:
+- Requests may include an optional ``provider`` field ("openai" or "bedrock")
+  to select the backend LLM provider at runtime.
+- When omitted, the default provider is used (configurable via
+  MAESTRO_DEFAULT_PROVIDER env var or Flask config).
+- Full backwards compatibility: existing clients that do not send ``provider``
+  continue to work with the OpenAI path exactly as before.
+
+Persona system prompt is loaded from:
     app/api/v1/chatbot/references/personas/<persona-id>/** (preferred)
     or app/api/v1/chatbot/references/personas/<persona-id>.{md,yml,yaml} (fallback)
 
-- Optional agentic RAG support:
-    If the MongoDB vector-based Maestro agent is available
-    (app.api.v1.chatbot.services.maestro.maestro_agent.generate_maestro_response
-     or the legacy app.api.v1.chatbot.services.maestro_agent.generate_maestro_response),
-    /chat and /respond will use it to perform retrieval-augmented generation
-    backed by MongoDB Vector Search and chat memory.
-    If anything fails, the blueprint falls back to the legacy generate_response()
-    pipeline to preserve compatibility.
+Optional agentic RAG support (OpenAI provider):
+    If the MongoDB vector-based Maestro agent is available, the OpenAI provider
+    will use retrieval-augmented generation backed by MongoDB Vector Search.
+    If anything fails, it falls back to the legacy generate_response() pipeline.
 """
 
 from __future__ import annotations
@@ -42,6 +46,19 @@ from app.api.v1.chatbot.responses import (
     ChatResponse,
     generate_response,
 )
+
+# ---------------------------------------------------------------------------
+# Dual-provider system — unified interface over OpenAI and Bedrock providers
+# ---------------------------------------------------------------------------
+try:
+    from app.api.v1.features.chatbot.providers import (
+        get_provider,
+        get_available_providers,
+        get_default_provider_name,
+    )
+    _PROVIDERS_AVAILABLE = True
+except Exception:  # pragma: no cover - import guard
+    _PROVIDERS_AVAILABLE = False
 
 # ---------------------------------------------------------------------------
 # Optional import: agentic RAG planner (MongoDB Vector Search + memory)
@@ -118,12 +135,13 @@ def _parse_incoming() -> Tuple[
     List[Any],
     Optional[Any],
     Optional[str],
+    Optional[str],
 ]:
     """
     Parse request payload from either JSON or multipart/form-data.
 
     Returns:
-        (message, persona, model, temperature, history, file_obj, session_id)
+        (message, persona, model, temperature, history, file_obj, session_id, provider)
     """
     msg: Optional[str] = None
     persona: str = "default"  # default means "no special system prompt"
@@ -132,6 +150,7 @@ def _parse_incoming() -> Tuple[
     history: List[Any] = []
     file_obj: Optional[Any] = None
     session_id: Optional[str] = None
+    provider: Optional[str] = None
 
     ctype = (request.content_type or "").lower()
 
@@ -148,6 +167,9 @@ def _parse_incoming() -> Tuple[
         sid = (request.form.get("session_id") or "").strip()
         if sid:
             session_id = sid
+        prov = (request.form.get("provider") or "").strip()
+        if prov:
+            provider = prov
 
     else:
         # JSON body
@@ -164,8 +186,11 @@ def _parse_incoming() -> Tuple[
         sid = (payload.get("session_id") or "").strip()
         if sid:
             session_id = sid
+        prov = (payload.get("provider") or "").strip()
+        if prov:
+            provider = prov
 
-    return msg, persona, model, temperature, history, file_obj, session_id
+    return msg, persona, model, temperature, history, file_obj, session_id, provider
 
 
 def _to_messages(
@@ -308,72 +333,115 @@ def _generate_and_log(
     temperature: Optional[float],
     history: List[Any],
     session_id: Optional[str] = None,
-) -> Tuple[str, int]:
+    provider_name: Optional[str] = None,
+) -> Tuple[str, int, str]:
     """
     Generate assistant reply and log the conversation turn.
 
-    - First tries the agentic RAG pipeline via generate_maestro_response
-      (MongoDB Vector Search + memory).
-    - If unavailable or fails, falls back to the legacy generate_response(...)
-      which uses the persona system prompt only.
+    Dual-provider flow:
+    1. If the provider system is available and a provider is specified (or a
+       non-default provider is configured), delegate entirely to the provider.
+    2. Otherwise, use the legacy path:
+       - First tries the agentic RAG pipeline via generate_maestro_response.
+       - Falls back to generate_response() (OpenAI Chat Completions).
 
-    Returns (reply_text, latency_ms).
+    Returns (reply_text, latency_ms, provider_used).
     """
     started = time.perf_counter()
 
-    # Load persona system prompt once (used in legacy path and for logging meta)
+    # Load persona system prompt once
     system_prompt = _load_system_prompt_for_persona(persona)
-    current_app.logger.debug(f"[PERSONA DEBUG] Loaded system prompt for persona='{persona}': {len(system_prompt) if system_prompt else 0} chars")
+    current_app.logger.debug(
+        "[PERSONA DEBUG] Loaded system prompt for persona='%s': %d chars",
+        persona,
+        len(system_prompt) if system_prompt else 0,
+    )
 
     reply_text: Optional[str] = None
     used_agentic: bool = False
+    provider_used: str = "openai"  # default label for legacy path
 
-    # ----------------- Preferred: agentic RAG path ----------------- #
-    if _MAESTRO_AGENT_AVAILABLE and generate_maestro_response is not None:
+    # --------------- Provider-based path (new dual-provider) --------------- #
+    if _PROVIDERS_AVAILABLE and provider_name:
         try:
-            sid = session_id or uuid.uuid4().hex
-            # Agent handles its own memory + tool selection (vector search vs none)
-            # ✅ Pass loaded system_prompt to ensure persona content is applied
-            current_app.logger.debug(f"[PERSONA DEBUG] Calling generate_maestro_response with persona_name='{persona}', system_prompt length={len(system_prompt) if system_prompt else 0}")
-            reply_text = generate_maestro_response(
-                session_id=sid,
-                user_input=msg,
-                persona_name=persona or None,
-                persona_system_prompt=system_prompt,
+            prov = get_provider(provider_name)
+            current_app.logger.info(
+                "maestro.chat: using provider '%s' for request", prov.name
             )
-            current_app.logger.debug(f"[PERSONA DEBUG] Received response from agent, length={len(reply_text) if reply_text else 0}")
-            used_agentic = True
+
+            result = prov.generate(
+                message=msg,
+                persona=persona,
+                system_prompt=system_prompt,
+                model=model,
+                temperature=temperature,
+                history=history if history else None,
+                session_id=session_id,
+            )
+
+            reply_text = result.text
+            used_agentic = result.agentic_rag
+            provider_used = result.provider
+
         except Exception as exc:
-            used_agentic = False
             current_app.logger.warning(
-                "maestro.chat: agentic RAG pipeline failed; falling back to legacy: %s",
+                "maestro.chat: provider '%s' failed; falling back to legacy: %s",
+                provider_name,
                 exc,
             )
+            # Fall through to legacy path below
 
-    # ----------------- Legacy path (no vector / no agent) ----------------- #
+    # --------- Legacy path (backwards compatible, no provider param) ------- #
     if reply_text is None:
-        messages = _to_messages(msg, history)
+        # Preferred: agentic RAG path
+        if _MAESTRO_AGENT_AVAILABLE and generate_maestro_response is not None:
+            try:
+                sid = session_id or uuid.uuid4().hex
+                current_app.logger.debug(
+                    "[PERSONA DEBUG] Calling generate_maestro_response with "
+                    "persona_name='%s', system_prompt length=%d",
+                    persona,
+                    len(system_prompt) if system_prompt else 0,
+                )
+                reply_text = generate_maestro_response(
+                    session_id=sid,
+                    user_input=msg,
+                    persona_name=persona or None,
+                    persona_system_prompt=system_prompt,
+                )
+                used_agentic = True
+                provider_used = "openai"
+            except Exception as exc:
+                used_agentic = False
+                current_app.logger.warning(
+                    "maestro.chat: agentic RAG pipeline failed; "
+                    "falling back to legacy: %s",
+                    exc,
+                )
 
-        resp: ChatResponse = generate_response(
-            messages=messages,
-            system_prompt=system_prompt,
-            model=model,
-            temperature=temperature,
-        )
+        # Fallback: direct OpenAI Chat Completions
+        if reply_text is None:
+            messages = _to_messages(msg, history)
 
-        # If the underlying call failed gracefully, raise so we surface a 500 with context
-        if (resp.finish_reason or "").lower() == "error" and not resp.text:
-            raise RuntimeError(
-                f"LLM call failed: {resp.raw.get('error') or 'unknown'}"
+            resp: ChatResponse = generate_response(
+                messages=messages,
+                system_prompt=system_prompt,
+                model=model,
+                temperature=temperature,
             )
 
-        reply_text = (
-            resp.text if isinstance(resp.text, str) else str(resp.text or "")
-        )
+            if (resp.finish_reason or "").lower() == "error" and not resp.text:
+                raise RuntimeError(
+                    f"LLM call failed: {resp.raw.get('error') or 'unknown'}"
+                )
 
-    # ----------------- Best-effort logging; never break flow ----------------- #
+            reply_text = (
+                resp.text if isinstance(resp.text, str) else str(resp.text or "")
+            )
+            provider_used = "openai"
+
+    # --------------- Best-effort logging; never break flow ----------------- #
     try:
-        # Local import avoids circular on startup
         from app.api.v1.chatbot.conversation_logger import ConversationLogger
 
         ConversationLogger.log_turn(
@@ -386,6 +454,7 @@ def _generate_and_log(
                 "temperature": temperature,
                 "persona_prompt": bool(system_prompt),
                 "agentic_rag": used_agentic,
+                "provider": provider_used,
             },
         )
     except Exception as exc:
@@ -394,7 +463,7 @@ def _generate_and_log(
         )
 
     latency_ms = int((time.perf_counter() - started) * 1000)
-    return reply_text, latency_ms
+    return reply_text, latency_ms, provider_used
 
 
 # ---------------------------- Routes ---------------------------- #
@@ -402,14 +471,56 @@ def _generate_and_log(
 
 @bp.get("/health")
 def health():
+    """Health probe with dual-provider status."""
+    provider_info = {}
+    default_provider = "openai"
+    if _PROVIDERS_AVAILABLE:
+        try:
+            provider_info = get_available_providers()
+            default_provider = get_default_provider_name()
+        except Exception:
+            pass
+
     return (
         jsonify(
             {
                 "ok": True,
                 "feature": "maestro",
-                "version": "1.2.1",  # bumped for services layout compatibility
+                "version": "2.0.0",  # bumped for dual-provider support
+                "dual_provider": _PROVIDERS_AVAILABLE,
+                "default_provider": default_provider,
                 "agentic_rag_enabled": _MAESTRO_AGENT_AVAILABLE,
                 "maestro_agent_available": _MAESTRO_AGENT_AVAILABLE,
+                "providers": provider_info,
+            }
+        ),
+        200,
+    )
+
+
+@bp.get("/providers")
+def providers():
+    """List available chat providers and their health status."""
+    if not _PROVIDERS_AVAILABLE:
+        return (
+            jsonify(
+                {
+                    "ok": True,
+                    "providers": {
+                        "openai": {"provider": "openai", "available": True},
+                    },
+                    "default": "openai",
+                }
+            ),
+            200,
+        )
+
+    return (
+        jsonify(
+            {
+                "ok": True,
+                "providers": get_available_providers(),
+                "default": get_default_provider_name(),
             }
         ),
         200,
@@ -421,12 +532,11 @@ def health():
 @sanitize_request_json()  # ✅ Prevent NoSQL injection
 def chat():
     """
-    Original JSON endpoint. Returns original `output` field plus compatibility aliases.
+    JSON chat endpoint with dual-provider support.
 
-    NEW (backward-compatible):
-    - Accepts optional "session_id" in the JSON body to enable persistent
-      MongoDB-backed chat memory in the agentic RAG pipeline.
-      If omitted, a per-request session id is generated.
+    Accepts optional fields:
+    - ``provider``: ``"openai"`` | ``"bedrock"`` (default from config)
+    - ``session_id``: persistent memory key for agentic RAG pipeline
     """
     payload: Dict[str, Any] = request.get_json(silent=True) or {}
     msg = (payload.get("message") or "").strip()
@@ -441,15 +551,17 @@ def chat():
         return _unprocessable("Field 'history' must be an array if provided")
 
     session_id: Optional[str] = (payload.get("session_id") or "").strip() or None
+    provider_name: Optional[str] = (payload.get("provider") or "").strip() or None
 
     try:
-        reply, latency_ms = _generate_and_log(
+        reply, latency_ms, provider_used = _generate_and_log(
             msg=msg,
             persona=persona,
             model=model,
             temperature=temperature,
             history=history,
             session_id=session_id,
+            provider_name=provider_name,
         )
     except Exception as exc:
         return _server_error("Failed to generate response", exc=exc)
@@ -462,8 +574,8 @@ def chat():
                 "reply": reply,
                 "response": reply,
                 "persona": persona,
+                "provider": provider_used,
                 "usage": {"latency_ms": latency_ms},
-                # Keep shape; you can optionally echo session_id later if desired.
             }
         ),
         200,
@@ -478,10 +590,11 @@ def respond():
     Compatibility endpoint: accepts multipart/form-data (FormData) or JSON.
     Mirrors /chat behavior but tolerates file uploads from the browser.
 
-    NEW (backward-compatible):
-    - Accepts optional "session_id" for memory when using the agentic RAG pipeline.
+    Dual-provider support via optional ``provider`` field.
     """
-    msg, persona, model, temperature, history, file_obj, session_id = _parse_incoming()
+    msg, persona, model, temperature, history, file_obj, session_id, provider_name = (
+        _parse_incoming()
+    )
 
     if not msg:
         return _bad_request("Field 'message' is required")
@@ -502,13 +615,14 @@ def respond():
         pass
 
     try:
-        reply, latency_ms = _generate_and_log(
+        reply, latency_ms, provider_used = _generate_and_log(
             msg=msg,
             persona=persona,
             model=model,
             temperature=temperature,
             history=history,
             session_id=session_id,
+            provider_name=provider_name,
         )
     except Exception as exc:
         return _server_error("Failed to generate response", exc=exc)
@@ -522,6 +636,7 @@ def respond():
                 "message": reply,
                 "output": reply,
                 "persona": persona,
+                "provider": provider_used,
                 "usage": {"latency_ms": latency_ms},
             }
         ),

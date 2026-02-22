@@ -532,6 +532,28 @@
       <span id="persona-status" class="sr-only" role="status" aria-live="polite"></span>
     </div>
 
+    <!-- Provider Selection Section -->
+    <div class="persona-section" style="border-top: 1px solid var(--color-border); padding-top: 1rem;">
+      <label for="provider-dropdown" class="section-label">AI Provider</label>
+
+      <select id="provider-dropdown" name="provider" aria-label="Select AI provider"
+              style="width:100%;padding:0.75rem 1rem;border:1.5px solid var(--color-border);border-radius:0.5rem;background:var(--color-bg);color:var(--color-text);font-size:0.875rem;cursor:pointer;transition:var(--transition);appearance:none;background-image:url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e&quot;);background-position:right 0.5rem center;background-repeat:no-repeat;background-size:1.5em 1.5em;padding-right:2.5rem;">
+        <option value="openai" selected>OpenAI (GPT)</option>
+        <option value="bedrock">Amazon Bedrock (Claude)</option>
+      </select>
+
+      <!-- Hidden input for JS access -->
+      <input type="hidden" id="provider-select" value="openai" />
+
+      <div id="provider-badge" class="selected-persona-badge active" style="margin-top:0.75rem;">
+        <span class="persona-icon" id="provider-badge-icon">🟢</span>
+        <div class="persona-info">
+          <div class="persona-name" id="provider-badge-name">OpenAI</div>
+          <div class="persona-role" id="provider-badge-role">GPT-powered responses</div>
+        </div>
+      </div>
+    </div>
+
     <!-- Tips Section -->
     <div class="tips-section">
       <h3 class="tips-title">Quick Tips</h3>
@@ -724,6 +746,41 @@
       if (savedPersona && personas[savedPersona]) {
         dropdown.value = savedPersona;
         dropdown.dispatchEvent(new Event('change'));
+      }
+    })();
+
+    // --- Provider dropdown handler ---
+    (function() {
+      var provDropdown = document.getElementById('provider-dropdown');
+      var provHidden = document.getElementById('provider-select');
+      var provBadgeIcon = document.getElementById('provider-badge-icon');
+      var provBadgeName = document.getElementById('provider-badge-name');
+      var provBadgeRole = document.getElementById('provider-badge-role');
+
+      var providers = {
+        'openai':  { icon: '🟢', name: 'OpenAI',         role: 'GPT-powered responses' },
+        'bedrock': { icon: '🔵', name: 'Amazon Bedrock',  role: 'Claude-powered responses via AWS' }
+      };
+
+      provDropdown.addEventListener('change', function() {
+        var val = this.value;
+        if (val && providers[val]) {
+          provHidden.value = val;
+          provBadgeIcon.textContent = providers[val].icon;
+          provBadgeName.textContent = providers[val].name;
+          provBadgeRole.textContent = providers[val].role;
+          localStorage.setItem('maestro_provider', val);
+          document.dispatchEvent(new CustomEvent('maestro:provider-changed', {
+            detail: { id: val }
+          }));
+        }
+      });
+
+      // Restore saved provider
+      var saved = localStorage.getItem('maestro_provider');
+      if (saved && providers[saved]) {
+        provDropdown.value = saved;
+        provDropdown.dispatchEvent(new Event('change'));
       }
     })();
   </script>

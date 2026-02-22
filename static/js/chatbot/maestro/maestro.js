@@ -58,6 +58,7 @@
     personaSelect:   $('#persona-select'),
     personaForm:     $('#persona-form'),
     statusRegion:    $('#maestro-status'),
+    providerSelect:  $('#provider-select'),
   };
 
   // Validate required UI
@@ -137,6 +138,12 @@
   function currentPersona() {
     if (!els.personaSelect) return '';
     const v = els.personaSelect.value || '';
+    return v.trim();
+  }
+
+  function currentProvider() {
+    if (!els.providerSelect) return '';
+    const v = els.providerSelect.value || '';
     return v.trim();
   }
 
@@ -330,18 +337,18 @@
    * @param {string} options.role - 'user' | 'bot' | 'system'
    * @param {string} [options.attachmentName] - Optional file name if message has attachment
    */
-  function renderMessage({ text, role, attachmentName }) {
+  function renderMessage({ text, role, attachmentName, providerLabel }) {
     hideEmptyState();
     hideTypingIndicator();
-    
+
     // Main container
     const container = document.createElement('div');
     container.className = `message-container ${role}-container`;
-    
+
     // Message wrapper
     const wrapper = document.createElement('div');
     wrapper.className = 'message-bubble-wrapper';
-    
+
     // For user and bot messages, add avatar
     if (role === 'user' || role === 'bot') {
       const avatar = document.createElement('div');
@@ -350,14 +357,15 @@
       avatar.setAttribute('aria-hidden', 'true');
       container.appendChild(avatar);
     }
-    
+
     // Timestamp tag (not for system messages)
     if (role !== 'system') {
       const tag = document.createElement('div');
       tag.className = 'message-tag';
       const ts = nowClock();
       const senderLabel = role === 'user' ? 'You' : 'Maestro';
-      tag.textContent = `${senderLabel} • ${ts}`;
+      const providerSuffix = (role === 'bot' && providerLabel) ? ` via ${providerLabel}` : '';
+      tag.textContent = `${senderLabel}${providerSuffix} • ${ts}`;
       wrapper.appendChild(tag);
     }
     
@@ -444,10 +452,13 @@
       return;
     }
 
+    const provider = currentProvider();
+
     const form = new FormData();
     if (text) form.append('message', text);
     if (persona) form.append('persona', persona);
-    
+    if (provider) form.append('provider', provider);
+
     const attachmentName = selectedFile ? selectedFile.name : null;
     if (selectedFile) form.append('file', selectedFile);
 
@@ -478,7 +489,8 @@
       hideTypingIndicator();
       
       const botText = (data && (data.reply || data.response || data.message)) || '(no response)';
-      renderMessage({ text: botText, role: 'bot' });
+      const providerLabel = (data && data.provider) ? data.provider : '';
+      renderMessage({ text: botText, role: 'bot', providerLabel: providerLabel });
       announce('Response received from Maestro.');
     } catch (e) {
       console.error('Maestro send error:', e);
@@ -717,6 +729,14 @@
       const personaId = e.detail?.id;
       if (personaId) {
         announce(`Switched to ${personaId} persona`);
+      }
+    });
+
+    // Listen for provider changes from the left panel
+    document.addEventListener('maestro:provider-changed', (e) => {
+      const providerId = e.detail?.id;
+      if (providerId) {
+        announce(`Switched to ${providerId} provider`);
       }
     });
   }
