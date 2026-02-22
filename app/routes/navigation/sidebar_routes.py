@@ -27,6 +27,7 @@ Notes
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, current_app
 from werkzeug.routing import BuildError
@@ -285,6 +286,31 @@ def settings_security():
 # -----------------------------------------------------------------------------
 # Maestro Chat page (renders template only; no personas logic here)
 # -----------------------------------------------------------------------------
+
+# Available AI models exposed to the Maestro chat UI.
+# Each entry: id (sent to backend), label (display), description, default flag.
+_MAESTRO_AVAILABLE_MODELS = [
+    {
+        "id": "gpt-4o",
+        "label": "GPT-4o",
+        "description": "Most capable model, best for complex tasks",
+        "default": True,
+    },
+    {
+        "id": "gpt-4o-mini",
+        "label": "GPT-4o Mini",
+        "description": "Fast and cost-effective for everyday tasks",
+        "default": False,
+    },
+    {
+        "id": "gpt-4-turbo",
+        "label": "GPT-4 Turbo",
+        "description": "High performance with extended context window",
+        "default": False,
+    },
+]
+
+
 @sidebar_bp.get("/maestro-chat")
 def maestro_chat():
     """
@@ -292,6 +318,7 @@ def maestro_chat():
 
     Resolves the backend send URL defensively so template rendering never
     crashes if an endpoint is temporarily missing or renamed.
+    Passes available AI models for the model selector dropdown.
     """
     default_send_url = "/api/v1/maestro/chat"
     send_url = default_send_url
@@ -310,9 +337,20 @@ def maestro_chat():
                 default_send_url,
             )
 
+    # Find the default model for template convenience variables
+    default_model_entry = next(
+        (m for m in _MAESTRO_AVAILABLE_MODELS if m.get("default")),
+        _MAESTRO_AVAILABLE_MODELS[0],
+    )
+
     return render_template(
         "chatbot/maestro.html",
         maestro_send_url=send_url,
+        available_models=_MAESTRO_AVAILABLE_MODELS,
+        available_models_json=json.dumps(_MAESTRO_AVAILABLE_MODELS),
+        default_model=default_model_entry["id"],
+        default_model_label=default_model_entry["label"],
+        default_model_desc=default_model_entry["description"],
     )
 
 # -----------------------------------------------------------------------------
