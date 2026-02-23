@@ -1,26 +1,114 @@
 # .CLAUDE.md - Project Configuration & Orchestration
 
-**Version:** 2.0  
-**Last Updated:** 2025-11-17  
+**Version:** 3.0
+**Last Updated:** 2026-02-23
 **Scope:** Root orchestrator and sole source of truth
 
 ---
 
 ## 1. Purpose & Identity
 
-This file governs all Claude operations within the project: session management, context persistence, autonomous agent usage, and operational workflows. It supersedes any conflicting instructions and enforces consistent orchestration.
+This file governs all Claude operations within the MyLocalFoodie project: session management, context persistence, autonomous agent usage, and operational workflows. It supersedes any conflicting instructions and enforces consistent orchestration.
+
+**Project:** MyLocalFoodie (Le Repertoire) — a hospitality business and venue management platform built with Flask and MongoDB. Features include company/venue/employee onboarding, AI-powered chat (Maestro) with persona system, calendar management, recipe costing/search, staff directory, and menu development tools.
 
 ---
 
-## 2. Ignored Directories
+## 2. Technical Stack
+
+### Backend
+- **Framework:** Flask 2.3.2 (factory pattern via `create_app()` in `app/__init__.py`)
+- **Entry Point:** `run.py` (loads .env, optional import verification, starts dev server)
+- **Database:** MongoDB Atlas (replica set) via MongoEngine 0.29.1 ODM + PyMongo 4.5.0
+- **Caching:** Redis 5.0.0 with LangCache integration
+- **Authentication:** JWT (PyJWT 2.8.0) + Google OAuth 2.0 (GIS with server-side validation)
+- **Security:** BCrypt password hashing, CSRF (Flask-WTF), CSP nonces, security headers middleware, input sanitisation, NoSQL injection prevention
+- **WSGI Servers:** Gunicorn 21.2.0, Waitress 3.0.2
+- **AI Providers:** Dual-provider chatbot — OpenAI API (openai 1.35.12) + AWS Bedrock (boto3 1.35.0)
+- **Async:** aiohttp 3.9.5, motor 3.3.0 (async MongoDB)
+
+### Frontend
+- **Templates:** Jinja2 (root-level `/templates/` directory)
+- **Styling:** Tailwind CSS 3.4.x (built via npm, utility-first)
+- **JavaScript:** Vanilla JS (root-level `/static/js/`)
+- **Assets:** Root-level `/static/` (css, js, img, fonts, tw)
+
+### Testing
+- **Framework:** pytest 8.3.4 with pytest-flask, pytest-cov
+- **Mocking:** mongomock 4.1.2 for MongoDB
+- **Markers:** permissions, models, services, integration, slow
+- **Config:** `pytest.ini` at project root
+
+### Build & Tooling
+- **CSS Build:** `npm run build:css` (Tailwind → minified output)
+- **CSS Watch:** `npm run watch:css` (development mode)
+- **CI Gate:** `ci/registry_gate.py` (registry validation)
+- **RAG Ingest:** `rag_ingest/` (PDF conversion tooling)
+
+---
+
+## 3. Application Architecture
+
+### App Factory Pattern
+```
+run.py → app/__init__.py:create_app() → Config → MongoDB → Redis → CSP → CSRF
+  → Config Registry → Services Registry → Personas Registry
+  → Blueprint Auto-Discovery (API v1 features) → Route Auto-Discovery (UI routes)
+  → Fallback registrations → Error handlers → Context processors → Security headers
+```
+
+### Auto-Discovery Registries (`app/registries/`)
+| Registry | Purpose | Location |
+|----------|---------|----------|
+| **Blueprint** | Auto-discovers and registers Flask blueprints from feature packages | `registries/blueprint/` |
+| **Config** | Auto-loads configuration modules | `registries/config/` |
+| **Models** | Auto-registers MongoEngine models | `registries/models/` |
+| **Modules** | Discovers application modules | `registries/modules/` |
+| **Personas** | Auto-loads chatbot persona definitions | `registries/personas/` |
+| **Routes** | Auto-discovers UI route blueprints | `registries/routes/` |
+| **Services** | Auto-loads service layer modules | `registries/services/` |
+| **Utils** | Discovers utility modules | `registries/utils/` |
+
+### API Features (`app/api/v1/features/`)
+| Feature | Description | Status |
+|---------|-------------|--------|
+| `allergen_search` | Allergen lookup and search | Active |
+| `auth` | Authentication (login, registration) | Active |
+| `calendar` | Calendar management with RBAC access policy | Core ready, tests pending |
+| `chatbot` | Dual-provider AI chat (Anthropic + OpenAI + Bedrock) | Active |
+| `maestro` | AI persona-driven chat system with persona blueprints | Active |
+| `onboarding` | Company → Venue → Employee onboarding with ID generation | Core backend ready |
+| `product_search` | Product search (MongoDB-dependent) | Active |
+| `recipe_coster` | Recipe costing calculations | Active |
+| `recipe_search` | Recipe search (known issue: broken) | Needs fix |
+| `repositories` | Repository pattern implementations | Active |
+| `staff_directory` | Staff directory management | Active |
+| `tags_search` | Tag-based search (MongoDB-dependent) | Active |
+
+### UI Routes (`app/routes/`)
+`allergens`, `main`, `menu_dev`, `navigation` (sidebar), `onboarding`, `recipe`, `resources`, `search`, `staff_directory`
+
+### Models (`app/models/`)
+`allergens`, `business_entities` (companies, employees, venues, locations, work areas), `calendar`, `chatbot`, `events`, `payroll`, `recipe`, `roles`, `tags`, `users`
+
+### Services (`app/services/`)
+`calendar`, `onboarding` (company, venue, employee services + ID generators), `staff_directory`
+
+### Configuration (`app/config/`)
+`auth`, `base_config.py` (Config/Dev/Testing/Production classes), `chatbot` (maestro_config), `gunicorn`, `mongo` (MongoDBManager), `payroll`, `redis_langcache`
+
+---
+
+## 4. Ignored Directories
 
 **Always exclude from operations:**
 - `.venv`
 - `__pycache__`
+- `node_modules`
 
 ---
 
-## 3. Virtual Environment Requirements
+## 5. Virtual Environment Requirements
 
 **All dependency and execution operations MUST use `.venv`:**
 
@@ -37,13 +125,16 @@ This file governs all Claude operations within the project: session management, 
 # Run tests
 .venv/bin/python -m pytest
 
-# Execute application
-.venv/bin/python app.py
+# Run application
+.venv/bin/python run.py
+
+# Install all requirements
+.venv/bin/pip install -r requirements.txt
 ```
 
 ---
 
-## 4. Documentation Standards
+## 6. Documentation Standards
 
 **Excessive documentation production is explicitly forbidden.**
 
@@ -54,9 +145,9 @@ This file governs all Claude operations within the project: session management, 
 
 ---
 
-## 5. Context Management & Persistence
+## 7. Context Management & Persistence
 
-### 5.1 Context Save/Restore Contract (MANDATORY)
+### 7.1 Context Save/Restore Contract (MANDATORY)
 
 ```yaml
 policy:
@@ -65,7 +156,7 @@ policy:
   - "No task complete until context saved; no resumed task proceeds until context restored"
 ```
 
-### 5.2 Context Save Requirements
+### 7.2 Context Save Requirements
 
 **Capture in structured form (JSON + Markdown):**
 
@@ -78,10 +169,10 @@ policy:
 
 **Storage:**
 - Directory: `.claude/context/`
-- Formats: `context-YYYYMMDD-HHMMSS.md` + `context-YYYYMMDD-HHMMSS.json`
-- Behaviors: Timestamped versioning, diff against previous snapshot
+- Formats: `YYYYMMDD_HHMM-project-context.md` + `YYYYMMDD_HHMM-project-context.json`
+- Behaviours: Timestamped versioning, diff against previous snapshot
 
-### 5.3 Context Restore Requirements
+### 7.3 Context Restore Requirements
 
 **At session start/resume:**
 1. Auto-load latest snapshot from `.claude/context/`
@@ -91,9 +182,9 @@ policy:
 
 ---
 
-## 6. Session Management
+## 8. Session Management
 
-### 6.1 In-Progress Sessions
+### 8.1 In-Progress Sessions
 
 Regular, concise updates to:
 - `*-session-context.md`
@@ -110,7 +201,7 @@ Regular, concise updates to:
 - `validated` - Verified items
 - `next_session_recommended` - Future session items
 
-### 6.2 Project Context Updates (MANDATORY AT SESSION END)
+### 8.2 Project Context Updates (MANDATORY AT SESSION END)
 
 **At end of each session, MUST create/update:**
 - `project-context.md` and `project-context.json`
@@ -128,7 +219,7 @@ Regular, concise updates to:
 
 **No session is complete without project-context files saved to `.claude/context/`**
 
-### 6.3 Session Completion
+### 8.3 Session Completion
 
 Move completed session contexts:
 - From: `.claude/context/sessions/in-progress/`
@@ -136,7 +227,7 @@ Move completed session contexts:
 
 ---
 
-## 7. Session Initialization Workflow
+## 9. Session Initialisation Workflow
 
 ```
 1. Run context-restore (latest .claude/context/*.md)
@@ -148,7 +239,7 @@ Move completed session contexts:
 
 ---
 
-## 8. Token Budget Management
+## 10. Token Budget Management
 
 **Primary focus:**
 - Assess only session-relevant directories, sub-directories, files
@@ -158,56 +249,53 @@ Move completed session contexts:
 
 ---
 
-## 9. Agent & Plugin Orchestration
+## 11. Agent & Plugin Orchestration
 
-### 9.1 Agent Invocation Methods
+### 11.1 Available Skills (Slash Commands)
 
-**Natural Language:**
-```
-"Use backend-architect to design the authentication API"
-"Have security-auditor scan for OWASP vulnerabilities"
-"Get performance-engineer to optimize this database query"
-```
+The following skills are configured in `.claude/commands/`:
 
-**Slash Commands (Direct):**
-```bash
-/backend-development:feature-development user authentication
-/security-scanning:security-sast
-/incident-response:smart-fix "memory leak in payment service"
-```
+| Skill | Description |
+|-------|-------------|
+| `/api-development-workflow` | API design through implementation, testing, documentation, deployment |
+| `/autonomous-dev-workflow` | Multi-agent development with planning and build phases |
+| `/code-quality-sprint` | Refactoring, testing, documentation, technical debt reduction |
+| `/comprehensive-code-assessment` | Code assessment with review and automated remediation |
+| `/database-migration` | Safe schema migration with zero-downtime and rollback |
+| `/devops-infrastructure` | CI/CD pipelines, monitoring, observability, deployment |
+| `/full-stack-feature` | End-to-end full-stack feature with multi-agent orchestration |
+| `/incident-response` | Production incident triage, diagnosis, resolution, post-mortem |
+| `/ml-feature-pipeline` | ML feature development from data pipeline through deployment |
+| `/performance-optimization` | Database, backend, frontend, infrastructure optimisation |
+| `/production-deployment` | Pre-deployment validation and readiness checks |
+| `/security-hardening` | Security assessment and vulnerability remediation |
+| `/web-code-assessment` | Web application code assessment with multi-agent analysis |
 
-### 9.2 Model Selection Criteria
+### 11.2 Available Plugins (`.claude/plugins/`)
+
+35 plugin categories including: agent-orchestration, api-scaffolding, backend-development, code-refactoring, code-review-ai, comprehensive-review, context-management, database-design, debugging-toolkit, dependency-management, deployment-validation, error-diagnostics, frontend-mobile-development, full-stack-orchestration, incident-response, javascript-typescript, llm-application-dev, performance-testing-review, python-development, unit-testing, web-scripting, and others.
+
+### 11.3 Model Selection Criteria
 
 | Model | Use Case | Examples |
 |-------|----------|----------|
 | **Haiku** | Fast execution, deterministic tasks | Test generation, documentation, deployment pipelines |
 | **Sonnet** | Complex reasoning, architecture | System design, security audits, code review |
 
-### 9.3 Hybrid Orchestration Patterns
+### 11.4 Hybrid Orchestration Patterns
 
-**Pattern: Planning → Execution → Review**
+**Pattern: Planning -> Execution -> Review**
 ```
 Sonnet: backend-architect (design)
-  ↓
+  ->
 Haiku: Generate implementation
-  ↓
+  ->
 Haiku: test-automator (tests)
-  ↓
+  ->
 Sonnet: code-reviewer (review)
 ```
 
-### 9.4 Agent Skills Integration
-
-Skills activate automatically based on context:
-```
-Request: "Build FastAPI project with async patterns"
-→ Activates: fastapi-templates, async-python-patterns skills
-→ Uses: fastapi-pro agent for orchestration
-```
-
-**Progressive Disclosure:** Skills load knowledge only when needed (token efficient)
-
-### 9.5 Multi-Agent Workflows for Sessions
+### 11.5 Multi-Agent Workflows for Sessions
 
 **Complex Feature Development:**
 ```
@@ -229,50 +317,201 @@ Request: "Build FastAPI project with async patterns"
 
 ---
 
-## 10. Directory Structure
+## 12. Project Directory Structure
 
+### Application Structure
+```
+MyLocalFoodie/
+├── run.py                              # Application entry point
+├── requirements.txt                    # Python dependencies
+├── package.json                        # Node/Tailwind build config
+├── tailwind.config.js                  # Tailwind CSS configuration
+├── postcss.config.js                   # PostCSS configuration
+├── pytest.ini                          # Test configuration
+├── .env / .env.example                 # Environment configuration
+├── .gitignore
+├── prompt.txt                          # AI prompt reference
+├── app/
+│   ├── __init__.py                     # App factory (create_app)
+│   ├── api/
+│   │   └── v1/
+│   │       ├── chatbot/                # Core chatbot (orchestrator, logger, persona loader)
+│   │       │   ├── chatkit/            # ChatKit integration
+│   │       │   ├── core/               # Core chatbot engine
+│   │       │   ├── references/         # Persona references
+│   │       │   └── services/           # Chatbot services (bedrock, health, streaming)
+│   │       └── features/               # Auto-discovered feature blueprints
+│   │           ├── allergen_search/
+│   │           ├── auth/
+│   │           ├── calendar/           # Calendar with RBAC access policy
+│   │           ├── chatbot/            # Chatbot feature (Anthropic + OpenAI + Bedrock providers)
+│   │           ├── maestro/            # Maestro AI personas system
+│   │           ├── onboarding/         # Company/Venue/Employee onboarding
+│   │           ├── product_search/
+│   │           ├── recipe_coster/
+│   │           ├── recipe_search/
+│   │           ├── repositories/
+│   │           ├── staff_directory/
+│   │           └── tags_search/
+│   ├── config/                         # Configuration modules
+│   │   ├── base_config.py              # Config classes (Dev/Testing/Production)
+│   │   ├── auth/
+│   │   ├── chatbot/
+│   │   ├── gunicorn/
+│   │   ├── mongo/                      # MongoDBManager
+│   │   ├── payroll/
+│   │   └── redis_langcache/
+│   ├── models/                         # MongoEngine document models
+│   │   ├── allergens/
+│   │   ├── business_entities/          # Companies, employees, venues, locations, work areas
+│   │   ├── calendar/
+│   │   ├── chatbot/
+│   │   ├── events/
+│   │   ├── payroll/
+│   │   ├── recipe/
+│   │   ├── roles/
+│   │   ├── tags/
+│   │   └── users/                      # Business users + DAO
+│   ├── registries/                     # Auto-discovery registries
+│   │   ├── blueprint/                  # Blueprint auto-registration
+│   │   ├── config/
+│   │   ├── models/
+│   │   ├── modules/
+│   │   ├── personas/                   # Chatbot persona auto-loading
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── routes/                         # UI route blueprints
+│   │   ├── navigation/                 # Sidebar routes (home, maestro-chat)
+│   │   ├── onboarding/
+│   │   ├── recipe/
+│   │   ├── staff_directory/
+│   │   └── ...
+│   ├── services/                       # Business logic services
+│   │   ├── calendar/
+│   │   ├── onboarding/
+│   │   └── staff_directory/
+│   ├── utils/                          # Utility modules
+│   │   ├── auth/                       # Auth utils + decorators
+│   │   ├── onboarding/                 # ACN validation, ID mappings, role mappings
+│   │   ├── security/                   # CSP, password manager
+│   │   ├── validation/                 # Input validators, MongoDB sanitisation
+│   │   └── ...
+│   ├── modules/                        # Auth module, recipe populator
+│   ├── cli/                            # CLI commands (calendar)
+│   ├── extensions/                     # Maestro vector extension
+│   └── scripts/                        # Utility scripts (calendar, recipe, roles)
+├── templates/                          # Jinja2 templates (root-level)
+│   ├── base/                           # Base layout templates
+│   ├── chatbot/                        # Maestro + ChatKit templates
+│   ├── onboarding/                     # Onboarding flow templates
+│   ├── recipe/                         # Recipe management templates
+│   ├── staff_dashboard/
+│   ├── staff_management/
+│   ├── errors/                         # Error pages (403, 404, 500)
+│   ├── home.html                       # Home page
+│   └── index.html                      # Landing page
+├── static/                             # Static assets (root-level)
+│   ├── css/                            # Stylesheets + Tailwind output
+│   ├── js/                             # JavaScript files
+│   ├── img/                            # Images
+│   ├── fonts/                          # Web fonts
+│   └── tw/                             # Tailwind source
+├── tests/                              # Test suite
+│   ├── conftest.py                     # Shared fixtures + test app factory
+│   ├── calendar/                       # Calendar tests
+│   ├── chatkit/                        # ChatKit integration tests
+│   ├── test_auth_*.py                  # Authentication tests
+│   ├── test_import_fixes.py            # Import regression tests
+│   ├── test_nav_endpoints.py           # Navigation endpoint tests
+│   └── test_recipe_*.py               # Recipe tests
+├── ci/                                 # CI tooling
+│   └── registry_gate.py               # Registry validation gate
+└── rag_ingest/                         # RAG document ingestion
+    └── pdf_convert.py
+```
+
+### .claude/ Directory Structure
 ```
 .claude/
-├── summaries/                          # Session summaries
-│   └── YYYY-MM-DD_HH-MM_session-NNN.md
+├── CLAUDE.md                           # This file (project orchestrator)
+├── personal-preferences.md             # User preferences & coding standards
+├── settings.local.json                 # Local Claude settings
+├── DIRECTORY_STRUCTURE.md              # Detailed project structure docs
+├── commands/                           # Skill/command definitions (14 workflows)
+│   ├── commands.json
+│   ├── api-development-workflow.md
+│   ├── autonomous-dev-workflow .md
+│   ├── code-quality-sprint.md
+│   ├── comprehensive-code-assessment.md
+│   ├── database-migration.md
+│   ├── devops-infrastructure.md
+│   ├── full-stack-feature.md
+│   ├── incident-response.md
+│   ├── ml-feature-pipeline.md
+│   ├── performance-optimization.md
+│   ├── production-deployment.md
+│   ├── security-hardening.md
+│   └── web-code-assessment.md
+├── plugins/                            # 35 plugin directories
+│   ├── agent-orchestration/
+│   ├── backend-development/
+│   ├── python-development/
+│   └── ... (35 total)
+├── assessments/                        # Project assessments
+│   ├── endpoint_fixes/                 # Navigation endpoint audit & remediation
+│   ├── google_auth/                    # Google Auth migration & verification
+│   ├── 2025-11-19_calendar-feature-comprehensive-assessment.md
+│   └── 2025-11-23_12-27_web-code-assessment.md
 ├── context/
-│   ├── YYYY-MM-DD_HH-MM-project-context.md
-│   ├── YYYY-MM-DD_HH-MM-project-context.json
+│   ├── YYYYMMDD_HHMM-project-context.{md,json}    # Project state snapshots
 │   └── sessions/
 │       ├── in-progress/                # Active session contexts
-│       │   ├── YYYY-MM-DD_HH-MM_session-NNN-session-context.md
-│       │   └── YYYY-MM-DD_HH-MM_session-NNN-session-context.json
-│       └── completed/                  # Archived session contexts
-│           ├── YYYY-MM-DD_HH-MM_session-NNN-session-context.md
-│           └── YYYY-MM-DD_HH-MM_session-NNN-session-context.json
-└── assessments/                        # Project assessments
-    └── *.md
+│       └── completed/                  # Archived session contexts (sessions 001-008)
+├── summaries/                          # Session summaries
+└── docs/                               # Reference documentation
 ```
 
 ---
 
-## 11. Autonomous Agent Usage (`/agents`)
+## 13. Current Development State
 
-When using agents/plugins:
+### Session History
+- **Sessions 001-008:** Completed (archived in `.claude/context/sessions/completed/`)
+- **Sessions 009-012:** In-progress contexts exist; Session 012 is latest active
+- **Latest project context:** `20251119_2100_project-context.md`
 
-- Ensure all operations comply with the guidelines in this document
-- Maintain token efficiency
-- Follow established directory structure
-- Adhere to documentation standards
-- Save context at completion
-- Leverage hybrid orchestration (Sonnet + Haiku) for optimal performance
+### Production Readiness Summary
+| Component | Status | Readiness |
+|-----------|--------|-----------|
+| Maestro Chat (AI Personas) | Active | ~90% |
+| ChatKit Integration | Complete | ~95% |
+| Authentication (JWT + Google OAuth) | Active | ~75% |
+| Security (CSP, CSRF, headers, RBAC) | Hardened | ~92% |
+| Onboarding System | Backend complete, frontend/tests pending | ~70% |
+| Calendar System | Backend complete, tests pending | ~60% |
+| Recipe Coster | Active | Functional |
+| Recipe Search | Broken | Needs fix |
+| Testing Infrastructure | Critical gap | Insufficient coverage |
+| Payroll System | Models only | ~60% |
 
-**Available Agent Categories:**
-- Architecture & System Design (backend-architect, frontend-developer, database-architect)
-- Programming Languages (python-pro, javascript-pro, rust-pro, etc.)
-- Infrastructure & Operations (devops-troubleshooter, deployment-engineer, terraform-specialist)
-- Quality & Security (code-reviewer, security-auditor, test-automator)
-- Data & AI (data-scientist, ml-engineer, ai-engineer)
-- Documentation (docs-architect, api-documenter)
+### P0 Priorities (Next Sessions)
+1. **Testing infrastructure** — onboarding, calendar, and integration tests
+2. **Onboarding frontend templates** — company/venue/employee flow UI
+3. **Recipe search fix** — broken since Session 007
+4. **Calendar system tests** — RBAC permission + service tests
+
+### Known Technical Debt
+- Duplicate directory structure docs (`DIRECTORY_STRUCTURE.md` + `DIRECTORY_STRUCTUTRE.md` typo variant)
+- Sessions 009-012 still in `in-progress/` (need archival)
+- Rate limiting not implemented (config exists, Flask-Limiter not in requirements)
+- No CI/CD pipeline (`.github/` absent)
+- No Docker configuration
+- Async MongoDB (motor) included but not actively used in routes
 
 ---
 
-## 12. Orchestration Principles
+## 14. Orchestration Principles
 
 | Principle        | Description                                              |
 | ---------------- | -------------------------------------------------------- |
@@ -285,7 +524,7 @@ When using agents/plugins:
 
 ---
 
-## 13. Session Lifecycle
+## 15. Session Lifecycle
 
 ```
 1. Context Restore (latest project + assessment)
@@ -309,22 +548,22 @@ When using agents/plugins:
 
 ---
 
-## 14. File Naming Conventions
+## 16. File Naming Conventions
 
 ```yaml
 session_summaries: "YYYY-MM-DD_HH-MM_session-NNN.md"
 session_contexts:  "YYYY-MM-DD_HH-MM_session-NNN-session-context.{md,json}"
-project_contexts:  "YYYY-MM-DD_HH-MM-project-context.{md,json}"
+project_contexts:  "YYYYMMDD_HHMM-project-context.{md,json}"
 assessments:       "YYYY-MM-DD_HH-MM-assessment.md"
 ```
 
 ---
 
-## 15. Compliance
+## 17. Compliance
 
 All operations within this project must:
 - Adhere to this manifest
-- Respect ignored directories
+- Respect ignored directories (`.venv`, `__pycache__`, `node_modules`)
 - Follow naming conventions
 - Maintain context persistence
 - Execute save/restore contract
@@ -336,11 +575,11 @@ All operations within this project must:
 
 ## Closing Declaration
 
-This file is the **authoritative orchestrator** for all Claude operations within this project. It defines session management, context persistence, documentation standards, and operational workflows to ensure efficient, traceable, and consistent execution.
+This file is the **authoritative orchestrator** for all Claude operations within this project. It defines the technical stack, application architecture, session management, context persistence, documentation standards, and operational workflows to ensure efficient, traceable, and consistent execution.
 
 > "`.CLAUDE.md` is the single source of truth — all operations comply with these requirements."
 
 ---
 
-**Status:** ✅ Production-Ready  
+**Status:** Active Development
 **Focus:** Token-Efficient Session Management with Mandatory Context Persistence
