@@ -57,6 +57,7 @@
     sendBtn:         $('#send-btn'),
     personaSelect:   $('#persona-select'),
     personaForm:     $('#persona-form'),
+    modelSelect:     $('#model-select'),
     statusRegion:    $('#maestro-status'),
     providerSelect:  $('#provider-select'),
   };
@@ -144,6 +145,12 @@
   function currentProvider() {
     if (!els.providerSelect) return '';
     const v = els.providerSelect.value || '';
+    return v.trim();
+  }
+
+  function currentModel() {
+    if (!els.modelSelect) return '';
+    const v = els.modelSelect.value || '';
     return v.trim();
   }
 
@@ -445,6 +452,7 @@
 
     const text = (els.input?.value || '').trim();
     const persona = currentPersona();
+    const model = currentModel();
 
     if (!text && !selectedFile) {
       // No content to send
@@ -458,6 +466,7 @@
     if (text) form.append('message', text);
     if (persona) form.append('persona', persona);
     if (provider) form.append('provider', provider);
+    if (model) form.append('model', model);
 
     const attachmentName = selectedFile ? selectedFile.name : null;
     if (selectedFile) form.append('file', selectedFile);
@@ -737,6 +746,16 @@
       const providerId = e.detail?.id;
       if (providerId) {
         announce(`Switched to ${providerId} provider`);
+      }
+    });
+
+    // Listen for model changes from the left panel
+    document.addEventListener('maestro:model-changed', (e) => {
+      const modelId = e.detail?.id;
+      const modelLabel = e.detail?.label || modelId;
+      if (modelId && els.modelSelect) {
+        els.modelSelect.value = modelId;
+        announce(`Switched to ${modelLabel} model`);
       }
     });
   }

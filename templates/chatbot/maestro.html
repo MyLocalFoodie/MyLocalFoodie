@@ -75,11 +75,14 @@
       color: var(--color-text-secondary);
     }
 
-    /* Persona Selection Section */
-    .persona-section {
+    /* Config sections (persona + model) */
+    .config-section {
       padding: 1.5rem;
-      flex: 1;
       overflow-y: auto;
+    }
+
+    .config-section + .config-section {
+      padding-top: 0;
     }
 
     .section-label {
@@ -91,8 +94,8 @@
       margin-bottom: 0.75rem;
     }
 
-    /* Dropdown styling */
-    #persona-dropdown {
+    /* Shared dropdown styling */
+    .maestro-select {
       width: 100%;
       padding: 0.75rem 1rem;
       border: 1.5px solid var(--color-border);
@@ -100,6 +103,7 @@
       background: var(--color-bg);
       color: var(--color-text);
       font-size: 0.875rem;
+      font-family: var(--font-primary);
       cursor: pointer;
       transition: var(--transition);
       appearance: none;
@@ -110,11 +114,11 @@
       padding-right: 2.5rem;
     }
 
-    #persona-dropdown:hover {
+    .maestro-select:hover {
       border-color: var(--color-primary);
     }
 
-    #persona-dropdown:focus {
+    .maestro-select:focus {
       outline: none;
       border-color: var(--color-primary);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
@@ -160,11 +164,41 @@
       text-overflow: ellipsis;
     }
 
+    /* Model info badge */
+    .selected-model-badge {
+      display: none;
+      margin-top: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      background: var(--color-selected);
+      border: 1px solid var(--color-border);
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      line-height: 1.4;
+    }
+
+    .selected-model-badge.active {
+      display: block;
+    }
+
+    .model-badge-label {
+      font-weight: 600;
+      color: var(--color-primary);
+    }
+
+    /* Divider */
+    .config-divider {
+      height: 1px;
+      background: var(--color-border);
+      margin: 0 1.5rem;
+    }
+
     /* Tips section */
     .tips-section {
       padding: 1.5rem;
       border-top: 1px solid var(--color-border);
       background: rgba(0, 0, 0, 0.02);
+      margin-top: auto;
     }
 
     .dark .tips-section {
@@ -467,23 +501,23 @@
 
     /* Scrollbar styling */
     #chat-container::-webkit-scrollbar,
-    .persona-section::-webkit-scrollbar {
+    .config-section::-webkit-scrollbar {
       width: 6px;
     }
 
     #chat-container::-webkit-scrollbar-track,
-    .persona-section::-webkit-scrollbar-track {
+    .config-section::-webkit-scrollbar-track {
       background: transparent;
     }
 
     #chat-container::-webkit-scrollbar-thumb,
-    .persona-section::-webkit-scrollbar-thumb {
+    .config-section::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 3px;
     }
 
     .dark #chat-container::-webkit-scrollbar-thumb,
-    .dark .persona-section::-webkit-scrollbar-thumb {
+    .dark .config-section::-webkit-scrollbar-thumb {
       background: #475569;
     }
   </style>
@@ -494,21 +528,21 @@
 {% block left_panel %}
   <!-- Left Panel: Clean & Professional Design -->
   <div id="left-panel-container">
-    
+
     <!-- Header Section -->
     <div class="panel-header">
       <h2 class="panel-title">Maestro Assistant</h2>
       <p class="panel-description">
-        Your AI-powered assistant for Le Répertoire. Select a specialized persona below to get expert guidance for your hospitality needs.
+        Your AI-powered assistant for Le Répertoire. Configure your session below to get expert guidance for your hospitality needs.
       </p>
     </div>
 
     <!-- Persona Selection Section -->
-    <div class="persona-section">
-      <label for="persona-dropdown" class="section-label">Select Field of Expertise</label>
-      
+    <div class="config-section">
+      <label for="persona-dropdown" class="section-label">Field of Expertise</label>
+
       <!-- Dropdown for persona selection -->
-      <select id="persona-dropdown" name="persona" aria-label="Select persona">
+      <select id="persona-dropdown" name="persona" class="maestro-select" aria-label="Select persona">
         <option value="" selected disabled>Choose your area of inquiry...</option>
         <option value="default">General Assistant</option>
         <option value="executive_chef">Executive Chef</option>
@@ -532,12 +566,35 @@
       <span id="persona-status" class="sr-only" role="status" aria-live="polite"></span>
     </div>
 
-    <!-- Provider Selection Section -->
-    <div class="persona-section" style="border-top: 1px solid var(--color-border); padding-top: 1rem;">
+    <div class="config-divider"></div>
+
+    <!-- AI Model Selection Section -->
+    <div class="config-section">
+      <label for="model-dropdown" class="section-label">AI Model</label>
+
+      <select id="model-dropdown" name="model" class="maestro-select" aria-label="Select AI model">
+        {% for m in available_models %}
+          <option value="{{ m.id }}"{% if m.default %} selected{% endif %}>{{ m.label }}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Hidden input for JS access -->
+      <input type="hidden" id="model-select" value="{{ default_model }}" />
+
+      <!-- Model info badge -->
+      <div id="selected-model-badge" class="selected-model-badge active">
+        <span class="model-badge-label" id="model-badge-name">{{ default_model_label }}</span>
+        <span id="model-badge-desc"> — {{ default_model_desc }}</span>
+      </div>
+    </div>
+
+    <div class="config-divider"></div>
+
+    <!-- AI Provider Selection Section -->
+    <div class="config-section">
       <label for="provider-dropdown" class="section-label">AI Provider</label>
 
-      <select id="provider-dropdown" name="provider" aria-label="Select AI provider"
-              style="width:100%;padding:0.75rem 1rem;border:1.5px solid var(--color-border);border-radius:0.5rem;background:var(--color-bg);color:var(--color-text);font-size:0.875rem;cursor:pointer;transition:var(--transition);appearance:none;background-image:url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e&quot;);background-position:right 0.5rem center;background-repeat:no-repeat;background-size:1.5em 1.5em;padding-right:2.5rem;">
+      <select id="provider-dropdown" name="provider" class="maestro-select" aria-label="Select AI provider">
         <option value="openai" selected>OpenAI (GPT)</option>
         <option value="bedrock">Amazon Bedrock (Claude)</option>
       </select>
@@ -545,7 +602,8 @@
       <!-- Hidden input for JS access -->
       <input type="hidden" id="provider-select" value="openai" />
 
-      <div id="provider-badge" class="selected-persona-badge active" style="margin-top:0.75rem;">
+      <!-- Provider info badge -->
+      <div id="provider-badge" class="selected-persona-badge active">
         <span class="persona-icon" id="provider-badge-icon">🟢</span>
         <div class="persona-info">
           <div class="persona-name" id="provider-badge-name">OpenAI</div>
@@ -568,7 +626,7 @@
         </li>
         <li class="tip-item">
           <span class="tip-bullet">•</span>
-          <span>Each persona provides specialized knowledge and expertise</span>
+          <span>Choose a persona and model to tailor responses</span>
         </li>
       </ul>
     </div>
@@ -591,7 +649,9 @@
           <span id="active-persona-label">General Assistant</span>
         </h1>
         <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-          AI-powered guidance for recipes, costing, operations, HR & compliance
+          <span id="active-model-label">{{ default_model_label }}</span>
+          <span class="mx-1">·</span>
+          AI-powered guidance for recipes, costing, operations, HR &amp; compliance
         </p>
       </div>
       <div class="flex items-center gap-2">
@@ -672,19 +732,19 @@
 {% endblock %}
 
 {% block extra_scripts %}
-  <!-- Persona dropdown handler -->
+  <!-- Persona & model dropdown handlers -->
   <script nonce="{{ csp_nonce() }}">
     (function() {
-      const dropdown = document.getElementById('persona-dropdown');
-      const hiddenInput = document.getElementById('persona-select');
-      const badge = document.getElementById('selected-persona-badge');
-      const badgeIcon = document.getElementById('persona-badge-icon');
-      const badgeName = document.getElementById('persona-badge-name');
-      const badgeRole = document.getElementById('persona-badge-role');
-      const headerLabel = document.getElementById('active-persona-label');
-      
-      // Persona data
-      const personas = {
+      // --- Persona handler ---
+      var dropdown = document.getElementById('persona-dropdown');
+      var hiddenInput = document.getElementById('persona-select');
+      var badge = document.getElementById('selected-persona-badge');
+      var badgeIcon = document.getElementById('persona-badge-icon');
+      var badgeName = document.getElementById('persona-badge-name');
+      var badgeRole = document.getElementById('persona-badge-role');
+      var headerLabel = document.getElementById('active-persona-label');
+
+      var personas = {
         'default': {
           icon: '🤖',
           name: 'General Assistant',
@@ -712,40 +772,75 @@
         }
       };
 
-      // Handle persona selection
       dropdown.addEventListener('change', function() {
-        const selectedValue = this.value;
-        
+        var selectedValue = this.value;
+
         if (selectedValue && personas[selectedValue]) {
-          const persona = personas[selectedValue];
-          
-          // Update hidden input
+          var persona = personas[selectedValue];
+
           hiddenInput.value = selectedValue;
-          
-          // Update badge
+
           badgeIcon.textContent = persona.icon;
           badgeName.textContent = persona.name;
           badgeRole.textContent = persona.role;
           badge.classList.add('active');
-          
-          // Update header
+
           headerLabel.textContent = persona.name;
-          
-          // Store in localStorage
+
           localStorage.setItem('maestro_persona', selectedValue);
-          
-          // Dispatch event for maestro.js
-          document.dispatchEvent(new CustomEvent('maestro:persona-changed', { 
-            detail: { id: selectedValue, ...persona }
+
+          document.dispatchEvent(new CustomEvent('maestro:persona-changed', {
+            detail: { id: selectedValue, icon: persona.icon, name: persona.name, role: persona.role }
           }));
         }
       });
 
-      // Restore previous selection on load
-      const savedPersona = localStorage.getItem('maestro_persona');
+      var savedPersona = localStorage.getItem('maestro_persona');
       if (savedPersona && personas[savedPersona]) {
         dropdown.value = savedPersona;
         dropdown.dispatchEvent(new Event('change'));
+      }
+
+      // --- Model handler ---
+      var modelDropdown = document.getElementById('model-dropdown');
+      var modelHidden = document.getElementById('model-select');
+      var modelBadge = document.getElementById('selected-model-badge');
+      var modelBadgeName = document.getElementById('model-badge-name');
+      var modelBadgeDesc = document.getElementById('model-badge-desc');
+      var headerModelLabel = document.getElementById('active-model-label');
+
+      var models = {{ available_models_json|safe }};
+
+      modelDropdown.addEventListener('change', function() {
+        var val = this.value;
+        modelHidden.value = val;
+
+        var info = null;
+        for (var i = 0; i < models.length; i++) {
+          if (models[i].id === val) { info = models[i]; break; }
+        }
+
+        if (info) {
+          modelBadgeName.textContent = info.label;
+          modelBadgeDesc.textContent = ' \u2014 ' + info.description;
+          modelBadge.classList.add('active');
+          if (headerModelLabel) headerModelLabel.textContent = info.label;
+        }
+
+        localStorage.setItem('maestro_model', val);
+
+        document.dispatchEvent(new CustomEvent('maestro:model-changed', {
+          detail: { id: val, label: info ? info.label : val }
+        }));
+      });
+
+      var savedModel = localStorage.getItem('maestro_model');
+      if (savedModel) {
+        var opt = modelDropdown.querySelector('option[value="' + savedModel + '"]');
+        if (opt) {
+          modelDropdown.value = savedModel;
+          modelDropdown.dispatchEvent(new Event('change'));
+        }
       }
     })();
 
