@@ -24,7 +24,10 @@ This file governs all Claude operations within the MyLocalFoodie project: sessio
 - **Authentication:** JWT (PyJWT 2.8.0) + Google OAuth 2.0 (GIS with server-side validation)
 - **Security:** BCrypt password hashing, CSRF (Flask-WTF), CSP nonces, security headers middleware, input sanitisation, NoSQL injection prevention
 - **WSGI Servers:** Gunicorn 21.2.0, Waitress 3.0.2
-- **AI Providers:** Dual-provider chatbot — OpenAI API (openai 1.35.12) + AWS Bedrock (boto3 1.35.0)
+- **AI Providers (Primary):** Direct Anthropic API (anthropic SDK) — replaces AWS Bedrock (deprecated)
+- **AI Providers (Secondary):** OpenAI API (openai 1.35.12) — retained as fallback provider
+- **RAG:** MongoDB Atlas Vector Search + Agentic RAG (required architecture; replaces Bedrock Knowledge Base)
+- **Embeddings:** OpenAI / VoyageAI (configurable via `MAESTRO_EMBED_PROVIDER`)
 - **Async:** aiohttp 3.9.5, motor 3.3.0 (async MongoDB)
 
 ### Frontend
@@ -75,7 +78,7 @@ run.py → app/__init__.py:create_app() → Config → MongoDB → Redis → CSP
 | `allergen_search` | Allergen lookup and search | Active |
 | `auth` | Authentication (login, registration) | Active |
 | `calendar` | Calendar management with RBAC access policy | Core ready, tests pending |
-| `chatbot` | Dual-provider AI chat (Anthropic + OpenAI + Bedrock) | Active |
+| `chatbot` | AI chat — Anthropic API (primary) + OpenAI (secondary); Bedrock deprecated | Migration required |
 | `maestro` | AI persona-driven chat system with persona blueprints | Active |
 | `onboarding` | Company → Venue → Employee onboarding with ID generation | Core backend ready |
 | `product_search` | Product search (MongoDB-dependent) | Active |
@@ -96,6 +99,42 @@ run.py → app/__init__.py:create_app() → Config → MongoDB → Redis → CSP
 
 ### Configuration (`app/config/`)
 `auth`, `base_config.py` (Config/Dev/Testing/Production classes), `chatbot` (maestro_config), `gunicorn`, `mongo` (MongoDBManager), `payroll`, `redis_langcache`
+
+### AI Provider Strategy (MANDATORY)
+
+**AWS Bedrock has been abandoned.** The following provider architecture is now in effect:
+
+| Provider | Role | Status | Notes |
+|----------|------|--------|-------|
+| **Anthropic API (Direct)** | Primary LLM provider | **Required — adoption in progress** | Replaces Bedrock Converse API; use `anthropic` Python SDK directly |
+| **OpenAI API** | Secondary / fallback LLM provider | Retained | Existing integration via `openai 1.35.12`; used for embeddings and fallback chat |
+| **AWS Bedrock** | Former primary | **Deprecated — do not extend** | Legacy code exists in `anthropic_api/services/bedrock_service.py`; to be removed |
+| **MongoDB Atlas Vector Search** | RAG retrieval layer | **Required** | Replaces Bedrock Knowledge Base; vectors stored in MongoDB collections |
+| **Agentic RAG** | Context retrieval + tool use | **Required architecture** | `maestro_agent.py` orchestrates retrieval, embedding, and prompt augmentation |
+
+**Key migration directives:**
+1. **All new LLM calls** MUST use the direct Anthropic API (`anthropic` SDK), not Bedrock
+2. **RAG retrieval** MUST use MongoDB Atlas Vector Search (collections: `maestro_embeddings`, `maestro_embeddings_voyage`)
+3. **Bedrock code** (`BedrockService`, `BedrockProvider`, boto3 Bedrock clients) is legacy — do not add new features to it
+4. **OpenAI** remains available as secondary provider for chat and as an embedding provider
+5. **Embedding providers** are configurable via `MAESTRO_EMBED_PROVIDER` env var (openai / voyage / hybrid)
+6. **Provider selection** at runtime via `MAESTRO_DEFAULT_PROVIDER` env var or `app.config["MAESTRO_DEFAULT_PROVIDER"]`
+
+**Provider architecture (target state):**
+```
+Provider Factory (app/api/v1/features/chatbot/providers/factory.py)
+├── AnthropicProvider (PRIMARY) — Direct Anthropic API + MongoDB Agentic RAG
+├── OpenAIProvider (SECONDARY) — OpenAI API + MongoDB Agentic RAG (existing)
+└── BedrockProvider (DEPRECATED) — AWS Bedrock (legacy, do not extend)
+```
+
+**Agentic RAG pipeline (MongoDB-based):**
+```
+User query → Embed (OpenAI/VoyageAI) → MongoDB Atlas Vector Search
+  → Retrieve top-k chunks → Build RAG system prompt
+  → LLM inference (Anthropic primary / OpenAI fallback)
+  → Response with source attribution
+```
 
 ---
 
@@ -484,8 +523,10 @@ MyLocalFoodie/
 ### Production Readiness Summary
 | Component | Status | Readiness |
 |-----------|--------|-----------|
-| Maestro Chat (AI Personas) | Active | ~90% |
+| Maestro Chat (AI Personas) | Active — Anthropic migration pending | ~75% |
 | ChatKit Integration | Complete | ~95% |
+| AI Provider Migration (Bedrock → Anthropic) | In progress | ~20% |
+| MongoDB Agentic RAG | Operational (OpenAI path) | ~80% |
 | Authentication (JWT + Google OAuth) | Active | ~75% |
 | Security (CSP, CSRF, headers, RBAC) | Hardened | ~92% |
 | Onboarding System | Backend complete, frontend/tests pending | ~70% |
@@ -496,18 +537,22 @@ MyLocalFoodie/
 | Payroll System | Models only | ~60% |
 
 ### P0 Priorities (Next Sessions)
-1. **Testing infrastructure** — onboarding, calendar, and integration tests
-2. **Onboarding frontend templates** — company/venue/employee flow UI
-3. **Recipe search fix** — broken since Session 007
-4. **Calendar system tests** — RBAC permission + service tests
+1. **Anthropic API migration** — Replace Bedrock provider with direct Anthropic SDK; wire into provider factory
+2. **MongoDB Agentic RAG** — Ensure all RAG retrieval uses MongoDB Atlas Vector Search (not Bedrock KB)
+3. **Testing infrastructure** — onboarding, calendar, and integration tests
+4. **Onboarding frontend templates** — company/venue/employee flow UI
+5. **Recipe search fix** — broken since Session 007
+6. **Calendar system tests** — RBAC permission + service tests
 
 ### Known Technical Debt
+- **Bedrock provider legacy code** — `BedrockProvider`, `BedrockService`, and boto3 Bedrock clients remain in codebase; scheduled for removal after Anthropic migration completes
 - Duplicate directory structure docs (`DIRECTORY_STRUCTURE.md` + `DIRECTORY_STRUCTUTRE.md` typo variant)
 - Sessions 009-012 still in `in-progress/` (need archival)
 - Rate limiting not implemented (config exists, Flask-Limiter not in requirements)
 - No CI/CD pipeline (`.github/` absent)
 - No Docker configuration
 - Async MongoDB (motor) included but not actively used in routes
+- `anthropic` SDK not yet in `requirements.txt` (must be added as part of migration)
 
 ---
 
