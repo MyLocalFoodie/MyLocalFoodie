@@ -1,84 +1,89 @@
 {
-  "description": "Core project hooks: session lifecycle, context orchestration, prompt validation, and multi-agent quality gates",
-  "version": "1.0.0",
-  "author": "Development Automation Suite",
-  "last_updated": "2025-12-19",
+  "description": "System + multi-agent quality + prompt-ops hooks: context orchestration, multi-agent optimization, and prompt-level safety/quality gates.",
   "hooks": {
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start-log.sh",
-        "timeout": 10,
-        "description": "Logs session initialization and validates environment prerequisites"
-      }
-    ],
-    "SessionEnd": [
-      {
-        "type": "command",
-        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-end-summary.sh",
-        "timeout": 30,
-        "description": "Generates session summary, metrics, and cleanup operations"
-      }
-    ],
     "PreCompact": [
       {
-        "type": "command",
-        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/precompact-context-orchestrator.sh",
-        "timeout": 60,
-        "description": "Orchestrates context summarization and preservation before compaction"
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/precompact-context-orchestrator.sh",
+            "timeout": 60
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
       {
-        "type": "command",
-        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/prompt-lint-and-route.sh",
-        "timeout": 20,
-        "description": "Validates prompt quality, extracts intent, and routes to appropriate handlers"
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/prompt-lint-and-route.sh",
+            "timeout": 20
+          }
+        ]
       },
       {
-        "type": "prompt",
-        "prompt": "You are an expert prompt engineer. Evaluate the following hook input JSON: $ARGUMENTS. If the user prompt is ambiguous, missing success criteria, or likely to cause unsafe or non-deterministic behavior, respond with JSON {\"decision\": \"block\", \"reason\": \"explanation\", \"systemMessage\": \"short suggestion to improve the prompt\"}. Otherwise, respond with {\"decision\": \"approve\", \"reason\": \"ok\"}.",
-        "timeout": 20,
-        "description": "AI-based prompt quality evaluation"
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "You are an expert prompt engineer. Evaluate the following hook input JSON: $ARGUMENTS. If the user prompt is ambiguous, missing success criteria, or likely to cause unsafe or non-deterministic behavior, respond with JSON {\"decision\": \"block\", \"reason\": \"explanation\", \"systemMessage\": \"short suggestion to improve the prompt\"}. Otherwise, respond with {\"decision\": \"approve\", \"reason\": \"ok\"}.",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start-log.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-end-summary.sh",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "SubagentStop": [
       {
-        "type": "command",
-        "command": "\"$CLAUDE_PROJECT_DIR\"/plugins/multi-agent-quality/scripts/subagent-quality-gate.sh",
-        "timeout": 60,
-        "description": "Validates individual subagent outputs for quality, completeness, and safety"
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/subagent-quality-gate.sh",
+            "timeout": 60
+          }
+        ]
       }
     ],
     "Stop": [
       {
-        "type": "command",
-        "command": "\"$CLAUDE_PROJECT_DIR\"/plugins/multi-agent-quality/scripts/run-multi-agent-optimize.sh",
-        "timeout": 180,
-        "description": "Final optimization and quality verification pass before session completion"
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/run-multi-agent-optimize.sh",
+            "timeout": 180
+          }
+        ]
       },
       {
-        "type": "prompt",
-        "prompt": "You are acting as a workflow supervisor. Analyze the hook input JSON: $ARGUMENTS. Decide if all tasks requested by the user are complete, and whether any critical follow-ups (tests, docs, security checks) are missing. Respond with JSON: {\"decision\": \"approve\" | \"block\", \"reason\": \"explanation\", \"continue\": false, \"stopReason\": \"message to user\"}. Block if important quality gates appear to be missing.",
-        "timeout": 30,
-        "description": "AI-based workflow completion validation"
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "You are acting as a workflow supervisor. Analyze the hook input JSON: $ARGUMENTS. Decide if all tasks requested by the user are complete, and whether any critical follow-ups (tests, docs, security checks) are missing. Respond with JSON: {\"decision\": \"approve\" | \"block\", \"reason\": \"explanation\", \"continue\": false, \"stopReason\": \"message to user\"}. Block if important quality gates appear to be missing.",
+            "timeout": 30
+          }
+        ]
       }
-    ]
-  },
-  "configuration": {
-    "reports_directory": ".claude/reports",
-    "logs_directory": ".claude/logs",
-    "context_directory": ".claude/context"
-  },
-  "metadata": {
-    "compatible_with": "claude-code >= 1.0.0",
-    "validation_status": "production-ready",
-    "features": [
-      "session-lifecycle-management",
-      "context-orchestration",
-      "prompt-quality-validation",
-      "multi-agent-quality-gates",
-      "ai-assisted-workflow-supervision"
     ]
   }
 }
