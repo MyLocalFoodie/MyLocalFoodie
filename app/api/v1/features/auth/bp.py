@@ -133,9 +133,11 @@ def google_config():
     """
     # Return only auth scopes for sign-in (not API scopes like calendar/gmail)
     auth_scopes = getattr(GoogleOAuthConfig, "GOOGLE_AUTH_SCOPES", GoogleOAuthConfig.GOOGLE_SCOPES)
+    authorized_origins = getattr(GoogleOAuthConfig, "GOOGLE_AUTHORIZED_ORIGINS", [])
     return jsonify({
         "client_id": GoogleOAuthConfig.GOOGLE_CLIENT_ID,
         "scopes": auth_scopes,
+        "authorized_origins": authorized_origins,
     })
 
 

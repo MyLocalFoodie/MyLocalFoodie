@@ -70,6 +70,17 @@ function initGoogleAuth() {
 
   return fetchGoogleConfig()
     .then(function (config) {
+      // Check if current origin is in the authorized origins list
+      var currentOrigin = window.location.origin;
+      var authorizedOrigins = config.authorized_origins || [];
+      if (authorizedOrigins.length > 0 && authorizedOrigins.indexOf(currentOrigin) === -1) {
+        var msg = 'This origin (' + currentOrigin + ') is not registered as an authorized JavaScript origin for Google Sign-In. '
+          + 'Add it to GOOGLE_AUTHORIZED_ORIGINS in your .env file and to the Google Cloud Console '
+          + '(APIs & Services > Credentials > OAuth 2.0 Client IDs > Authorized JavaScript origins).';
+        console.error('Google Auth origin mismatch:', msg);
+        throw new Error(msg);
+      }
+
       // Load the GIS library dynamically if not already present
       if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
         return loadScript('https://accounts.google.com/gsi/client').then(function () {
@@ -94,7 +105,10 @@ function initGoogleAuth() {
     .catch(function (error) {
       console.error('Google Auth initialization error:', error);
       googleAuthInitializing = false;
-      showError('Authentication Error', 'Failed to initialize Google authentication. Please refresh the page.');
+      var errorMsg = error && error.message && error.message.indexOf('origin') !== -1
+        ? error.message
+        : 'Failed to initialize Google authentication. Please refresh the page.';
+      showError('Authentication Error', errorMsg);
       return Promise.reject(error);
     });
 }

@@ -397,9 +397,6 @@ def can_user_write_to_calendar(
     """
     # Support owner_payroll_id as alias for calendar_owner_payroll_id
     effective_owner = calendar_owner_payroll_id or owner_payroll_id
-        PermissionResult with write access decision
-    """
-    effective_owner = calendar_owner_payroll_id or owner_payroll_id
     effective_invited = is_invited or invitation_accepted
 
     policy = CalendarAccessPolicy()
@@ -476,9 +473,6 @@ def can_user_read_calendar(
         PermissionResult with access decision
     """
     # Support owner_payroll_id as alias for calendar_owner_payroll_id
-    effective_owner = calendar_owner_payroll_id or owner_payroll_id
-        PermissionResult with read access decision
-    """
     effective_owner = calendar_owner_payroll_id or owner_payroll_id
     effective_invited = is_invited or invitation_accepted
 
