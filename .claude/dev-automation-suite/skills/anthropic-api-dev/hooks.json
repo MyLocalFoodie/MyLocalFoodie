@@ -1,0 +1,62 @@
+{
+  "description": "AI Chat Builder hooks for persona validation, task classification, and quality gates",
+  "version": "1.0.0",
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/ai-chat-builder-session-start.sh",
+        "timeout": 30,
+        "description": "Validates prerequisites and provides contextual hints for AI chat development"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": {
+          "tool_name": "Task"
+        },
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/ai-chat-builder-task-classifier.sh",
+        "timeout": 20,
+        "description": "Classifies tasks to determine appropriate AI chat handling strategies"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/ai-chat-builder-post-tool.sh",
+        "timeout": 30,
+        "description": "Validates persona outputs and applies quality gates after tool execution"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/ai-chat-builder-stop.sh",
+        "timeout": 60,
+        "description": "Generates finalization summary and validates AI chat session completeness"
+      }
+    ]
+  },
+  "configuration": {
+    "required_agents": [
+      "chat-interface-architect",
+      "conversational-ai-developer",
+      "chat-frontend-developer"
+    ],
+    "recommended_skills": [
+      "prompt-engineering-patterns",
+      "api-design-principles",
+      "architecture-patterns"
+    ],
+    "persona_directories": [
+      "app/personas",
+      "personas",
+      "config/personas"
+    ],
+    "validation_thresholds": {
+      "min_persona_score": 70,
+      "min_response_quality": 60
+    }
+  }
+}

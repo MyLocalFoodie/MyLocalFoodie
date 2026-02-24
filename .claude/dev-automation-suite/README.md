@@ -426,7 +426,7 @@ Found an issue or have a suggestion?
 - [docs/usage.md](../../docs/usage.md) - Usage patterns
 - [docs/agents.md](../../docs/agents.md) - Agent capabilities (81 agents)
 - [docs/agent-skills.md](../../docs/agent-skills.md) - Skill modules (24 skills)
-- [docs/plugins.md](../../docs/plugins.md) - Plugin ecosystem (38 plugins)
+- [docs/plugins.md](../../docs/plugins.md) - Plugin ecosystem (39 plugins)
 - [docs/commands.md](../../docs/commands.md) - Slash commands reference
 
 ### **Hook Documentation**
@@ -530,9 +530,9 @@ Use prompts when you want **detailed control and visibility**. Use slash command
 | Total Files | 19 |
 | Total Estimated Tokens (Full Flow) | ~183,000 |
 | Estimated Time (Full Flow) | 4-6 hours |
-| Agents Orchestrated | 81 |
-| Plugins Leveraged | 38 |
-| Skills Available | 24 |
+| Agents Orchestrated | 83 |
+| Plugins Leveraged | 39 |
+| Skills Available | 25 |
 
 ### **Coverage**
 
@@ -575,7 +575,7 @@ This prompt suite was designed to work seamlessly with:
 
 - **Claude Code**: Anthropic's official CLI for Claude
 - **Hook Ecosystem**: Multi-layer quality and safety system
-- **Multi-Agent Orchestration**: 81 specialized agents across 38 plugins
+- **Multi-Agent Orchestration**: 83 specialized agents across 39 plugins
 - **Le Repertoire Architecture**: Registry-driven, production-grade patterns
 
 ---
