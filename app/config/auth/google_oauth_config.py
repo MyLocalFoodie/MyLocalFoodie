@@ -34,6 +34,15 @@ class GoogleOAuthConfig:
         "http://localhost:5000/auth/google/callback",
     )
 
+    # --- Authorized JavaScript origins for GIS (comma-separated in env) ---
+    # Must match the origins registered in Google Cloud Console.
+    # For GitHub Codespaces, add the *.app.github.dev forwarded URL.
+    GOOGLE_AUTHORIZED_ORIGINS: List[str] = [
+        o.strip()
+        for o in (_env("GOOGLE_AUTHORIZED_ORIGINS", "http://localhost:5000") or "").split(",")
+        if o.strip()
+    ]
+
     # --- Authentication scopes (minimal, used for sign-in) ---
     GOOGLE_AUTH_SCOPES: List[str] = [
         "openid",
