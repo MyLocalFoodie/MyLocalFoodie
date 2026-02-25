@@ -4,7 +4,7 @@
 // -----------------------------------------------------------------------------
 // Config
 // -----------------------------------------------------------------------------
-const API_BASE = '/api/v1/allergens';
+const API_BASE = '/api/v1/allergen-search';
 const DEFAULT_IMG = 'https://via.placeholder.com/100';
 const PAGE_SIZE_DEFAULT = 20;
 const UI = {

@@ -13,10 +13,13 @@ This module provides:
 Route Structure:
     GET  /api/allergens    -> Allergen search API with filters
 """
-from flask import Blueprint, request, jsonify
-from models import get_db
-from bson.objectid import ObjectId
 import logging
+import math
+import re
+
+from flask import Blueprint, request, jsonify, current_app
+
+from app.utils.validation.mongodb_sanitization import sanitize_request_args
 
 # ============================================================================
 # Blueprint Metadata (for routes registry auto-discovery)
@@ -44,68 +47,120 @@ allergen_bp = Blueprint(
     url_prefix=None
 )
 
+
+# ============================================================================
+# Internal helpers
+# ============================================================================
+
+def _get_collection():
+    """Return the allergens PyMongo collection via current_app.mongo.db."""
+    mongo_mgr = getattr(current_app, "mongo", None)
+    if mongo_mgr is not None:
+        db = getattr(mongo_mgr, "db", None)
+        if db is not None:
+            return db["allergens"]
+    try:
+        from app.config.mongo.mongoDB_config import get_database
+        return get_database()["allergens"]
+    except Exception as exc:
+        logger.error("Failed to acquire database handle: %s", exc, exc_info=True)
+        raise
+
+
+def _safe_regex_contains(user_text: str) -> dict:
+    """Build a safe case-insensitive contains regex filter (escapes user input)."""
+    pattern = re.escape(user_text)
+    return {"$regex": f".*{pattern}.*", "$options": "i"}
+
+
 # ============================================================================
 # Routes
 # ============================================================================
 
-# Route to handle allergen search
 @allergen_bp.route('/api/allergens', methods=['GET'])
+@sanitize_request_args(['search_query', 'severity_filter', 'symptom', 'page', 'per_page'])
 def get_allergens():
     """
     Fetch allergens from the database based on search parameters.
-    Parameters include:
-    - search_query: Search string to match allergen ingredient names.
-    - severity: Filter by severity level.
-    - symptom: Filter by symptom description.
+
+    Query Parameters:
+        search_query: str    - fuzzy match on allergen ingredient names.
+        severity_filter: str - filter by severity level (case-sensitive).
+        symptom: str         - fuzzy match on symptom descriptions.
+        page: int            - page number (default 1)
+        per_page: int        - results per page (default 20, max 100)
+
+    Response:
+        {
+          "items": [...],
+          "page": 1,
+          "per_page": 20,
+          "pages": 5,
+          "total": 84
+        }
     """
-    # Get query parameters from the request
-    search_query = request.args.get('search_query', '')
-    severity_filter = request.args.get('severity', '')
-    symptom_filter = request.args.get('symptom', '')
+    search_query = (request.args.get('search_query') or '').strip()
+    severity_filter = (request.args.get('severity_filter') or request.args.get('severity') or '').strip()
+    symptom_filter = (request.args.get('symptom') or '').strip()
 
-    # Get the allergens collection from the database
-    db = get_db()
-    allergens_collection = db.allergens  # Assuming allergens are stored in the 'allergens' collection
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        per_page = min(100, max(1, int(request.args.get('per_page', 20))))
+    except (TypeError, ValueError):
+        per_page = 20
 
-    # Initialize query filters
-    query_filters = []
+    try:
+        coll = _get_collection()
 
-    # Search by allergen name or description (case-insensitive)
-    if search_query:
-        query_filters.append({
-            "ingredient": {"$regex": ".*" + search_query + ".*", "$options": "i"}
+        query_filters = []
+
+        if search_query:
+            query_filters.append({
+                "ingredient": _safe_regex_contains(search_query)
+            })
+
+        if severity_filter:
+            query_filters.append({
+                "severity": severity_filter
+            })
+
+        if symptom_filter:
+            query_filters.append({
+                "symptoms": _safe_regex_contains(symptom_filter)
+            })
+
+        mongo_query = {"$and": query_filters} if query_filters else {}
+
+        total = coll.count_documents(mongo_query)
+        cursor = (
+            coll.find(mongo_query)
+            .sort("ingredient", 1)
+            .skip((page - 1) * per_page)
+            .limit(per_page)
+        )
+
+        allergens_list = []
+        for allergen in cursor:
+            allergen['_id'] = str(allergen['_id'])
+            allergen['img_url'] = allergen.get('img_url') or 'https://via.placeholder.com/100'
+            allergens_list.append(allergen)
+
+        pages = math.ceil(total / per_page) if per_page else 1
+
+        return jsonify({
+            "items": allergens_list,
+            "page": page,
+            "per_page": per_page,
+            "pages": pages,
+            "total": total,
         })
 
-    # Filter by severity
-    if severity_filter:
-        query_filters.append({
-            "severity": severity_filter
-        })
-
-    # Filter by symptoms
-    if symptom_filter:
-        query_filters.append({
-            "symptoms": {"$regex": ".*" + symptom_filter + ".*", "$options": "i"}
-        })
-
-    # Build the query with the filters
-    if query_filters:
-        allergens = allergens_collection.find({
-            "$and": query_filters
-        })
-    else:
-        allergens = allergens_collection.find()  # Return all allergens if no filters are applied
-
-    # Convert MongoDB cursor to a list of allergen dictionaries
-    allergens_list = []
-    for allergen in allergens:
-        allergen['_id'] = str(allergen['_id'])  # Convert ObjectId to string for JSON response
-        # Ensure the `img_url` field is included, using a default placeholder if absent
-        allergen['img_url'] = allergen.get('img_url', 'https://via.placeholder.com/100')
-        allergens_list.append(allergen)
-
-    # Return the allergen data as JSON
-    return jsonify(allergens_list)
+    except Exception as exc:
+        logger.error("Allergen route search failed: %s", exc, exc_info=True)
+        return jsonify({"error": "Failed to fetch allergens"}), 500
 
 
 # ============================================================================

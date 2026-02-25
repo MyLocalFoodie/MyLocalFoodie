@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  const API_URL = '/api/v1/allergen-search/search';
+  const API_URL = '/api/v1/allergen-search/suggest';
   const DEBOUNCE_MS = 300;
   let debounceTimer = null;
 
