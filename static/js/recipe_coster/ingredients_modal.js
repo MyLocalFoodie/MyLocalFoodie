@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Elements
   const searchInput    = document.getElementById('product-search-input');
   const supplierInput  = document.getElementById('supplierFilter');
+  const SUPPLIER_STORAGE_KEY = 'recipe_coster_supplier_filter';
   const resultsWrap    = document.getElementById('product-search-results');
   const resultsList    = document.getElementById('product-results-list');
   const tbody          = document.getElementById('costings-table-body');
@@ -99,9 +100,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Supplier filter also triggers auto-search
   if (supplierInput) {
-    supplierInput.addEventListener('input', (e) => {
+    const persistedSupplier = sessionStorage.getItem(SUPPLIER_STORAGE_KEY);
+    if (persistedSupplier) {
+      supplierInput.value = persistedSupplier;
+    }
+
+    supplierInput.addEventListener('change', (e) => {
       clearTimeout(searchTimeout);
       const supplier = e.target.value.trim();
+      sessionStorage.setItem(SUPPLIER_STORAGE_KEY, supplier);
 
       // If both inputs are empty, hide results
       if (supplier.length === 0 && (!searchInput || searchInput.value.trim().length === 0)) {
@@ -114,13 +121,6 @@ document.addEventListener('DOMContentLoaded', function () {
         runSearch();
       }, DEBOUNCE_DELAY);
     });
-
-    supplierInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        clearTimeout(searchTimeout);
-        runSearch();
-      }
-    });
   }
 
   // Use modal API provided by modal_base.html
@@ -129,6 +129,7 @@ document.addEventListener('DOMContentLoaded', function () {
       window.modal.open('ingredients-modal');
       // Focus search input when modal opens
       setTimeout(() => searchInput?.focus(), 100);
+      loadSupplierOptions();
     }
   }
 
@@ -138,20 +139,56 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
+
+  async function loadSupplierOptions() {
+    if (!supplierInput) return;
+
+    try {
+      const resp = await fetch('/api/v1/product-search/suppliers', { headers: { 'Accept': 'application/json' } });
+      if (!resp.ok) return;
+
+      const payload = await resp.json();
+      const suppliers = Array.isArray(payload?.items) ? payload.items : [];
+      const previous = supplierInput.value || '';
+
+      supplierInput.innerHTML = '<option value="">All suppliers</option>' + suppliers
+        .map((supplier) => `<option value="${escapeHtml(supplier)}">${escapeHtml(supplier)}</option>`)
+        .join('');
+
+      const persisted = sessionStorage.getItem(SUPPLIER_STORAGE_KEY);
+      const candidate = persisted || previous;
+      if (candidate) {
+        supplierInput.value = candidate;
+      }
+    } catch (error) {
+      console.warn('Unable to load suppliers for filter', error);
+    }
+  }
+
   // --- Search
   async function runSearch() {
     const q = (searchInput?.value || '').trim();
     const supplier = (supplierInput?.value || '').trim();
-    if (!q && !supplier) { if(resultsList) resultsList.innerHTML = ''; hideResults(); return; }
+    const normalizedSupplier = supplier === 'ALL SUPPLIERS' ? '' : supplier;
+    if (!q && !normalizedSupplier) { if(resultsList) resultsList.innerHTML = ''; hideResults(); return; }
 
     let url = `/api/v1/product-search/search?per_page=25`;
     if (q) url += `&query=${encodeURIComponent(q)}`;
-    if (supplier) url += `&supplier=${encodeURIComponent(supplier)}`;
+    if (normalizedSupplier) url += `&supplier=${encodeURIComponent(normalizedSupplier)}`;
 
     const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
     if (!resp.ok) {
-      console.error('Search failed', await resp.text());
-      if(resultsList) resultsList.innerHTML = '<li class="p-3 text-red-600">Search failed.</li>';
+      let message = 'Search failed.';
+      try {
+        const errorPayload = await resp.json();
+        if (errorPayload?.error) {
+          message = escapeHtml(errorPayload.error);
+        }
+      } catch (_e) {
+        // keep default message
+      }
+      console.error('Search failed', resp.status, message);
+      if(resultsList) resultsList.innerHTML = `<li class="p-3 text-red-600">${message}</li>`;
       _show('product-search-results');
       return;
     }

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from typing import Any, Dict, List, Tuple
 
 from flask import Blueprint, current_app, jsonify, request
@@ -87,6 +88,9 @@ class Product(Document):
     category = ListField(StringField())  # array-of-strings per schema
     INGREDIENT = StringField()
     SUPPLIER = StringField()
+    supplier_id = StringField(required=False)
+    supplierId = StringField(required=False)
+    supplier_name = StringField(required=False)
     PU = StringField()
     SU = StringField()
     SUC = FloatField()  # Sale Unit Cost (schema)
@@ -138,13 +142,13 @@ class Product(Document):
 # -----------------------------------------------------------------------------
 # Helpers
 # -----------------------------------------------------------------------------
-def _parse_pagination(default_per_page: int = 10, max_per_page: int = 100) -> Tuple[int, int]:
+def _parse_pagination(default_per_page: int = 20, max_per_page: int = 50) -> Tuple[int, int]:
     try:
         page = int(request.args.get("page", 1))
     except (TypeError, ValueError):
         page = 1
     try:
-        per_page = int(request.args.get("per_page", default_per_page))
+        per_page = int(request.args.get("limit") or request.args.get("per_page", default_per_page))
     except (TypeError, ValueError):
         per_page = default_per_page
 
@@ -160,23 +164,56 @@ def _paginate(qs, page: int, per_page: int):
     return items, total, pages
 
 
+def _normalize_search_term(raw_query: str) -> str:
+    """Normalize and bound free text search terms for safe predictable lookups."""
+    normalized = re.sub(r"\s+", " ", raw_query or "").strip()
+    return normalized[:100]
+
+
+def _is_supplier_id_value(value: str) -> bool:
+    """Heuristic to treat supplier parameter as id (ObjectId-like or prefixed id)."""
+    if not value:
+        return False
+    return bool(re.fullmatch(r"[a-fA-F0-9]{24}", value) or re.fullmatch(r"[A-Za-z]{2,8}-[A-Za-z0-9_-]{2,64}", value))
+
+
+def _build_search_query(q_text: str) -> Q:
+    """Build escaped, bounded search predicate for ingredient/name/supplier text."""
+    escaped = re.escape(q_text)
+    return (
+        Q(INGREDIENT__iregex=escaped)
+        | Q(SUPPLIER__iregex=escaped)
+        | Q(name__iregex=escaped)
+    )
+
 # -----------------------------------------------------------------------------
 # Routes
 # -----------------------------------------------------------------------------
 @bp.get("/search")
-@sanitize_request_args(['query', 'supplier', 'page', 'per_page'])  # SECURITY: NoSQL injection prevention
+@sanitize_request_args(['query', 'q', 'supplier', 'page', 'per_page', 'limit'])  # SECURITY: NoSQL injection prevention
 def search_products():
     """
     GET /api/v1/product-search/search
     Query params:
-      - query: search text (matches INGREDIENT/SUPPLIER/name; icontains)
+      - q/query: search text (escaped regex match on INGREDIENT/SUPPLIER/name)
       - supplier: optional exact supplier filter (case-insensitive)
-      - page, per_page
+      - page, per_page/limit
     Returns: { items, page, per_page, pages, total }
     """
-    q_text = (request.args.get("query") or "").strip()
-    supplier = (request.args.get("supplier") or "").strip()
-    page, per_page = _parse_pagination(default_per_page=10, max_per_page=100)
+    q_text = _normalize_search_term(request.args.get("q") or request.args.get("query") or "")
+    supplier = _normalize_search_term(request.args.get("supplier") or "")
+    page, per_page = _parse_pagination(default_per_page=20, max_per_page=50)
+
+    if q_text and len(q_text) < 2:
+        return jsonify({"error": "q/query must be at least 2 characters"}), 400
+
+    if not q_text and not supplier:
+        return jsonify({"error": "q/query is required"}), 400
+
+    logger.info(
+        "product_search request",
+        extra={"query_len": len(q_text), "supplier": supplier or None, "page": page, "limit": per_page},
+    )
 
     try:
         coll_name = _get_collection_name()
@@ -184,15 +221,13 @@ def search_products():
             qs = Product.objects
 
             if q_text:
-                qs = qs.filter(
-                    Q(INGREDIENT__icontains=q_text)
-                    | Q(SUPPLIER__icontains=q_text)
-                    | Q(name__icontains=q_text)
-                )
+                qs = qs.filter(_build_search_query(q_text))
 
             if supplier:
-                # Treat as case-insensitive exact match
-                qs = qs.filter(SUPPLIER__iexact=supplier)
+                if _is_supplier_id_value(supplier):
+                    qs = qs.filter(Q(supplier_id__iexact=supplier) | Q(supplierId__iexact=supplier))
+                else:
+                    qs = qs.filter(Q(SUPPLIER__iexact=supplier) | Q(supplier_name__iexact=supplier))
 
             qs = qs.order_by("INGREDIENT", "SUPPLIER")
 
@@ -203,6 +238,7 @@ def search_products():
                         "items": [p.to_minimal() for p in items],
                         "page": page,
                         "per_page": per_page,
+                        "limit": per_page,
                         "pages": pages,
                         "total": total,
                     }
