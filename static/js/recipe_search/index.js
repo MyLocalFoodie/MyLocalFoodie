@@ -340,9 +340,39 @@ function buildPrimaryParams() {
 function buildFallbackParams() {
   const params = new URLSearchParams();
   if (STATE.q) params.set("search_query", STATE.q);
+
+  // Legacy API only supports coarse filters; map what we can without breaking existing behavior.
+  if (STATE.category) {
+    params.set("cuisine", STATE.category);
+  }
+  if (Array.isArray(STATE.tags) && STATE.tags.length > 0) {
+    params.set("dietary", STATE.tags[0]);
+  }
+
   params.set("page", String(Math.max(1, STATE.page)));
   params.set("limit", String(clamp(STATE.page_size, 1, MAX_PAGE_SIZE)));
   return params;
+}
+
+function normalizeLegacyRecipe(recipe) {
+  if (!recipe || typeof recipe !== "object") return null;
+
+  const normalized = { ...recipe };
+
+  // Legacy payloads may only have Mongo _id, while UI expects recipe_id.
+  if (!normalized.recipe_id && normalized._id) {
+    if (typeof normalized._id === "string") {
+      normalized.recipe_id = normalized._id;
+    } else if (normalized._id.$oid) {
+      normalized.recipe_id = normalized._id.$oid;
+    }
+  }
+
+  if (!normalized.title && normalized.name) {
+    normalized.title = normalized.name;
+  }
+
+  return normalized;
 }
 
 /**
@@ -431,10 +461,10 @@ async function fetchAndRender() {
 
     // Legacy API shape (array payload)
     if (Array.isArray(json)) {
-      data = json;
+      data = json.map(normalizeLegacyRecipe).filter(Boolean);
       page = STATE.page;
-      total = json.length;
-      total_pages = json.length < STATE.page_size ? STATE.page : STATE.page + 1;
+      total = data.length;
+      total_pages = data.length < STATE.page_size ? STATE.page : STATE.page + 1;
     }
 
     // PRODUCTION: Validate data array
