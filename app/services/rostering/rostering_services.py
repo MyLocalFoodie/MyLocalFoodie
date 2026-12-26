@@ -67,7 +67,8 @@ class RosterService:
     """Roster actions for one signed-in person."""
 
     def __init__(self, payroll_id: Optional[str]):
-        self.users = _get_db()[USERS_COLLECTION]
+        self.db = _get_db()
+        self.users = self.db[USERS_COLLECTION]
         # Loaded each time, so a role change or deactivation applies straight away
         viewer = self._find_person({"payroll_id": payroll_id}) if payroll_id else None
         if not viewer:
@@ -87,7 +88,8 @@ class RosterService:
         first_day = _parse_date(start)
         staff = self._find_people({**self.view_scope, **ACTIVE})
 
-        venues = {p["venue_id"]: p.get("venue_name") for p in staff if p.get("venue_id")}
+        places = staff + self._places_without_staff(staff)
+        venues = {p["venue_id"]: p.get("venue_name") for p in places if p.get("venue_id")}
         if venue_id and venue_id not in venues:
             raise NotAllowedError("You can't see that venue's roster")
         if not venue_id:
@@ -95,7 +97,7 @@ class RosterService:
             venue_id = own if own in venues else next(iter(venues), None)
         areas = {
             p["work_area_id"]: p.get("work_area_name")
-            for p in staff if p.get("venue_id") == venue_id and p.get("work_area_id")
+            for p in places if p.get("venue_id") == venue_id and p.get("work_area_id")
         }
         if work_area_id and work_area_id not in areas:
             raise NotAllowedError("You can't see that work area's roster")
@@ -193,7 +195,10 @@ class RosterService:
             wanted = {k: data.get(k) for k in ("venue_id", "work_area_id")}
             if not all(isinstance(v, str) and v for v in wanted.values()):
                 raise ValueError("Choose a work area")
-            place = self._find_person({"company_id": self.viewer["company_id"], **wanted})
+            place = {"company_id": self.viewer["company_id"], **wanted}
+            # It must be a real place: one with staff, or with shifts from when it had some
+            if not (self._find_person(place) or Shift.objects(**place).first()):
+                place = None
         if not place or not self._can_roster(place):
             raise NotAllowedError("You can't roster shifts there")
         name = name or self._name(place)
@@ -258,6 +263,31 @@ class RosterService:
                 raise ValueError(f"{name} already has {what} on {other.date.strftime('%d/%m/%Y')}")
 
     # ----- Helpers -----
+    def _places_without_staff(self, staff: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Venues and work areas whose staff have all left, but that still have shifts."""
+        staffed = {(p.get("venue_id"), p.get("work_area_id")) for p in staff}
+        found = Shift.objects(**self.view_scope).aggregate([{"$group": {"_id": {
+            "venue_id": "$venue_id", "work_area_id": "$work_area_id", "status": "$status"}}}])
+        empty = {
+            (g["_id"]["venue_id"], g["_id"]["work_area_id"]) for g in found
+            if g["_id"]["status"] == PUBLISHED
+            or _within(self.edit_scope, {**self.viewer, **g["_id"]})
+        } - staffed
+        if not empty:
+            return []
+
+        # Staff records normally give the names, so look these up on the venues themselves
+        names: Dict[Any, Any] = {p.get("venue_id"): p.get("venue_name") for p in staff}
+        for venue in self.db["venue"].find({"venue_id": {"$in": sorted({v for v, _ in empty})}}):
+            names[venue["venue_id"]] = venue.get("venue_name")
+            for area in venue.get("workareas") or []:
+                names[venue["venue_id"], area.get("work_area_id")] = area.get("work_area_name")
+        return [
+            {"venue_id": v, "venue_name": names.get(v),
+             "work_area_id": a, "work_area_name": names.get((v, a))}
+            for v, a in sorted(empty)
+        ]
+
     def _can_edit(self, shift: Shift) -> bool:
         return _within(self.edit_scope, {field: getattr(shift, field) for field in WORK_AREA})
 

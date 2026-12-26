@@ -4,6 +4,8 @@ import pytest
 from mongoengine import connect, disconnect
 
 from app import create_app
+from app.models.business_entities.venues_models import Venue
+from app.models.business_entities.workAreas_models import WorkArea
 from app.models.roster.roster_models import Shift
 
 API = "/api/v1/rostering"
@@ -205,3 +207,37 @@ def test_editing_a_shift_keeps_someone_who_moved_or_left(api, change):
     # They still can't be given anything new here
     new = api("manager", "POST", "shifts", json=shift("cook", date="2026-03-05"))
     assert new.status_code == 403
+
+
+def test_roster_stays_open_after_the_last_person_leaves(api):
+    from app.services.rostering import rostering_services
+    db = rostering_services._get_db()
+    # Built from the model, so the field names match what onboarding saves
+    db[Venue._get_collection_name()].insert_one(Venue(venue_id="V2", venue_name="Venue V2", workareas=[
+        WorkArea(work_area_id="KITCHEN", work_area_name="Kitchen")]).to_mongo())
+    empty_place = {"linking_id": None, "venue_id": "V2", "work_area_id": "KITCHEN"}
+    assert api("exec", "POST", "shifts", json=shift("other")).status_code == 200
+    opened = api("exec", "POST", "shifts", json=shift(None, **empty_place))
+    assert opened.status_code == 200, opened.json
+    db.business_users.update_one({"payroll_id": "other"}, {"$set": {"status": "inactive"}})
+
+    data = week(api, "exec", "&venue_id=V2").json
+    assert {"id": "V2", "name": "Venue V2"} in data["venues"]
+    assert data["work_areas"] == [{"id": "KITCHEN", "name": "Kitchen", "can_edit": True}]
+    assert len(data["shifts"]) == 2
+    edited = api("exec", "PUT", f"shifts/{opened.json['id']}", json=shift(None, **empty_place, notes="x"))
+    assert edited.status_code == 200, edited.json
+
+    # Nobody gains access to a venue they couldn't see before
+    assert week(api, "manager", "&venue_id=V2").status_code == 403
+    assert week(api, "rival", "&venue_id=V2").status_code == 403
+    assert week(api, "exec", "&venue_id=V7").status_code == 403
+
+
+def test_drafts_do_not_reveal_an_emptied_venue(api):
+    from app.services.rostering import rostering_services
+    api("exec", "POST", "shifts", json=shift("other", status="draft"))
+    rostering_services._get_db().business_users.update_one(
+        {"payroll_id": "other"}, {"$set": {"status": "inactive"}})
+    assert week(api, "exec", "&venue_id=V2").status_code == 200
+    assert week(api, "senior", "&venue_id=V2").status_code == 403
