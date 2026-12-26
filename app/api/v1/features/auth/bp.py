@@ -45,9 +45,11 @@ from flask import (
 # Utilities and dependencies (robust imports for package layouts)
 # -------------------------------------------------------------------
 try:
-    from app.utils.auth.auth_utils import AuthUtils, AuthError  # preferred explicit
+    from app.utils.auth.auth_utils import (  # preferred explicit
+        AuthUtils, AuthError, find_active_user_by_work_email,
+    )
 except Exception:  # pragma: no cover - fallback if package __init__ re-exports
-    from app.utils.auth import AuthUtils, AuthError
+    from app.utils.auth import AuthUtils, AuthError, find_active_user_by_work_email
 
 try:
     from app.utils.security_utils import is_safe_url, safe_redirect
@@ -98,6 +100,11 @@ except Exception:
 from app.config.base_config import Config
 
 logger = logging.getLogger(__name__)
+
+NO_STAFF_MATCH_MESSAGE = (
+    "This Google account isn't linked to a staff member. "
+    "Sign in with your work email or ask your manager."
+)
 
 # -------------------------------------------------------------------
 # Blueprint Definition
@@ -307,7 +314,16 @@ def authorized():
             resp = app.google.get("userinfo")
             user_info = resp.json()
 
-            sanitized_user = sanitize_for_json(user_info)
+            staff = (
+                find_active_user_by_work_email(user_info.get("email"))
+                if user_info.get("email_verified") is True else None
+            )
+            if not staff:
+                logger.warning("Google login refused: no single active staff record matches the email")
+                flash(NO_STAFF_MATCH_MESSAGE)
+                return safe_redirect(url_for("auth_bp.login"))
+
+            sanitized_user = sanitize_for_json(staff)
             sanitized_token = sanitize_for_json(token)
 
             try:
@@ -351,7 +367,14 @@ def login_google():
         if not user_info:
             return jsonify({"success": False, "message": "Invalid Google token."}), 401
 
-        sanitized_user = sanitize_for_json(user_info)
+        # The Google profile only proves the email. Role, venue and payroll_id
+        # come from the matching staff record.
+        staff = find_active_user_by_work_email(user_info.get("email"))
+        if not staff:
+            logger.warning("Google login refused: no single active staff record matches the email")
+            return jsonify({"success": False, "message": NO_STAFF_MATCH_MESSAGE}), 403
+
+        sanitized_user = sanitize_for_json(staff)
         sanitized_token = {"token": token}
 
         AuthUtils.initialize_session(sanitized_user, sanitized_token)

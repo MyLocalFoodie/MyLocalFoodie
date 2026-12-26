@@ -119,6 +119,8 @@ class TestLoginGoogle:
 
         monkeypatch.setattr(bp_mod, "HAS_GOOGLE_OAUTH", True)
         monkeypatch.setattr(bp_mod, "validate_google_token", lambda t: fake_user)
+        monkeypatch.setattr(bp_mod, "find_active_user_by_work_email",
+                            lambda email: {"payroll_id": "DK-123456", "work_email": email})
 
         session_initialized = {"called": False}
 

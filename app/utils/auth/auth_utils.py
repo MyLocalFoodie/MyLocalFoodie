@@ -308,6 +308,27 @@ def find_user_by_payroll_id(payroll_id: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def find_active_user_by_work_email(email: str) -> Optional[Dict[str, Any]]:
+    """
+    Find the one active staff member with this work email, ignoring case.
+
+    Returns None if nobody matches or several staff share the email.
+    Database errors are raised, so an outage isn't reported as "no match".
+    """
+    email = (email or "").strip()
+    if not email:
+        return None
+
+    pattern = {"$regex": f"^{re.escape(email)}$", "$options": "i"}
+    matches = list(_get_db()[USERS_COLLECTION].find({
+        "$or": [{"work_email": pattern}, {"pay_details.email_work": pattern}],
+        "status": {"$ne": "inactive"},
+    }).limit(2))
+    if len(matches) > 1:
+        logger.error("Several active staff share one work email; refusing to pick one")
+    return matches[0] if len(matches) == 1 else None
+
+
 # -----------------------------------------------------------------------------
 # AuthError
 # -----------------------------------------------------------------------------
@@ -520,6 +541,7 @@ __registry_exports__ = {
     "generate_token": generate_token,
     "verify_token": verify_token,
     "find_user_by_payroll_id": find_user_by_payroll_id,
+    "find_active_user_by_work_email": find_active_user_by_work_email,
     # class
     "AuthUtils": AuthUtils,
 }
