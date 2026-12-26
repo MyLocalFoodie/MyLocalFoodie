@@ -1,0 +1,37 @@
+/* Onboarding forms (company, venue, employee) */
+.ob-page { margin: 0; min-height: 100vh; background: #f3f4f6; color: #374151; font-family: 'Open Sans', Arial, sans-serif; font-size: 1rem; line-height: 1.5; }
+.ob-page *, .ob-page *::before { box-sizing: border-box; }
+.ob-home { display: inline-block; margin: 1rem; padding: 0.5rem 1rem; border-radius: 0.5rem; background: #fff; color: #1f2937; text-decoration: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+.ob-card { display: flex; max-width: 1100px; min-height: 560px; margin: 0 auto 2rem; border-radius: 0.5rem; background: #fff; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12); overflow: hidden; }
+.ob-intro { width: 38%; padding: 2.5rem; }
+.ob-intro h1 { margin: 0 0 1rem; color: #111827; font-size: 1.875rem; line-height: 1.2; }
+.ob-step { margin: 0 0 0.5rem; color: #6b7280; font-size: 0.875rem; text-transform: uppercase; }
+.ob-main { flex: 1; min-width: 0; padding: 2.5rem; background: #f9fafb; }
+.ob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ob-wide { grid-column: 1 / -1; }
+.ob-field label, .ob-legend { display: block; margin-bottom: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.ob-field input, .ob-field select { width: 100%; min-height: 2.75rem; padding: 0.5rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: #fff; color: #111827; font: inherit; }
+.ob-hint { margin: 0.25rem 0 0; color: #6b7280; font-size: 0.85rem; }
+.ob-actions { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.ob-actions > :only-child { margin-left: auto; }
+.ob-button { min-height: 2.75rem; padding: 0.6rem 1.5rem; border: 1px solid #7e22ce; border-radius: 0.375rem; background: #7e22ce; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.ob-button:hover { background: #6b21a8; }
+.ob-button:disabled { opacity: 0.6; cursor: wait; }
+.ob-button--plain { background: #fff; color: #7e22ce; }
+.ob-button--plain:hover { background: #faf5ff; }
+.ob-page :focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+.ob-intro h1:focus { outline: none; }
+.ob-message { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 0.375rem; background: #fef2f2; color: #991b1b; }
+.ob-message:empty { display: none; }
+.ob-panel { margin: 0 0 1rem; padding: 1.25rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; }
+.ob-panel h2 { margin: 0 0 0.75rem; color: #111827; font-size: 1.1rem; }
+.ob-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.25rem 1rem; margin: 1rem 0 0; padding: 0; border: 0; }
+.ob-areas label { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; }
+.ob-summary { display: grid; grid-template-columns: minmax(8rem, 35%) 1fr; gap: 0.25rem 1rem; margin: 0; }
+.ob-summary dt { color: #6b7280; }
+.ob-summary dd { margin: 0; color: #111827; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .ob-card { display: block; margin: 0; border-radius: 0; }
+  .ob-intro, .ob-main { width: auto; padding: 1.25rem; }
+  .ob-grid { grid-template-columns: 1fr; }
+}

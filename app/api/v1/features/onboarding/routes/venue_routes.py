@@ -18,6 +18,12 @@ import logging
 from flask import request, jsonify, g
 from ..bp import onboarding_bp
 from ..services import VenueOnboardingService
+from ..services.common import (
+    get_company_manager,
+    handle_onboarding_errors,
+    require_fields,
+    require_same_company,
+)
 from app.utils.auth.decorators import require_auth
 from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
@@ -26,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 @onboarding_bp.route("/venue", methods=["POST"])
 @require_auth
+@handle_onboarding_errors
 @sanitize_request_json(required=True)
 def add_venue():
     """
@@ -56,36 +63,19 @@ def add_venue():
         403: Unauthorized
         500: Server error
     """
-    try:
-        data = request.get_json()
-        current_user = g.current_user
+    data = request.get_json()
+    manager = get_company_manager(g.user)
+    require_fields(data, ("company_id", "venue_name", "location", "work_areas", "venue_manager_id"))
+    require_same_company(manager, data["company_id"])
+    require_fields(data["location"], ("address", "suburb", "state", "post_code"), "location")
 
-        # Validate required fields
-        required = ["company_id", "venue_name", "location", "work_areas", "venue_manager_id"]
-        missing = [f for f in required if f not in data]
-        if missing:
-            return jsonify({"error": f"Missing required fields: {', '.join(missing)}"}), 400
-
-        # Get request metadata
-        request_by = current_user.get("payroll_id")
-        request_ip = request.remote_addr
-
-        # Call service
-        result = VenueOnboardingService.onboard_venue(
-            company_id=data["company_id"],
-            venue_name=data["venue_name"],
-            location_address=data["location"],
-            work_areas=data["work_areas"],
-            venue_manager_id=data["venue_manager_id"],
-            request_by=request_by,
-            request_ip=request_ip,
-        )
-
-        return jsonify(result), 200
-
-    except ValueError as e:
-        logger.warning(f"Validation error in venue creation: {e}")
-        return jsonify({"error": str(e)}), 400
-    except Exception as e:
-        logger.error(f"Error in venue creation: {e}", exc_info=True)
-        return jsonify({"error": "Internal server error"}), 500
+    result = VenueOnboardingService.onboard_venue(
+        company_id=data["company_id"],
+        venue_name=data["venue_name"],
+        location_address=data["location"],
+        work_areas=data["work_areas"],
+        venue_manager_id=data["venue_manager_id"],
+        request_by=manager.payroll_id,
+        request_ip=request.remote_addr,
+    )
+    return jsonify(result), 200

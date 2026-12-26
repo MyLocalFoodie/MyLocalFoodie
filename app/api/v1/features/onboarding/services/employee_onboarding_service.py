@@ -28,13 +28,19 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from bson import ObjectId
 from flask import current_app
 
 # Import models
 from app.models.business_entities.companies_models import BusinessEntity
 from app.models.business_entities.venues_models import Venue
 from app.models.business_entities.employees_models import Employee
+from app.models.users.business_users_models import (
+    GENERATED_EMAIL_DOMAIN,
+    BusinessUser,
+    EmploymentDetails as UserEmploymentDetails,
+    NextOfKin as UserNextOfKin,
+    PayRateBU,
+)
 from app.models.business_entities.workAreas_models import get_area_code
 from app.models.business_entities.employment_models import (
     EmploymentDetails,
@@ -49,19 +55,11 @@ from app.utils.business_entities.id_generators import (
     generate_payroll_id,
 )
 from app.utils.auth.auth_utils import hash_password
-from app.utils.payroll.accrualRates_utils import (
-    LEAVE_ACCRUAL_RATES,
-    calculate_leave_accrual,
-)
-from app.utils.validation.input_validators import (
-    validate_string,
-    validate_email,
-    validate_phone,
-    ValidationError as InputValidationError,
-)
-from app.utils.onboarding.phoneNumber_validator_utils import validate_aus_phone_number
+from app.utils.payroll.accrualRates_utils import LEAVE_ACCRUAL_RATES
 from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 from app.utils.onboarding.role_aliases_utils import get_canonical_role
+
+from .common import find_company_venue, next_free_id, parse_phone, save_together
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +124,10 @@ PERMISSIONS_BY_CLASSIFICATION = {
 }
 
 
+WEEKS_PER_YEAR = 52
+FULL_TIME_HOURS_PER_WEEK = 38
+
+
 # ---------------------------------------------------------------------------
 # Role Mapping Helper Functions
 # ---------------------------------------------------------------------------
@@ -162,6 +164,16 @@ def get_role_details_by_name(role_name: str, department: str) -> Optional[Dict[s
             if role_entry["role"].lower() == canonical_role.lower():
                 return role_entry
 
+    return None
+
+
+def get_role_name_by_id(role_id: str) -> Optional[str]:
+    """Return the role name for a role ID, or None if there is no such role."""
+    for classifications in load_role_mappings().values():
+        for roles in classifications.values():
+            for role_entry in roles:
+                if role_entry["role_id"] == role_id:
+                    return role_entry["role"]
     return None
 
 
@@ -322,8 +334,33 @@ class EmployeeOnboardingService:
         """
         # Use company domain if available, otherwise default
         # TODO: Add company_domain field to BusinessEntity model
-        domain = "mylocalfoodie.com"  # Default domain
-        return f"{payroll_id}@{domain}"
+        return f"{payroll_id}@{GENERATED_EMAIL_DOMAIN}"
+
+    @staticmethod
+    def get_hourly_rate(employment: Dict[str, Any]) -> float:
+        """Return the hourly rate, working it out from the annual salary if salaried."""
+        salaried = employment["pay_type"] == "salary"
+        try:
+            amount = float(employment["annual_salary" if salaried else "hourly_rate"])
+        except (KeyError, TypeError, ValueError):
+            amount = 0
+        if not 0 < amount < float("inf"):
+            raise ValueError(
+                "Annual salary must be more than zero" if salaried
+                else "Hourly rate must be more than zero"
+            )
+        if salaried:
+            return round(amount / WEEKS_PER_YEAR / FULL_TIME_HOURS_PER_WEEK, 4)
+        return amount
+
+    @staticmethod
+    def apply_existing_balances(document: Any, balances: Any) -> None:
+        """Replace default balances with any the new hire is bringing with them."""
+        if not isinstance(balances, dict):
+            return
+        for name, value in balances.items():
+            if name in document._fields and value not in (None, ""):
+                setattr(document, name, value)
 
     @classmethod
     def onboard_employee(
@@ -331,13 +368,13 @@ class EmployeeOnboardingService:
         company_id: str,
         venue_id: str,
         work_area_id: str,
-        work_area_name: str,
         role_id: str,
-        role_name: str,
         personal_details: Dict[str, Any],
         employment_details: Dict[str, Any],
         next_of_kin: Dict[str, str],
         temporary_password: str,
+        leave_balances: Optional[Dict[str, Any]] = None,
+        employment_to_date: Optional[Dict[str, Any]] = None,
         request_by: Optional[str] = None,
         request_ip: Optional[str] = None,
     ) -> Dict[str, Any]:
@@ -348,9 +385,7 @@ class EmployeeOnboardingService:
             company_id: Parent company ID
             venue_id: Parent venue ID
             work_area_id: Work area ID
-            work_area_name: Work area name
             role_id: Role ID (e.g., FOH-EXE-001)
-            role_name: Role name
             personal_details: Dict with keys:
                 - first_name, last_name, preferred_name (optional)
                 - date_of_birth (datetime or ISO string)
@@ -360,11 +395,13 @@ class EmployeeOnboardingService:
                 - hired_date (datetime or ISO string)
                 - employment_type ("full time", "part time", "casual")
                 - pay_type ("salary", "hourly")
-                - hourly_rate (float)
+                - hourly_rate (hourly staff) or annual_salary (salaried staff)
                 - currency (str, default "AUD")
             next_of_kin: Dict with keys:
                 - name, relationship, contact
-            temporary_password: Temporary password (force reset on first login)
+            temporary_password: Temporary password
+            leave_balances: Optional existing leave balances in hours
+            employment_to_date: Optional existing days employed, pay and tax
             request_by: Optional payroll ID of user making request
             request_ip: Optional IP address for audit logging
 
@@ -386,40 +423,33 @@ class EmployeeOnboardingService:
         if not company:
             raise ValueError(f"Company {company_id} not found")
 
-        venue = Venue.objects(venue_id=venue_id).first()
+        venue = find_company_venue(company, venue_id)
         if not venue:
             raise ValueError(f"Venue {venue_id} not found")
 
         # Validate work area exists in venue
-        work_area_found = False
-        for wa in venue.workareas or []:
-            if wa.work_area_id == work_area_id:
-                work_area_found = True
-                break
-
-        if not work_area_found:
+        work_area = next(
+            (wa for wa in venue.workareas or [] if wa.work_area_id == work_area_id), None
+        )
+        if not work_area:
             raise ValueError(
                 f"Work area {work_area_id} not found in venue {venue_id}"
             )
+        work_area_name = work_area.work_area_name
 
-        # Step 1a: Validate phone number (Australian standards)
-        personal_phone = personal_details.get("personal_contact")
-        if personal_phone and not validate_aus_phone_number(personal_phone):
-            raise ValueError(
-                f"Invalid Australian phone number: {personal_phone}. "
-                f"Must be a valid AU domestic, mobile, toll-free, or international number."
-            )
+        role_name = get_role_name_by_id(role_id)
+        if not role_name:
+            raise ValueError(f"Unknown role: {role_id}")
 
-        # Step 1b: Validate next of kin contact
-        nok_contact = next_of_kin.get("contact")
-        if nok_contact and not validate_aus_phone_number(nok_contact):
-            raise ValueError(
-                f"Invalid next of kin phone number: {nok_contact}. "
-                f"Must be a valid Australian phone number."
-            )
+        # Step 1a: Validate everything we can before generating IDs
+        personal_phone = parse_phone(personal_details["personal_contact"], "Personal contact")
+        nok_phone = parse_phone(next_of_kin["contact"], "Next of kin contact")
+        hourly_rate = cls.get_hourly_rate(employment_details)
 
         # Step 2: Generate employee IDs
-        linking_id = generate_linking_id(db, company_id, work_area_id)
+        linking_id = next_free_id(
+            lambda: generate_linking_id(db, company_id, work_area_id), BusinessUser, "linking_id"
+        )
         logger.info(f"Generated linking_id: {linking_id}")
 
         # Get work area code for payroll ID
@@ -427,7 +457,9 @@ class EmployeeOnboardingService:
         if not area_code:
             raise ValueError(f"Cannot determine area code for work area: {work_area_name}")
 
-        payroll_id = generate_payroll_id(db, area_code)
+        payroll_id = next_free_id(
+            lambda: generate_payroll_id(db, area_code), BusinessUser, "payroll_id"
+        )
         logger.info(f"Generated payroll_id: {payroll_id}")
 
         # Step 3: Generate work email
@@ -446,7 +478,7 @@ class EmployeeOnboardingService:
 
         # Step 6: Create employment details
         pay_rate = PayRate(
-            hourly_rate=employment_details["hourly_rate"],
+            hourly_rate=hourly_rate,
             currency=employment_details.get("currency", "AUD"),
             last_updated=datetime.utcnow(),
         )
@@ -466,12 +498,14 @@ class EmployeeOnboardingService:
             salary_ytd=0.0,
             tax_withheld_ytd=0.0,
         )
+        cls.apply_existing_balances(leave_entitlements, leave_balances)
+        cls.apply_existing_balances(accrued_employment, employment_to_date)
 
         # Step 8: Create next of kin
         nok = NextOfKin(
             name=next_of_kin["name"],
             relationship=next_of_kin["relationship"],
-            contact=next_of_kin["contact"],
+            contact=nok_phone,
         )
 
         # Step 9: Create security status
@@ -506,7 +540,7 @@ class EmployeeOnboardingService:
             suburb=personal_details["suburb"],
             state=personal_details["state"],
             post_code=personal_details["post_code"],
-            personal_contact=personal_details["personal_contact"],
+            personal_contact=personal_phone,
             next_of_kin=nok,
             work_email=work_email,
             permissions=permissions,
@@ -516,10 +550,43 @@ class EmployeeOnboardingService:
             hashed_password=hashed_password,
             security_status=security_status,
         )
-        employee.save()
+
+        # Step 12: Create the matching login and staff directory record
+        login_user = BusinessUser(
+            **{
+                field: getattr(employee, field)
+                for field in (
+                    "linking_id", "payroll_id", "company_id", "company_name", "venue_id",
+                    "venue_name", "work_area_id", "work_area_name", "role_id", "role_name",
+                    "first_name", "last_name", "preferred_name", "date_of_birth", "address",
+                    "suburb", "state", "post_code", "personal_contact", "work_email",
+                )
+            },
+            password=hashed_password,
+            permissions=list(permissions),
+            next_of_kin=UserNextOfKin(
+                name=nok.name, relationship=nok.relationship, contact=nok.contact
+            ),
+            employment_details=UserEmploymentDetails(
+                hired_date=emp_details.hired_date,
+                employment_type=employment_type,
+                pay_type=emp_details.pay_type,
+                pay_rate=PayRateBU(
+                    hourly_rate=hourly_rate,
+                    per_annum_rate=(
+                        float(employment_details["annual_salary"])
+                        if emp_details.pay_type == "salary" else None
+                    ),
+                ),
+                role_name=role_name,
+            ),
+            leave_entitlements=leave_entitlements.to_mongo().to_dict(),
+            accrued_employment=accrued_employment.to_mongo().to_dict(),
+        )
+        save_together(employee, login_user)
         logger.info(f"Created employee: {linking_id} - {payroll_id}")
 
-        # Step 12: Audit logging
+        # Step 13: Audit logging
         logger.info(
             f"Employee onboarded successfully: {linking_id} | "
             f"Payroll ID: {payroll_id} | Email: {work_email} | "
@@ -527,7 +594,7 @@ class EmployeeOnboardingService:
             f"Requested by: {request_by or 'unknown'} | IP: {request_ip or 'unknown'}"
         )
 
-        # Step 13: Return success response
+        # Step 14: Return success response
         return {
             "linking_id": linking_id,
             "payroll_id": payroll_id,

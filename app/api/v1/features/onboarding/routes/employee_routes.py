@@ -19,14 +19,31 @@ from datetime import datetime
 from flask import request, jsonify, g
 from ..bp import onboarding_bp
 from ..services import EmployeeOnboardingService
+from ..services.common import (
+    NotAllowedError,
+    get_company_manager,
+    handle_onboarding_errors,
+    raw_password,
+    require_fields,
+    require_same_company,
+)
+from app.services.staff_directory.directory_services import get_role_tier
 from app.utils.auth.decorators import require_auth
 from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
 logger = logging.getLogger(__name__)
 
 
+def _parse_date(value, label: str) -> datetime:
+    try:
+        return datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{label} must be a valid date") from None
+
+
 @onboarding_bp.route("/employee", methods=["POST"])
 @require_auth
+@handle_onboarding_errors
 @sanitize_request_json(required=True)
 def onboard_employee():
     """
@@ -39,9 +56,7 @@ def onboard_employee():
             "company_id": "CNY-0001",
             "venue_id": "VEN-0001-01",
             "work_area_id": "WAI-0001-0001",
-            "work_area_name": "Kitchen",
-            "role_id": "BOH-EMP-001",
-            "role_name": "Line Cook",
+            "role_id": "BOH-EMP-201",
             "personal": {
                 "first_name": "string",
                 "last_name": "string",
@@ -57,7 +72,8 @@ def onboard_employee():
                 "hired_date": "YYYY-MM-DD",
                 "employment_type": "full time|part time|casual",
                 "pay_type": "salary|hourly",
-                "hourly_rate": float,
+                "hourly_rate": float (hourly staff),
+                "annual_salary": float (salaried staff),
                 "currency": "AUD" (optional)
             },
             "next_of_kin": {
@@ -65,6 +81,8 @@ def onboard_employee():
                 "relationship": "string",
                 "contact": "string"
             },
+            "leave_balances": {"holiday_accrued": hours, ...} (optional),
+            "employment_to_date": {"days_employed": int, ...} (optional),
             "temporary_password": "string" (12+ chars)
         }
 
@@ -74,60 +92,43 @@ def onboard_employee():
         403: Unauthorized
         500: Server error
     """
-    try:
-        data = request.get_json()
-        current_user = g.current_user
+    data = request.get_json()
+    manager = get_company_manager(g.user)
+    require_fields(data, (
+        "company_id", "venue_id", "work_area_id", "role_id",
+        "personal", "employment", "next_of_kin", "temporary_password",
+    ))
+    require_same_company(manager, data["company_id"])
+    require_fields(data["personal"], (
+        "first_name", "last_name", "date_of_birth", "address",
+        "suburb", "state", "post_code", "personal_contact",
+    ), "personal")
+    require_fields(data["employment"], ("hired_date", "employment_type", "pay_type"), "employment")
+    require_fields(data["next_of_kin"], ("name", "relationship", "contact"), "next of kin")
+    if (
+        get_role_tier(data["role_id"]) == "Executive Management"
+        and get_role_tier(manager.role_id) != "Executive Management"
+    ):
+        raise NotAllowedError("Only executive management can add executive staff")
 
-        # Validate required fields
-        required = [
-            "company_id", "venue_id", "work_area_id", "work_area_name",
-            "role_id", "role_name", "personal", "employment",
-            "next_of_kin", "temporary_password"
-        ]
-        missing = [f for f in required if f not in data]
-        if missing:
-            return jsonify({"error": f"Missing required fields: {', '.join(missing)}"}), 400
-
-        # Parse dates
-        personal = dict(data["personal"])
-        employment = dict(data["employment"])
-
-        # Convert date strings to datetime objects
-        if isinstance(personal.get("date_of_birth"), str):
-            personal["date_of_birth"] = datetime.fromisoformat(
-                personal["date_of_birth"]
-            )
-
-        if isinstance(employment.get("hired_date"), str):
-            employment["hired_date"] = datetime.fromisoformat(
-                employment["hired_date"]
-            )
-
-        # Get request metadata
-        request_by = current_user.get("payroll_id")
-        request_ip = request.remote_addr
-
-        # Call service
-        result = EmployeeOnboardingService.onboard_employee(
-            company_id=data["company_id"],
-            venue_id=data["venue_id"],
-            work_area_id=data["work_area_id"],
-            work_area_name=data["work_area_name"],
-            role_id=data["role_id"],
-            role_name=data["role_name"],
-            personal_details=personal,
-            employment_details=employment,
-            next_of_kin=data["next_of_kin"],
-            temporary_password=data["temporary_password"],
-            request_by=request_by,
-            request_ip=request_ip,
-        )
-
-        return jsonify(result), 200
-
-    except ValueError as e:
-        logger.warning(f"Validation error in employee onboarding: {e}")
-        return jsonify({"error": str(e)}), 400
-    except Exception as e:
-        logger.error(f"Error in employee onboarding: {e}", exc_info=True)
-        return jsonify({"error": "Internal server error"}), 500
+    result = EmployeeOnboardingService.onboard_employee(
+        company_id=data["company_id"],
+        venue_id=data["venue_id"],
+        work_area_id=data["work_area_id"],
+        role_id=data["role_id"],
+        personal_details={
+            **data["personal"],
+            "date_of_birth": _parse_date(data["personal"]["date_of_birth"], "Date of birth"),
+        },
+        employment_details={
+            **data["employment"],
+            "hired_date": _parse_date(data["employment"]["hired_date"], "Hired date"),
+        },
+        next_of_kin=data["next_of_kin"],
+        temporary_password=raw_password("temporary_password"),
+        leave_balances=data.get("leave_balances"),
+        employment_to_date=data.get("employment_to_date"),
+        request_by=manager.payroll_id,
+        request_ip=request.remote_addr,
+    )
+    return jsonify(result), 200

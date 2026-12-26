@@ -49,6 +49,7 @@ WORK_AREA_TAXONOMY: Dict[str, Dict] = {
     "laundry": {"code": "L", "label": "Laundry"},
     "kitchen": {"code": "K", "label": "Kitchen"},
     "food_beverage": {"code": "F", "label": "Food & Beverage Service"},
+    "restaurant": {"code": "R", "label": "Restaurant"},
     "bar": {"code": "B", "label": "Bar"},
     "banquets_events": {"code": "E", "label": "Banquets & Events"},
     "maintenance": {"code": "M", "label": "Maintenance & Engineering"},

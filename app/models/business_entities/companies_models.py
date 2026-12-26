@@ -183,11 +183,8 @@ class BusinessEntity(me.Document):
         if any(v.id == v_doc.id for v in (self.venues or [])):
             raise ValueError("Venue is already linked to this entity")
 
-        # If entity_type already set, enforce constraints
-        if self.entity_type and self.entity_type.entity_type == "single-venue":
-            if len(self.venues or []) >= 1:
-                raise ValueError("Cannot add multiple venues to a single-venue entity")
-
+        # entity_type is derived from the venues, so "single-venue" only means
+        # "one so far" and is recalculated below
         if self.entity_type and self.entity_type.entity_type == "multi-outlet":
             if len(self.venues or []) > 0:
                 existing = self.venues[0]

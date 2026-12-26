@@ -135,7 +135,7 @@ class Employee(me.Document):
     work_area_id = me.StringField(required=True, regex=r"^WAI-\d{4}-\d{4}$")
     work_area_name = me.StringField(required=True, min_length=2, max_length=50)
     role_id = me.StringField(
-        required=True, regex=r"^FOH-[A-Z]{3}-\d{3}$|^BOH-[A-Z]{3}-\d{3}$"
+        required=True, regex=r"^(ADM|BOH|FOH|GSH)-[A-Z]{3}-\d{3}$"
     )
     role_name = me.StringField(required=True, min_length=2, max_length=100)
 

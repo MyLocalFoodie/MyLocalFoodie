@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{% endblock %}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:400,600">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
+</head>
+<body class="ob-page">
+  <a class="ob-home" href="{{ url_for('navigation.onboarding') }}">&larr; Back to onboarding</a>
+  <main class="ob-card" id="onboarding"
+        data-work-areas="{{ work_areas | tojson | forceescape }}"
+        data-login-url="{{ url_for('auth_bp.login') }}">
+    <noscript>This form needs JavaScript.</noscript>
+  </main>
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/onboarding/common.js') }}"></script>
+  {% block script %}{% endblock %}
+</body>
+</html>
