@@ -192,10 +192,12 @@ def require_auth(f: Callable) -> Callable:
     Decorator to require authentication for a route.
 
     How it works:
-    1. Checks for session-based authentication first (Flask session)
-    2. Falls back to JWT token authentication (Authorization header)
-    3. Injects user data into g.user for use in the route
-    4. Returns 401 if no valid authentication found
+    1. Uses a valid token from the Authorization header, if one was sent. It names
+       who the request is for, even if someone else is signed in on this browser
+    2. Otherwise uses the signed-in session (Flask session)
+    3. Falls back to the other token sources (X-API-Key header)
+    4. Injects user data into g.user for use in the route
+    5. Returns 401 if no valid authentication found
 
     Args:
         f: The route function to decorate
@@ -212,7 +214,15 @@ def require_auth(f: Callable) -> Callable:
     """
     @wraps(f)
     def decorated_function(*args, **kwargs) -> Any:
-        # Method 1: Check session-based authentication (existing users)
+        # Method 1: Check for a valid token in the Authorization header
+        token = _get_token_from_request()
+        payload = verify_token(token) if token else None
+        if payload and request.headers.get('Authorization', '').startswith('Bearer '):
+            _inject_user_to_g(payload)
+            logger.debug(f"Token auth: {payload.get('payroll_id', 'unknown')}")
+            return f(*args, **kwargs)
+
+        # Method 2: Check session-based authentication (existing users)
         if AuthUtils.is_authenticated():
             user = AuthUtils.get_current_user()
             if user:
@@ -220,10 +230,8 @@ def require_auth(f: Callable) -> Callable:
                 logger.debug(f"Session auth: {user.get('payroll_id', 'unknown')}")
                 return f(*args, **kwargs)
 
-        # Method 2: Check JWT token authentication (API users)
-        token = _get_token_from_request()
+        # Method 3: Check the other token sources (API users)
         if token:
-            payload = verify_token(token)
             if payload:
                 _inject_user_to_g(payload)
                 logger.debug(f"Token auth: {payload.get('payroll_id', 'unknown')}")

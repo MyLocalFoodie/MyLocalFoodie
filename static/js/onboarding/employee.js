@@ -21,6 +21,7 @@
   let venues;
   let roles;
   let workAreas = [];
+  let loadingAreas = false;
 
   try {
     const [companies, mapping] = await Promise.all([ob.api('companies'), ob.api('roles')]);
@@ -45,16 +46,20 @@
         options: venues.map((v) => ({ value: v.venue_id, label: v.venue_name })),
         onchange: loadAreas,
       },
-      ...(workAreas.length ? [{
+      // Always shown and required, so nobody can move on before the choices have loaded
+      {
         name: 'work_area_id', label: 'Work area', wide: true,
+        hint: loadingAreas ? 'Loading work areas…' : (!workAreas.length && 'Choose a venue first') || undefined,
         options: workAreas.map((a) => ({ value: a.work_area_id, label: a.work_area_name })),
-      }] : []),
+      },
       { name: 'role_id', label: 'Role', wide: true, options: roles },
     ]));
     async function loadAreas(venueId) {
       placement.work_area_id = '';
       workAreas = [];
       let problem = '';
+      loadingAreas = Boolean(venueId);
+      draw();
       if (venueId) {
         try {
           const loaded = await ob.api(`work-areas?venue_id=${encodeURIComponent(venueId)}`);
@@ -65,6 +70,7 @@
           problem = error.message;
         }
       }
+      loadingAreas = false;
       if (problem) placement.venue_id = '';
       draw();
       if (problem) holder.prepend(ob.el('p', { className: 'ob-message', role: 'alert' }, problem));

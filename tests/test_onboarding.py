@@ -244,3 +244,22 @@ def test_signed_out_users_only_get_registration(client):
         assert client.get(f"{API}/{path}").status_code == 401
     assert client.post(f"{API}/employee", json={}).status_code == 401
     assert client.post(f"{API}/venue", json={}).status_code == 401
+
+
+def test_new_admin_can_add_venues_while_someone_else_is_signed_in(client, company):
+    other = client.post(f"{API}/company", json=company_payload(
+        company_name="Second Co", acn="000 000 019",
+        admin_user={**company_payload()["admin_user"], "email": "bea@example.com"}))
+    assert other.status_code == 200, other.json
+    other = other.json
+    sign_in_as(client, company["admin_payroll_id"])
+
+    def add_venue(headers):
+        return client.post(f"{API}/venue", headers=headers, json={
+            "company_id": other["company_id"], "venue_name": "Annexe", "location": ADDRESS,
+            "work_areas": [{"name": "Kitchen"}], "venue_manager_id": other["admin_linking_id"]})
+
+    assert add_venue({}).status_code == 403
+    assert add_venue({"Authorization": "Bearer not-valid"}).status_code == 403
+    response = add_venue(auth(other))
+    assert response.status_code == 200, response.json
