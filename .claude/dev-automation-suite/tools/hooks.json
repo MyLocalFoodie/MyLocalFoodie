@@ -1,0 +1,30 @@
+{
+  "description": "Multi-agent quality validation hooks for subagent outputs and final optimization",
+  "version": "1.0.0",
+  "hooks": {
+    "SubagentStop": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/subagent-quality-gate.sh",
+        "timeout": 60,
+        "description": "Validates individual subagent outputs for quality, completeness, and safety"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/run-multi-agent-optimize.sh",
+        "timeout": 180,
+        "description": "Final optimization and quality verification pass before session completion"
+      }
+    ]
+  },
+  "configuration": {
+    "quality_thresholds": {
+      "min_acceptable_score": 60,
+      "min_recommended_score": 80
+    },
+    "reports_directory": ".claude/reports",
+    "logs_directory": ".claude/logs"
+  }
+}

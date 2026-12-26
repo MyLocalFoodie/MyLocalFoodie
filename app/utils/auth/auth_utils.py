@@ -213,6 +213,15 @@ def _jwt_default_expiry() -> timedelta:
     return timedelta(hours=hours)
 
 
+def _jwt_signing_key() -> str:
+    """
+    Return the key used to sign/verify JWTs.
+    Prefers JWT_SECRET_KEY if configured (defense in depth: separates JWT
+    signing from Flask session signing). Falls back to SECRET_KEY.
+    """
+    return current_app.config.get("JWT_SECRET_KEY") or current_app.config["SECRET_KEY"]
+
+
 def generate_token(user_data: Dict[str, Any], expiry: Optional[timedelta] = None) -> str:
     """
     Create a signed JWT for a user (HS256).
@@ -252,7 +261,7 @@ def generate_token(user_data: Dict[str, Any], expiry: Optional[timedelta] = None
     if audience:
         payload["aud"] = audience
 
-    token = jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
+    token = jwt.encode(payload, _jwt_signing_key(), algorithm="HS256")
     log_security_event("token_created", payload.get("payroll_id"), "JWT created", success=True)
     return token
 
@@ -263,7 +272,7 @@ def verify_token(token: str) -> Optional[Dict[str, Any]]:
     Returns decoded payload or None if invalid/expired.
     """
     try:
-        kwargs: Dict[str, Any] = {"algorithms": ["HS256"], "key": current_app.config["SECRET_KEY"]}
+        kwargs: Dict[str, Any] = {"algorithms": ["HS256"], "key": _jwt_signing_key()}
         audience = current_app.config.get("JWT_AUDIENCE")
         issuer = current_app.config.get("JWT_ISSUER")
         if audience:
@@ -346,6 +355,12 @@ class AuthUtils:
     def initialize_session(user_data: Dict[str, Any], google_credentials: Optional[Dict] = None) -> None:
         try:
             sanitized_user = sanitize_for_session(user_data)
+
+            # Mitigate session fixation: clear old session data before
+            # populating with authenticated user info.  Flask's default
+            # cookie-based sessions regenerate the cookie value implicitly
+            # when the dict contents change after clear().
+            session.clear()
 
             session["user"] = {
                 "payroll_id": get_user_field_value(sanitized_user, "payroll_id",

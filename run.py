@@ -67,9 +67,9 @@ PRESTART_MODULES = [
     "app.api.v1.chatbot.conversation_logger",
 
     # Maestro utilities (utils registry driven)
-    "app.utils.chatbot.maestro.enhanced_cache_utils",
-    "app.utils.chatbot.maestro.security_utils",
-    "app.utils.chatbot.maestro.performance_monitor_utils",
+    "app.utils.chatbot.maestro.maestro_enhanced_cache_utils",
+    "app.utils.chatbot.maestro.maestro_security_utils",
+    "app.utils.chatbot.maestro.maestro_performance_monitor_utils",
 
     # Chatbot configuration
     "app.config.chatbot.maestro_config",

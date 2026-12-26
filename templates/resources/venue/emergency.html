@@ -1,0 +1,21 @@
+{% extends "base/dashboard_base.html" %}
+
+{% block title %}Emergency Procedures{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <div class="flex items-center mb-4">
+    <a href="{{ url_for('navigation.resources_venue') }}" class="text-blue-600 hover:text-blue-800 mr-2">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i> Venue Resources
+    </a>
+  </div>
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Emergency Procedures</h1>
+  <div class="bg-white dark:bg-gray-800 rounded shadow p-6">
+    <div class="text-center py-8">
+      <i class="fas fa-first-aid text-4xl text-red-500 mb-4" aria-hidden="true"></i>
+      <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-2">Emergency Protocols</h2>
+      <p class="text-gray-500 dark:text-gray-400">Access emergency procedures, evacuation plans, and safety documentation for your venue.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

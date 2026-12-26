@@ -10,9 +10,23 @@ from ..system.constants import PERSONAS_DIR
 
 logger = logging.getLogger(__name__)
 
-# Initialize services
-bedrock_service = BedrockService()
-persona_service = PersonaService(persona_directory=PERSONAS_DIR)
+# Lazy-initialize services (defer until first request to avoid import-time failures)
+bedrock_service = None
+persona_service = None
+
+
+def _get_bedrock_service():
+    global bedrock_service
+    if bedrock_service is None:
+        bedrock_service = BedrockService()
+    return bedrock_service
+
+
+def _get_persona_service():
+    global persona_service
+    if persona_service is None:
+        persona_service = PersonaService(persona_directory=PERSONAS_DIR)
+    return persona_service
 
 health_bp = Blueprint('health', __name__, url_prefix='/api/v1/chat')
 
@@ -49,7 +63,7 @@ def health_check():
 
     # Check Bedrock connectivity
     try:
-        bedrock_status = bedrock_service.health_check()
+        bedrock_status = _get_bedrock_service().health_check()
         health_status["components"]["bedrock"] = bedrock_status
     except Exception as e:
         logger.error(f"Bedrock health check failed: {e}")
@@ -60,7 +74,7 @@ def health_check():
 
     # Check personas loaded
     try:
-        personas = persona_service.load_all_personas()
+        personas = _get_persona_service().load_all_personas()
         health_status["components"]["personas"] = {
             "status": "healthy",
             "count": len(personas),

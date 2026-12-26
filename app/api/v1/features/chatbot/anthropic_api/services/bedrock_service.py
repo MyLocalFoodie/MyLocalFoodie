@@ -1,8 +1,14 @@
 """BedrockService - Amazon Bedrock Knowledge Base RAG + Converse API"""
 import logging
 from typing import List, Dict, Iterator, Optional
-import boto3
-from botocore.exceptions import ClientError, BotoCoreError
+
+try:
+    import boto3
+    from botocore.exceptions import ClientError, BotoCoreError
+except ImportError:
+    boto3 = None  # type: ignore[assignment]
+    ClientError = Exception  # type: ignore[misc,assignment]
+    BotoCoreError = Exception  # type: ignore[misc,assignment]
 
 from ..system.config import MaestroConfig
 from ..system.constants import DEFAULT_RAG_RESULTS
@@ -37,6 +43,10 @@ class BedrockService:
 
     def __init__(self):
         """Initialize Bedrock clients."""
+        if boto3 is None:
+            raise BedrockConnectionError(
+                "boto3 is not installed. Install it with: pip install boto3"
+            )
         try:
             # Initialize boto3 session with credentials
             session_kwargs = {

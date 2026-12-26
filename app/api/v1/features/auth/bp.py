@@ -41,8 +41,6 @@ from flask import (
     current_app as app,
 )
 
-from werkzeug.utils import secure_filename
-
 # -------------------------------------------------------------------
 # Utilities and dependencies (robust imports for package layouts)
 # -------------------------------------------------------------------
@@ -81,6 +79,13 @@ except Exception:
 try:
     from app.utils.google_utils import validate_google_token
     HAS_GOOGLE_OAUTH = True
+except ImportError:
+    # Try relative import if absolute fails
+    try:
+        from ....utils.google_utils import validate_google_token
+        HAS_GOOGLE_OAUTH = True
+    except Exception:
+        HAS_GOOGLE_OAUTH = False
 except Exception:
     HAS_GOOGLE_OAUTH = False
 
@@ -126,9 +131,13 @@ def google_config():
           "scopes": [...]
         }
     """
+    # Return only auth scopes for sign-in (not API scopes like calendar/gmail)
+    auth_scopes = getattr(GoogleOAuthConfig, "GOOGLE_AUTH_SCOPES", GoogleOAuthConfig.GOOGLE_SCOPES)
+    authorized_origins = getattr(GoogleOAuthConfig, "GOOGLE_AUTHORIZED_ORIGINS", [])
     return jsonify({
         "client_id": GoogleOAuthConfig.GOOGLE_CLIENT_ID,
-        "scopes": GoogleOAuthConfig.GOOGLE_SCOPES,
+        "scopes": auth_scopes,
+        "authorized_origins": authorized_origins,
     })
 
 

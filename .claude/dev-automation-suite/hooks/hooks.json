@@ -1,0 +1,89 @@
+{
+  "description": "System + multi-agent quality + prompt-ops hooks: context orchestration, multi-agent optimization, and prompt-level safety/quality gates.",
+  "hooks": {
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/precompact-context-orchestrator.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/prompt-lint-and-route.sh",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "You are an expert prompt engineer. Evaluate the following hook input JSON: $ARGUMENTS. If the user prompt is ambiguous, missing success criteria, or likely to cause unsafe or non-deterministic behavior, respond with JSON {\"decision\": \"block\", \"reason\": \"explanation\", \"systemMessage\": \"short suggestion to improve the prompt\"}. Otherwise, respond with {\"decision\": \"approve\", \"reason\": \"ok\"}.",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start-log.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-end-summary.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/subagent-quality-gate.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/run-multi-agent-optimize.sh",
+            "timeout": 180
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "You are acting as a workflow supervisor. Analyze the hook input JSON: $ARGUMENTS. Decide if all tasks requested by the user are complete, and whether any critical follow-ups (tests, docs, security checks) are missing. Respond with JSON: {\"decision\": \"approve\" | \"block\", \"reason\": \"explanation\", \"continue\": false, \"stopReason\": \"message to user\"}. Block if important quality gates appear to be missing.",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

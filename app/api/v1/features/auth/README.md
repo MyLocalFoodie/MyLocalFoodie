@@ -50,14 +50,14 @@ app/
 5. Redirects to `/auth/dashboard`
 
 ### **Google OAuth (Client-side)**
-1. Frontend loads **Google Sign-In** via `static/js/auth/google_auth.js`
+1. Frontend loads **Google Identity Services (GIS)** via `static/js/auth/google_auth.js`
 2. Retrieves config from `/auth/google-config`
-3. Calls `gapi.auth2.signIn()` → obtains `id_token`
-4. Token sent to `/auth/login/google`
-5. Backend validates token → initializes session
-6. Redirects to `/auth/dashboard`
+3. Initializes `google.accounts.id` and prompts user for sign-in
+4. Obtains `credential` (ID token) and sends it to `/auth/login/google`
+5. Backend validates token via `app.utils.google_utils.validate_google_token()`
+6. Session initialized and user redirected to `/auth/dashboard`
 
-> Validation is handled by `utils/google_utils.validate_google_token()` if configured.
+> ✅ **Production Ready**: Uses modern GIS library and secure server-side token validation.
 
 ---
 

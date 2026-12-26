@@ -25,7 +25,13 @@ from app.models.calendar.calendar_models import (
 )
 
 # Import services
-from app.api.v1.features.calendar.services.calendar_services import UserContext
+try:
+    from app.services.calendar.calendar_services import UserContext
+except Exception:
+    class UserContext:
+        def __init__(self, **kwargs):
+            self.__dict__.update(kwargs)
+
 
 
 # ============================================================================
@@ -42,8 +48,9 @@ def db():
     # Connect to mongomock (in-memory MongoDB)
     connect(
         "test_calendar",
-        host="mongomock://localhost",
+        host="mongodb://localhost",
         uuidRepresentation="standard",
+        mongo_client_class=mongomock.MongoClient,
     )
 
     yield

@@ -186,13 +186,29 @@ def mock_env_patch(mock_env):
     """
     Patch environment variables for entire test.
 
+    Also reloads the PERSONA_WORKFLOW_MAP on the blueprint module so that
+    the map reflects the mocked environment variables (since the map is
+    initialized at import time with os.getenv).
+
     Args:
         mock_env: Dict with environment variables
 
     Yields:
         Context with patched environment
     """
+    import sys
     with patch.dict(os.environ, mock_env):
+        # Reload PERSONA_WORKFLOW_MAP from the patched environment
+        bp_mod = sys.modules.get('app.api.v1.chatbot.chatkit.bp')
+        if bp_mod:
+            bp_mod.PERSONA_WORKFLOW_MAP = {
+                "default": os.environ.get("CHATKIT_DEFAULT_WORKFLOW_ID", ""),
+                "hr-pro": os.environ.get("CHATKIT_HR_PRO_WORKFLOW_ID", ""),
+                "hr-manager": os.environ.get("CHATKIT_HR_MANAGER_WORKFLOW_ID", ""),
+                "maestro": os.environ.get("CHATKIT_MAESTRO_WORKFLOW_ID", ""),
+                "chef": os.environ.get("CHATKIT_CHEF_WORKFLOW_ID", ""),
+                "nutritionist": os.environ.get("CHATKIT_NUTRITIONIST_WORKFLOW_ID", ""),
+            }
         yield mock_env
 
 
@@ -387,24 +403,25 @@ def create_session_request_invalid():
 # ============================================================================
 
 @pytest.fixture
-def require_auth_bypass(app):
+def require_auth_bypass(app, authenticated_user):
     """
-    Patch @require_auth decorator to skip authentication.
+    Bypass @require_auth by patching the underlying auth checks.
 
-    This allows testing endpoints without authentication setup.
+    Since the decorator is applied at import time, patching the decorator
+    reference has no effect. Instead, we patch AuthUtils.is_authenticated
+    and AuthUtils.get_current_user to return a valid user.
 
     Args:
         app: Flask application fixture
+        authenticated_user: User context fixture
 
     Yields:
-        Patched decorator
+        Patched auth context
     """
-    def decorator(f):
-        """Bypass decorator that just returns the function."""
-        return f
-
-    with patch('app.api.v1.chatbot.chatkit.bp.require_auth', decorator):
-        yield decorator
+    with patch('app.utils.auth.decorators.AuthUtils') as mock_auth:
+        mock_auth.is_authenticated.return_value = True
+        mock_auth.get_current_user.return_value = authenticated_user
+        yield mock_auth
 
 
 @pytest.fixture
@@ -412,21 +429,19 @@ def require_auth_with_user(authenticated_user):
     """
     Patch @require_auth to inject test user.
 
+    Patches the underlying AuthUtils so the already-applied decorator
+    passes through and injects the test user.
+
     Args:
         authenticated_user: User context fixture
 
     Yields:
-        Function to use as patched decorator
+        Patched auth context
     """
-    def patched_decorator(f):
-        """Decorator that injects test user into g.user."""
-        def wrapper(*args, **kwargs):
-            g.user = authenticated_user
-            return f(*args, **kwargs)
-        return wrapper
-
-    with patch('app.api.v1.chatbot.chatkit.bp.require_auth', patched_decorator):
-        yield patched_decorator
+    with patch('app.utils.auth.decorators.AuthUtils') as mock_auth:
+        mock_auth.is_authenticated.return_value = True
+        mock_auth.get_current_user.return_value = authenticated_user
+        yield mock_auth
 
 
 # ============================================================================

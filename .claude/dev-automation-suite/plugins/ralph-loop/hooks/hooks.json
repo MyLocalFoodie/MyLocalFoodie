@@ -1,0 +1,15 @@
+{
+  "description": "Ralph Loop plugin stop hook for self-referential loops. Integrates with the suite's Stop hook chain to intercept session exit during active Ralph iterations.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/stop-hook.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

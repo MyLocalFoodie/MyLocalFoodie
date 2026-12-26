@@ -34,15 +34,31 @@ class GoogleOAuthConfig:
         "http://localhost:5000/auth/google/callback",
     )
 
-    # --- Scopes used by the platform ---
-    GOOGLE_SCOPES: List[str] = [
+    # --- Authorized JavaScript origins for GIS (comma-separated in env) ---
+    # Must match the origins registered in Google Cloud Console.
+    # For GitHub Codespaces, add the *.app.github.dev forwarded URL.
+    GOOGLE_AUTHORIZED_ORIGINS: List[str] = [
+        o.strip()
+        for o in (_env("GOOGLE_AUTHORIZED_ORIGINS", "http://localhost:5000") or "").split(",")
+        if o.strip()
+    ]
+
+    # --- Authentication scopes (minimal, used for sign-in) ---
+    GOOGLE_AUTH_SCOPES: List[str] = [
         "openid",
         "email",
         "profile",
+    ]
+
+    # --- API scopes (used when accessing Google APIs, not for basic sign-in) ---
+    GOOGLE_API_SCOPES: List[str] = [
         "https://www.googleapis.com/auth/calendar",
         "https://www.googleapis.com/auth/gmail.readonly",
         "https://www.googleapis.com/auth/tasks",
     ]
+
+    # --- Combined scopes (backwards compatible; existing code reads GOOGLE_SCOPES) ---
+    GOOGLE_SCOPES: List[str] = GOOGLE_AUTH_SCOPES + GOOGLE_API_SCOPES
 
     # --- Optional: token lifetime hint (read by utils/auth/auth_utils.py if present) ---
     TOKEN_EXPIRY_SECONDS: int = int(_env("GOOGLE_TOKEN_EXPIRY_SECONDS", "28800"))  # 8 hours

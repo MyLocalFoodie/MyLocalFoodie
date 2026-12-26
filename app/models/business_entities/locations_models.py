@@ -39,7 +39,7 @@ class Address(me.EmbeddedDocument):
     Base address model with standard Australian address fields.
     """
 
-    meta = {"strict": False}
+    meta = {"strict": False, "allow_inheritance": True}
 
     address = me.StringField(required=True, min_length=5, max_length=200)
     suburb = me.StringField(required=True, min_length=2, max_length=50)
