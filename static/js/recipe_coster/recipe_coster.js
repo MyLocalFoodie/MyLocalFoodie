@@ -201,7 +201,11 @@
     try {
       const response = await fetch('/api/v1/recipes/costing', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+        },
         credentials: 'same-origin',
         body: JSON.stringify(payload)
       });

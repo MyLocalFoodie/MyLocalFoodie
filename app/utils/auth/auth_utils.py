@@ -374,6 +374,7 @@ class AuthUtils:
                 "venue_id": get_user_field_value(sanitized_user, "venue_id",
                              get_user_field_value(sanitized_user, "linked.venue_id")),
                 "work_area_id": get_user_field_value(sanitized_user, "work_area_id"),
+                "work_area_name": get_user_field_value(sanitized_user, "work_area_name"),
                 # Add optional convenience for templates:
                 "venue_name": get_user_field_value(sanitized_user, "venue_name",
                                get_user_field_value(sanitized_user, "linked.venue_name", "")),
