@@ -7,7 +7,7 @@ from flask import Blueprint
 from typing import Optional
 
 # Blueprint metadata for registry
-__bpname__ = "staff_directory"
+__bpname__ = "feature_staff_directory"
 __bpprefix__ = "/api/v1/staff-directory"
 __bptag__ = "Staff Directory"
 __bpdescription__ = "Employee directory and profile management with RBAC"

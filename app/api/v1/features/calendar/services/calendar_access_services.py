@@ -152,7 +152,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Check RW permissions
@@ -201,7 +201,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Check RW permissions
@@ -262,7 +262,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Check RW permissions (must be in work area)
@@ -319,7 +319,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Owner has full RW access
@@ -396,9 +396,6 @@ def can_user_write_to_calendar(
         PermissionResult with access decision
     """
     # Support owner_payroll_id as alias for calendar_owner_payroll_id
-    effective_owner = calendar_owner_payroll_id or owner_payroll_id
-        PermissionResult with write access decision
-    """
     effective_owner = calendar_owner_payroll_id or owner_payroll_id
     effective_invited = is_invited or invitation_accepted
 
@@ -477,9 +474,6 @@ def can_user_read_calendar(
     """
     # Support owner_payroll_id as alias for calendar_owner_payroll_id
     effective_owner = calendar_owner_payroll_id or owner_payroll_id
-        PermissionResult with read access decision
-    """
-    effective_owner = calendar_owner_payroll_id or owner_payroll_id
     effective_invited = is_invited or invitation_accepted
 
     policy = CalendarAccessPolicy()
@@ -522,8 +516,6 @@ def can_user_read_calendar(
             can_write=False,
             reason=f"Unknown calendar type: {calendar_type}",
         )
-
-    return result
 
 
 # ============================================================================

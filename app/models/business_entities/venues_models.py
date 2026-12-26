@@ -19,10 +19,7 @@ Assumptions
 """
 from __future__ import annotations
 
-logger = logging.getLogger(__name__)
-
 import logging
-
 import os
 import re
 from datetime import datetime
@@ -33,6 +30,8 @@ from bson import ObjectId
 
 from .locations_models import VenueLocation
 from .workAreas_models import WorkArea, resolve_work_area_key
+
+logger = logging.getLogger(__name__)
 
 
 class Venue(me.Document):
