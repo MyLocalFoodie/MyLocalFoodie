@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
+from typing import Optional
 
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
@@ -32,29 +33,27 @@ def _key(account: str) -> str:
     return account.strip().lower()[:_MAX_KEY_LENGTH]
 
 
-def _count_attempt(attempts, key: str, now: datetime) -> int:
-    """Add one attempt to the current window, or start a new window."""
-    for _ in range(2):
-        current = attempts.find_one_and_update(
-            {"_id": key, "expires_at": {"$gt": now}},
-            {"$inc": {"attempts": 1}},
-            return_document=ReturnDocument.AFTER,
-        )
-        if current:
-            return current["attempts"]
+def _record_attempt(attempts, key: str, now: datetime) -> Optional[int]:
+    """Record an attempt and return how many are recent, or None if locked."""
+    for _ in range(3):
         try:
-            attempts.update_one(
-                {"_id": key, "expires_at": {"$lte": now}},
+            record = attempts.find_one_and_update(
+                {"_id": key, "locked_until": {"$not": {"$gt": now}}},
                 {
-                    "$set": {"attempts": 1, "expires_at": now + WINDOW},
+                    "$push": {"attempts": {"$each": [now], "$slice": -(MAX_ATTEMPTS + 1)}},
+                    "$set": {"expires_at": now + WINDOW},
                     # This collection has a unique index on payroll_id
                     "$setOnInsert": {"payroll_id": key},
                 },
                 upsert=True,
+                return_document=ReturnDocument.AFTER,
             )
-            return 1
+            return sum(attempt > now - WINDOW for attempt in record["attempts"])
         except DuplicateKeyError:
-            continue  # another request has just started this window: count in that one
+            # The record exists but didn't match, so it's locked, unless another
+            # request created it at the same moment: then try again
+            if attempts.find_one({"_id": key, "locked_until": {"$gt": now}}):
+                return None
     raise RuntimeError("Could not record the sign-in attempt")
 
 
@@ -66,11 +65,12 @@ def start_attempt(db, account: str) -> bool:
     at once can't all get in ahead of the lock. Call clear_attempts() on success.
     """
     attempts, key, now = _collection(db), _key(account), datetime.utcnow()
-    count = _count_attempt(attempts, key, now)
-    if count == MAX_ATTEMPTS:
-        # Trying again while locked doesn't extend the lock
-        attempts.update_one({"_id": key}, {"$set": {"expires_at": now + LOCK_TIME}})
-    if count > MAX_ATTEMPTS:
+    recent = _record_attempt(attempts, key, now)
+    if recent == MAX_ATTEMPTS:
+        # Later attempts don't match the record while it's locked, so can't extend this
+        unlock = now + LOCK_TIME
+        attempts.update_one({"_id": key}, {"$set": {"locked_until": unlock, "expires_at": unlock}})
+    if recent is None or recent > MAX_ATTEMPTS:
         logger.warning("Sign-in refused: account locked after %s attempts", MAX_ATTEMPTS)
         return False
     return True

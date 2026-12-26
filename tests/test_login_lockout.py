@@ -85,6 +85,14 @@ def test_old_failures_are_forgotten(app):
     assert [sign_in(app) for _ in range(4)] == [401] * 4
 
 
+def test_the_five_minutes_are_rolling(app):
+    assert sign_in(app) == 401
+    wait(minutes=4, seconds=59)
+    assert [sign_in(app) for _ in range(3)] == [401] * 3
+    wait(seconds=2)  # only the first failure is now too old to count
+    assert [sign_in(app) for _ in range(3)] == [401, 401, 429]
+
+
 def test_unknown_accounts_lock_the_same_way(app):
     for user_id in ("DK-999999", "nobody@example.com", "x" * 5000):
         assert [sign_in(app, user_id) for _ in range(6)] == [401] * 5 + [429]
