@@ -160,7 +160,8 @@
   function openForm(shift, data) {
     const message = el('p', { className: 'roster-message roster-message--error', role: 'alert' });
     const areas = data.work_areas.filter((a) => a.can_edit);
-    const people = data.staff.filter((p) => p.can_edit);
+    // Keep the current person in the list, even if they have since moved or left
+    const people = data.staff.filter((p) => p.can_edit || (shift.id && p.linking_id === shift.linking_id));
     const option = (value, text) => el('option', { value }, text);
 
     const person = el('select', {}, option('', 'Open shift (nobody yet)'), people.map((p) => option(p.linking_id, p.name)));

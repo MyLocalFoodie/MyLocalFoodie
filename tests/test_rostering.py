@@ -185,3 +185,23 @@ def test_sign_in_is_required_and_deactivated_staff_are_refused(api):
     assert week(api, None).status_code == 401
     assert api(None, "POST", "shifts", json=shift()).status_code == 401
     assert week(api, "gone").status_code == 403
+
+
+@pytest.mark.parametrize("change", [
+    {"status": "inactive"}, {"work_area_id": "BAR"}, {"venue_id": "V2"}])
+def test_editing_a_shift_keeps_someone_who_moved_or_left(api, change):
+    saved = api("manager", "POST", "shifts", json=shift("cook")).json
+    saved = saved.get("shift", saved)
+    from app.services.rostering import rostering_services
+    rostering_services._get_db().business_users.update_one({"payroll_id": "cook"}, {"$set": change})
+
+    listed = week(api, "manager").json
+    assert "L-cook" in {p["linking_id"] for p in listed["staff"]}
+    reply = api("manager", "PUT", f"shifts/{saved['id']}", json=shift("cook", end_time="18:00"))
+    assert reply.status_code == 200, reply.json
+    record = Shift.objects.get()
+    assert (record.linking_id, record.venue_id, record.work_area_id, record.end_time) == (
+        "L-cook", "V1", "KITCHEN", "18:00")
+    # They still can't be given anything new here
+    new = api("manager", "POST", "shifts", json=shift("cook", date="2026-03-05"))
+    assert new.status_code == 403

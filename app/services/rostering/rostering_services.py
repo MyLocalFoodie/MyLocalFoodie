@@ -179,8 +179,14 @@ class RosterService:
         if linking_id is not None and not isinstance(linking_id, str):
             raise ValueError("Choose a staff member")
 
-        # An assigned shift belongs to that person's own venue and work area
-        if linking_id:
+        # An assigned shift belongs to that person's own venue and work area. If they
+        # have since moved or left, their existing shifts stay theirs and stay put.
+        name = ""
+        if linking_id and linking_id == shift.linking_id:
+            place = {field: getattr(shift, field) for field in WORK_AREA}
+            name = next(map(self._name, self._find_people({
+                "company_id": self.viewer["company_id"], "linking_id": linking_id})), "")
+        elif linking_id:
             place = self._find_person({
                 "company_id": self.viewer["company_id"], "linking_id": linking_id})
         else:
@@ -190,6 +196,7 @@ class RosterService:
             place = self._find_person({"company_id": self.viewer["company_id"], **wanted})
         if not place or not self._can_roster(place):
             raise NotAllowedError("You can't roster shifts there")
+        name = name or self._name(place)
 
         shift.linking_id = linking_id
         for field in WORK_AREA:
@@ -209,7 +216,7 @@ class RosterService:
             raise ValueError("Save the shift as a draft or publish it")
 
         if linking_id:
-            self._check_for_clash(shift, self._name(place))
+            self._check_for_clash(shift, name or "This person")
         shift.updated_by = self.viewer["payroll_id"]
         shift.updated_at = datetime.utcnow()
         shift.save()
