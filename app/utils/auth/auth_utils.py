@@ -495,21 +495,23 @@ class AuthUtils:
     def authenticate_user(user_id: str, password: str) -> Optional[Dict[str, Any]]:
         """
         Authenticate user by payroll_id or email (flat or nested doc).
+        Inactive staff are treated as not found.
         """
         try:
             db = _get_db()
             user: Optional[Dict[str, Any]] = None
+            active = {"status": {"$ne": "inactive"}}
 
             if validate_payroll_id(user_id):
-                user = db[USERS_COLLECTION].find_one({"payroll_id": user_id}) or \
-                       db[USERS_COLLECTION].find_one({"pay_details.payroll_id": user_id})
+                user = db[USERS_COLLECTION].find_one({"payroll_id": user_id, **active}) or \
+                       db[USERS_COLLECTION].find_one({"pay_details.payroll_id": user_id, **active})
 
             if not user and "@" in (user_id or ""):
-                user = db[USERS_COLLECTION].find_one({"work_email": user_id}) or \
-                       db[USERS_COLLECTION].find_one({"pay_details.email_work": user_id})
+                user = db[USERS_COLLECTION].find_one({"work_email": user_id, **active}) or \
+                       db[USERS_COLLECTION].find_one({"pay_details.email_work": user_id, **active})
 
             if not user:
-                logger.warning(f"authenticate_user: user not found ({user_id})")
+                logger.warning(f"authenticate_user: no active user found ({user_id})")
                 return None
 
             stored_hash = get_user_field_value(user, "password",
