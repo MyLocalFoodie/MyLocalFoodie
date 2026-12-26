@@ -41,7 +41,7 @@ def test_login_google_missing_token_returns_400(monkeypatch):
     assert "missing" in data["message"].lower()
 
 def test_login_google_invalid_token_returns_401(monkeypatch):
-    import app.api.v1.features.auth.bp as auth_bp_module
+    auth_bp_module = importlib.import_module("app.api.v1.features.auth.bp")
     app = build_test_app(monkeypatch)
     
     # Mock validate_google_token to return None (invalid)
@@ -58,7 +58,7 @@ def test_login_google_invalid_token_returns_401(monkeypatch):
     assert "invalid" in data["message"].lower()
 
 def test_login_google_success(monkeypatch):
-    import app.api.v1.features.auth.bp as auth_bp_module
+    auth_bp_module = importlib.import_module("app.api.v1.features.auth.bp")
     from app.utils.auth.auth_utils import AuthUtils
     app = build_test_app(monkeypatch)
     
