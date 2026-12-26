@@ -8,9 +8,10 @@ Exports:
 - decorators: Authentication decorators for route protection
 """
 
-from .auth_utils import AuthUtils, AuthError
+from .auth_utils import AuthUtils, AuthError, find_active_user_by_work_email
 
 __all__ = [
     "AuthUtils",
     "AuthError",
+    "find_active_user_by_work_email",
 ]
