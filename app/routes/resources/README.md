@@ -34,7 +34,7 @@ Designed to work with the **auto-discovery / auto-registration** system in
 ## URL map (high level)
 
 - Root:
-  - `GET /resources/` → `templates/resources/resource_dashboard.html`
+  - `GET /resources/` → `templates/resources/resources_dashboard.html`
   - `GET /resources/resource_center` → same as above
   - `GET /resources/search?q=...`
 
@@ -63,7 +63,7 @@ Place templates under the global `templates/` directory:
 
 templates/
 └─ resources/
-├─ resource_dashboard.html                 # extends base/resources_base.html
+├─ resources_dashboard.html                # extends base/resources_base.html
 ├─ compliance/
 │  ├─ compliance_dashboard.html
 │  ├─ first_aid.html

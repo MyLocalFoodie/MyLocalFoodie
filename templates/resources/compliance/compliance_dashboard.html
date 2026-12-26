@@ -1,0 +1,15 @@
+{# templates/resources/compliance/compliance_dashboard.html #}
+{% extends "resources/_category_base.html" %}
+
+{% set page_title = "Compliance" %}
+{% set page_summary = "Access compliance requirements and certification materials" %}
+{% set tiles = [
+  {"title": "First Aid", "icon": "fa-first-aid", "color": "#dc2626", "endpoint": "resources.resources_compliance.first_aid",
+   "text": "Access first aid protocols, certification requirements, and emergency response procedures. Learn proper techniques for workplace injuries and medical incidents."},
+  {"title": "Food Safety", "icon": "fa-utensils", "color": "#16a34a", "endpoint": "resources.resources_compliance.food_safety",
+   "text": "Review food safety standards, HACCP guidelines, and proper food handling procedures. Access temperature logs, sanitization protocols, and contamination prevention resources."},
+  {"title": "Occupational Health & Safety", "icon": "fa-hard-hat", "color": "#d97706", "endpoint": "resources.resources_compliance.ohs",
+   "text": "Access workplace safety regulations, hazard identification procedures, and incident reporting protocols. Review ergonomic guidelines and safety equipment requirements."},
+  {"title": "Responsible Service of Alcohol", "icon": "fa-wine-glass-alt", "color": "#9333ea", "endpoint": "resources.resources_compliance.rsa",
+   "text": "Review RSA certification requirements, alcohol service regulations, and intoxication assessment guidelines. Access legal obligations, age verification procedures, and best practices."},
+] %}

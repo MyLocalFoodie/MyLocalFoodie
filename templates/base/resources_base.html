@@ -66,6 +66,10 @@
     .category-restaurant { --category-color:#7c3aed; }
     .category-suppliers  { --category-color:#d97706; }
     .category-venue      { --category-color:#0891b2; }
+    .category-government { --category-color:#475569; }
+
+    /* style.css makes every link inherit its colour; these are buttons */
+    .carousel-item a, .topbar > a { color:#fff; }
 
     .category-icon{ font-size:3.5rem; margin-bottom:1.5rem; color:var(--category-color,#4F46E5); }
     .category-border{ position:relative; }
@@ -351,7 +355,7 @@
           <div id="rightUpper" class="bg-white shadow p-3 rounded">
             <div class="topbar items-center gap-3 overflow-hidden">
               <!-- Left: Home button -->
-              <a href="#"
+              <a href="{{ url_for('navigation.resources') }}"
                  class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-1 rounded-md transition-colors">
                 Resource Center Home
               </a>
@@ -361,31 +365,31 @@
                 class="resource-nav flex items-center gap-2 overflow-x-auto whitespace-nowrap no-scrollbar mx-auto"
                 id="categoryNav"
                 aria-label="Resource categories">
-                <a href="#" class="inline-flex items-center bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.resources_compliance.compliance_dashboard') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/compliance') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="compliance">
                   <i class="fas fa-clipboard-check mr-2 text-red-600" aria-hidden="true"></i><span>Compliance</span>
                 </a>
-                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.resources_employment.employment_dashboard') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/employment') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="employment">
                   <i class="fas fa-users mr-2 text-blue-600" aria-hidden="true"></i><span>Employment</span>
                 </a>
-                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.resources_kitchen.kitchen_dashboard') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/kitchen') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="kitchen">
                   <i class="fas fa-utensils mr-2 text-emerald-600" aria-hidden="true"></i><span>Kitchen</span>
                 </a>
-                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.resources_restaurant.restaurant_dashboard') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/restaurant') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="restaurant">
                   <i class="fas fa-glass-martini-alt mr-2 text-purple-600" aria-hidden="true"></i><span>Restaurant</span>
                 </a>
-                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.resources_suppliers.suppliers_dashboard') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/suppliers') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="suppliers">
                   <i class="fas fa-truck mr-2 text-amber-600" aria-hidden="true"></i><span>Suppliers</span>
                 </a>
-                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.resources_venue.venue_dashboard') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/venue') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="venue">
                   <i class="fas fa-building mr-2 text-cyan-600" aria-hidden="true"></i><span>Venue</span>
                 </a>
-                <a href="#" class="inline-flex items-center text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-md px-2 py-1"
+                <a href="{{ url_for('resources.government') }}" class="inline-flex items-center {{ 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100' if request.path.startswith('/resources/government') else 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-600' }} rounded-md px-2 py-1"
                    data-category="government">
                   <i class="fas fa-landmark mr-2 text-slate-600" aria-hidden="true"></i><span>Government</span>
                 </a>
@@ -408,6 +412,7 @@
           <!-- LOWER: CAROUSEL -->
           <section id="rightLower" class="bg-white shadow rounded" aria-labelledby="resources-carousel-heading">
             <h2 id="resources-carousel-heading" class="sr-only">Resources carousel</h2>
+            {% block main_panel %}
             <div class="h-full flex flex-col">
               <div class="dashboard-header">
                 <p class="text-gray-600">Access all resource categories and documentation</p>
@@ -423,6 +428,7 @@
                 <div class="carousel-indicators" role="tablist" id="carouselIndicators"></div>
               </div>
             </div>
+            {% endblock %}
           </section>
         </div>
       </div>
@@ -436,7 +442,6 @@
   {# unified_sidebar.js intentionally not loaded; drawer replaces sidebar #}
   {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/google/Oauth.js") ~ '" defer') }}
   {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/googleApi/google_api.js") ~ '" defer') }}
-  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/resources/beef_catalouge.js") ~ '" defer') }}
 
   {# Dark mode preference + Drawer + Settings dropdown (CSP-safe) #}
   {{ script_nonce("""
