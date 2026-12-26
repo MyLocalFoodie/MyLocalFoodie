@@ -3,10 +3,12 @@ from unittest.mock import patch
 
 import mongomock
 from flask import Flask
+from flask_wtf.csrf import CSRFProtect, generate_csrf
 from mongoengine import connect, disconnect
 
 from app.api.v1.features.recipe_coster.bp import bp as recipe_coster_bp
 from app.models.recipe.recipe_models import Recipe
+from app.utils.auth.auth_utils import AuthUtils
 
 
 class RecipeCosterE2ETests(unittest.TestCase):
@@ -70,6 +72,29 @@ class RecipeCosterE2ETests(unittest.TestCase):
         self.assertEqual(saved.payroll_id, "PAY-SERVER-001")
         self.assertEqual(saved.preffered_name, "Jordan")
         self.assertEqual(saved.preferred_name, "Jordan")
+
+    def test_save_works_with_the_session_and_token_a_real_login_gives(self):
+        self.app.config["WTF_CSRF_ENABLED"] = True
+        CSRFProtect(self.app)
+
+        @self.app.get("/login-for-test")
+        def login():
+            AuthUtils.initialize_session({
+                "payroll_id": "DK-123456", "venue_id": "VEN-1", "venue_name": "Main Venue",
+                "work_area_id": "WA-1", "work_area_name": "Grill", "preferred_name": "Sam",
+            })
+            return generate_csrf()
+
+        payload = {"title": "Soup", "description": "Hot", "ingredients": [{"name": "Pumpkin"}]}
+        with self.app.test_client() as client, \
+                patch.object(Recipe, "ensure_indexes", autospec=True, return_value=None):
+            token = client.get("/login-for-test").get_data(as_text=True)
+            self.assertEqual(client.post("/api/v1/recipes/costing", json=payload).status_code, 400)
+            response = client.post("/api/v1/recipes/costing", json=payload, headers={"X-CSRFToken": token})
+
+        self.assertEqual(response.status_code, 201)
+        saved = Recipe.objects(recipe_id=response.get_json()["recipe_id"]).first()
+        self.assertEqual((saved.payroll_id, saved.work_area_name), ("DK-123456", "Grill"))
 
 
 if __name__ == "__main__":
