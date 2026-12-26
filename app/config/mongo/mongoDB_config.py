@@ -346,6 +346,10 @@ def create_indexes(db: Database) -> None:
         cleanup_legacy_indexes(db)
 
         logger.info("Creating database indexes...")
+
+        # Expire old sign-in attempts (imported here to avoid a circular import)
+        from app.utils.auth.login_lockout import ensure_indexes
+        ensure_indexes(db)
         
         # User authentication indexes
         users_collection = db['users']

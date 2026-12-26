@@ -158,7 +158,7 @@ def login():
         next_page = (payload or {}).get("next", request.form.get("next"))
         wants_json = request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
-        if not user_id or not password:
+        if not (isinstance(user_id, str) and user_id.strip() and isinstance(password, str) and password):
             msg = {"success": False, "message": "User ID and password are required."}
             if wants_json:
                 return jsonify(msg), 400
