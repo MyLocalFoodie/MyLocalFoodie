@@ -1,0 +1,18 @@
+{# templates/resources/restaurant/aperitifs/aperitifs_dashboard.html #}
+{% extends "resources/_category_base.html" %}
+
+{% set page_title = "Aperitifs & Digestifs" %}
+{% set page_summary = "Access knowledge on pre and post-meal beverages" %}
+{% set parent = {"label": "Restaurant", "endpoint": "resources.resources_restaurant.restaurant_dashboard"} %}
+{% set tiles = [
+  {"title": "Classic Aperitifs", "icon": "fa-glass-martini-alt", "color": "#e11d48", "endpoint": none,
+   "text": "Access guides to traditional pre-meal beverages like Campari, Aperol, and Vermouth. Review history, flavor profiles, service recommendations, and classic aperitif recipes."},
+  {"title": "Modern Aperitifs", "icon": "fa-cocktail", "color": "#ea580c", "endpoint": none,
+   "text": "Access guides to contemporary aperitif options including low/no alcohol offerings. Review trending products, service suggestions, and innovative pre-meal beverage concepts."},
+  {"title": "Digestifs", "icon": "fa-wine-bottle", "color": "#b45309", "endpoint": none,
+   "text": "Access guides to after-dinner spirits such as Amaro, Grappa, and Eau de Vie. Review traditional digestive aids, serving temperatures, and food pairing recommendations."},
+  {"title": "Cocktail Applications", "icon": "fa-glass-whiskey", "color": "#4f46e5", "endpoint": none,
+   "text": "Access guides for incorporating aperitifs and digestifs into cocktail programs. Review classic recipes, modern variations, and techniques for featuring these unique products."},
+  {"title": "Service & Education", "icon": "fa-chalkboard-teacher", "color": "#0d9488", "endpoint": none,
+   "text": "Access training materials for staff education on aperitifs and digestifs. Review tasting notes, service standards, and guest education approaches for these specialty beverages."},
+] %}

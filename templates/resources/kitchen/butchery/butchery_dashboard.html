@@ -1,0 +1,18 @@
+{# templates/resources/kitchen/butchery/butchery_dashboard.html #}
+{% extends "resources/_category_base.html" %}
+
+{% set page_title = "Butchery" %}
+{% set page_summary = "Access meat preparation guidelines, cuts, and butchery techniques" %}
+{% set parent = {"label": "Kitchen", "endpoint": "resources.resources_kitchen.kitchen_dashboard"} %}
+{% set tiles = [
+  {"title": "Beef Catalogue", "icon": "fa-hamburger", "color": "#4f46e5", "endpoint": "resources.resources_kitchen.resources_kitchen_butchery.beef_catalogue",
+   "text": "Access comprehensive beef cut guides, grading standards, and aging techniques. Review preparation methods, cooking recommendations, and quality identification procedures."},
+  {"title": "Lamb", "icon": "fa-drumstick-bite", "color": "#4f46e5", "endpoint": "resources.resources_kitchen.resources_kitchen_butchery.lamb",
+   "text": "Access lamb cut guides, primal breakdown techniques, and quality standards. Review seasonal variations, preparation methods, and specialty cuts for different cuisines."},
+  {"title": "Pork", "icon": "fa-bacon", "color": "#4f46e5", "endpoint": "resources.resources_kitchen.resources_kitchen_butchery.pork",
+   "text": "Access pork cut guides, curing methods, and smoking techniques. Review primal breakdown procedures, specialty sausage recipes, and safety temperature guidelines."},
+  {"title": "Poultry", "icon": "fa-drumstick-bite", "color": "#4f46e5", "endpoint": "resources.resources_kitchen.resources_kitchen_butchery.poultry",
+   "text": "Access poultry fabrication guides, deboning techniques, and safety protocols. Review different bird preparations, specialty cuts, and storage requirements."},
+  {"title": "Game", "icon": "fa-feather-alt", "color": "#4f46e5", "endpoint": "resources.resources_kitchen.resources_kitchen_butchery.game",
+   "text": "Access specialty game meat guides, handling techniques, and sourcing information. Review venison, wild boar, rabbit, and exotic game preparation methods and seasonality."},
+] %}

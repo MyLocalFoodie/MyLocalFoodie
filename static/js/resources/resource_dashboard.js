@@ -598,6 +598,9 @@
       link.addEventListener('click', function(e) {
         // Don't process Resource Center Home button
         if (this.textContent.trim() === 'Resource Center Home') return;
+
+        // Links with a real URL navigate normally
+        if (this.getAttribute('href') !== '#') return;
         
         e.preventDefault();
         

@@ -1,0 +1,18 @@
+{# templates/resources/restaurant/wines/wines_dashboard.html #}
+{% extends "resources/_category_base.html" %}
+
+{% set page_title = "Wines" %}
+{% set page_summary = "Access wine knowledge, tasting notes, and service guidelines" %}
+{% set parent = {"label": "Restaurant", "endpoint": "resources.resources_restaurant.restaurant_dashboard"} %}
+{% set tiles = [
+  {"title": "Red Wines", "icon": "fa-wine-glass-alt", "color": "#b91c1c", "endpoint": "resources.resources_restaurant.resources_restaurant_wines.red",
+   "text": "Access comprehensive guides to red wine varieties, regions, and producers. Review tasting profiles, food pairings, and service temperatures for Cabernet Sauvignon, Pinot Noir, Merlot, and more."},
+  {"title": "White Wines", "icon": "fa-wine-glass", "color": "#ca8a04", "endpoint": "resources.resources_restaurant.resources_restaurant_wines.white",
+   "text": "Access guides to white wine varieties, regions, and producers. Review tasting profiles, food pairings, and service temperatures for Chardonnay, Sauvignon Blanc, Riesling, and more."},
+  {"title": "Sparkling Wines", "icon": "fa-glass-cheers", "color": "#2563eb", "endpoint": "resources.resources_restaurant.resources_restaurant_wines.sparkling",
+   "text": "Access guides to Champagne, Prosecco, Cava, and other sparkling wines. Review production methods, sweetness levels, service techniques, and glassware selection."},
+  {"title": "Fortified Wines", "icon": "fa-wine-bottle", "color": "#92400e", "endpoint": "resources.resources_restaurant.resources_restaurant_wines.fortified",
+   "text": "Access guides to Port, Sherry, Madeira, and Vermouth. Review production methods, aging classifications, service techniques, and food pairing recommendations."},
+  {"title": "Dessert Wines", "icon": "fa-cookie", "color": "#d97706", "endpoint": "resources.resources_restaurant.resources_restaurant_wines.dessert",
+   "text": "Access guides to Sauternes, Ice Wine, Late Harvest, and other sweet dessert wines. Review production methods, sweetness levels, service temperatures, and dessert pairing suggestions."},
+] %}

@@ -1,0 +1,75 @@
+{# templates/staff_directory/employee_profile.html — read-only profile #}
+{% extends "base/dashboard_base.html" %}
+
+{% set display_name = (employee.preferred_name or employee.first_name or "") ~ " " ~ (employee.last_name or "") %}
+{% set job = employee.employment_details or {} %}
+{% set pay = job.pay_rate or {} %}
+{% set kin = employee.next_of_kin or {} %}
+
+{% block title %}{{ display_name }} | Staff Directory{% endblock %}
+
+{% macro day(value) %}{{ value.strftime("%d/%m/%Y") if value and value.strftime is defined else (value or "") }}{% endmacro %}
+{% macro money(value) %}{{ "${:,.2f}".format(value) if value is number }}{% endmacro %}
+
+{% macro section(title, fields) %}
+<section class="bg-white dark:bg-gray-800 rounded shadow p-6 mb-6">
+  <h2 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">{{ title }}</h2>
+  <dl class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    {% for label, value in fields %}
+    <div>
+      <dt class="text-sm text-gray-500 dark:text-gray-400">{{ label }}</dt>
+      <dd class="text-gray-800 dark:text-gray-100">{{ value or "—" }}</dd>
+    </div>
+    {% else %}
+    <p class="text-gray-500 dark:text-gray-400">Nothing recorded.</p>
+    {% endfor %}
+  </dl>
+</section>
+{% endmacro %}
+
+{% block content %}
+<a href="{{ url_for('staff_directory.people_directory') }}" class="text-blue-600 hover:text-blue-800">
+  <i class="fas fa-arrow-left" aria-hidden="true"></i> Staff Directory
+</a>
+<h1 class="text-2xl font-bold mt-4 text-gray-800 dark:text-gray-100">{{ display_name }}</h1>
+<p class="mb-6 text-gray-500 dark:text-gray-400">{{ employee.role_name }}</p>
+
+{{ section("Personal", [
+  ("Name", (employee.first_name or "") ~ " " ~ (employee.last_name or "")),
+  ("Preferred name", employee.preferred_name),
+  ("Date of birth", day(employee.date_of_birth)),
+]) }}
+
+{{ section("Contact", [
+  ("Email", employee.work_email),
+  ("Mobile", employee.personal_contact),
+  ("Address", [employee.address, employee.suburb, employee.state, employee.post_code]|select|join(", ")),
+  ("Emergency contact", [kin.name, kin.relationship, kin.contact]|select|join(", ")),
+]) }}
+
+{{ section("Employment", [
+  ("Payroll ID", employee.payroll_id),
+  ("Company", employee.company_name),
+  ("Venue", employee.venue_name),
+  ("Work area", employee.work_area_name),
+  ("Department", job.department),
+  ("Status", (employee.status or "")|capitalize),
+  ("Hired on", day(job.hired_date)),
+  ("Employment type", (job.employment_type or "")|capitalize),
+  ("Hours per week", job.hours_per_week),
+]) }}
+
+{% if show_pay %}
+{{ section("Pay details", [
+  ("Pay type", (job.pay_type or "")|capitalize),
+  ("Hourly rate", money(pay.hourly_rate)),
+  ("Annual rate", money(pay.per_annum_rate)),
+]) }}
+{% endif %}
+
+{% set leave = [] %}
+{% for key, value in (employee.leave_entitlements or {}).items() if value is number or value is string %}
+{% set _ = leave.append((key|replace("_", " ")|capitalize, value|string)) %}
+{% endfor %}
+{{ section("Leave entitlements", leave) }}
+{% endblock %}

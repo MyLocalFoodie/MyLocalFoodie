@@ -1,0 +1,17 @@
+{# templates/resources/employment/employment_dashboard.html #}
+{% extends "resources/_category_base.html" %}
+
+{% set page_title = "Employment" %}
+{% set page_summary = "Access HR forms, policies, and workforce management resources" %}
+{% set tiles = [
+  {"title": "Payroll Resources", "icon": "fa-money-check-alt", "color": "#4f46e5", "endpoint": "resources.resources_employment.payroll",
+   "text": "Access payroll procedures, tax information, and compensation guidelines. Review pay cycle schedules, reporting requirements, and record-keeping protocols."},
+  {"title": "Fair Work Information", "icon": "fa-balance-scale", "color": "#4f46e5", "endpoint": "resources.resources_employment.fair_work",
+   "text": "Review employment legislation, award requirements, and workplace rights. Access information on work conditions, dispute resolution, and compliance guidelines."},
+  {"title": "Butchery Department", "icon": "fa-drumstick-bite", "color": "#4f46e5", "endpoint": none,
+   "text": "Access position descriptions, skills requirements, and training materials for butchery staff. Review department protocols, safety guidelines, and production standards."},
+  {"title": "Employment Forms", "icon": "fa-file-alt", "color": "#4f46e5", "endpoint": none,
+   "text": "Access employment applications, onboarding documents, and personnel management forms. Review leave requests, performance evaluations, and workplace agreements."},
+  {"title": "Produce Department", "icon": "fa-seedling", "color": "#4f46e5", "endpoint": none,
+   "text": "Access position descriptions, skills requirements, and training materials for produce staff. Review seasonal availability, quality standards, and handling procedures."},
+] %}

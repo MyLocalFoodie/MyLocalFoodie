@@ -20,9 +20,8 @@ Route Structure:
     POST /api/toggle-columns           -> Column visibility API
     GET  /health                       -> Health check endpoint
 """
-from flask import Blueprint, render_template, request, jsonify, session
-from models import get_db
-from app.services.staff_directory.directory_services import DirectoryService
+from flask import Blueprint, redirect, render_template, request, jsonify, session, url_for
+from app.services.staff_directory.directory_services import COMPANY_WIDE_TIERS, DirectoryService
 import logging
 
 # ============================================================================
@@ -52,64 +51,51 @@ staff_directory_bp = Blueprint(
 )
 
 
+# Directory columns each role tier may see
+VISIBLE_COLUMNS = {
+    'Executive Management': [
+        'access', 'position', 'venue', 'work-area',
+        'status', 'email', 'contact', 'payrates'
+    ],
+    'Senior Management': [
+        'position', 'venue', 'work-area',
+        'status', 'email', 'contact'
+    ],
+    'Management': [
+        'position', 'work-area', 'status',
+        'email', 'contact'
+    ],
+    'default': ['position', 'work-area', 'email', 'contact']
+}
+
+
+def _get_viewer(directory_service):
+    """Look up the signed-in user's own record (None if signed out or unknown)."""
+    return directory_service.get_viewer(session.get('user', {}).get('payroll_id'))
+
+
 @staff_directory_bp.route('/people')
 @staff_directory_bp.route('/directory/people')
 def people_directory():
     """
-    Main people directory view with role-based access control.
+    People directory.
 
-    Displays employee directory based on user's role and permissions:
-    - Executive/Senior Management: Business-wide directory
-    - Other roles: Work area-specific directory
-
-    Returns:
-        Rendered template with employee data and role-based configuration
+    Executive and senior management see their whole company; everyone else sees
+    their own work area. Signed-out visitors are sent to the login page.
     """
-    user_role = session.get('user_role')
-    user_id = session.get('user_id')
+    if 'user' not in session:
+        return redirect(url_for('auth_bp.login'))
 
     directory_service = DirectoryService()
-
-    # Get employee data based on role
-    if user_role in ['Executive Management', 'Senior Management']:
-        employees, error = directory_service.get_business_directory(
-            user_role=user_role,
-            business_id=session.get('business_id')
-        )
-    else:
-        # For other roles, only show work area directory
-        employees, error = directory_service.get_work_area_directory(
-            session.get('work_area_id')
-        )
-
-    if error:
-        logger.error(f"Error fetching directory data: {error}")
-        return render_template('errors/500.html', error=error), 500
-
-    # Define visible columns based on role
-    visible_columns = {
-        'Executive Management': [
-            'access', 'position', 'venue', 'work-area',
-            'status', 'email', 'contact', 'payrates'
-        ],
-        'Senior Management': [
-            'position', 'venue', 'work-area',
-            'status', 'email', 'contact'
-        ],
-        'Management': [
-            'position', 'work-area', 'status',
-            'email', 'contact'
-        ],
-        'default': ['position', 'work-area', 'email', 'contact']
-    }
+    viewer = _get_viewer(directory_service)
+    if not viewer:
+        return render_template('errors/403.html'), 403
 
     return render_template(
         'staff_directory/directory_base.html',
-        employees=employees,
-        user_role=user_role,
-        user_id=user_id,
-        visible_columns=visible_columns.get(user_role, visible_columns['default']),
-        can_edit=user_role == 'Executive Management'
+        employees=directory_service.get_directory(viewer),
+        visible_columns=VISIBLE_COLUMNS[viewer['tier']],
+        can_view_profiles=viewer['tier'] in COMPANY_WIDE_TIERS
     )
 
 
@@ -117,52 +103,28 @@ def people_directory():
 @staff_directory_bp.route('/directory/employee/<employee_id>')
 def employee_profile(employee_id):
     """
-    Employee profile view with role-based access control.
+    Read-only employee profile, for executive and senior management.
 
     Args:
-        employee_id: Unique identifier for the employee
-
-    Returns:
-        Rendered employee profile template or error page
-
-    Access Control:
-        - Requires Senior Management or higher
-        - Edit permissions only for Executive Management
+        employee_id: The employee's payroll ID. Employees of another company
+            are reported as not found.
     """
-    user_role = session.get('user_role')
-    user_id = session.get('user_id')
-
-    if user_role not in ['Executive Management', 'Senior Management']:
-        return render_template('errors/403.html'), 403
+    if 'user' not in session:
+        return redirect(url_for('auth_bp.login'))
 
     directory_service = DirectoryService()
+    viewer = _get_viewer(directory_service)
+    if not viewer or viewer['tier'] not in COMPANY_WIDE_TIERS:
+        return render_template('errors/403.html'), 403
 
-    # Check if user can edit this profile
-    can_edit = False
-    if user_role == 'Executive Management':
-        can_edit = directory_service.can_edit_employee(user_role, user_id, employee_id)
-
-    # Get employee data
-    db = get_db()
-    employee = db.users.find_one({'user_id': employee_id})
-
+    employee = directory_service.get_profile(viewer, employee_id)
     if not employee:
         return render_template('errors/404.html'), 404
-
-    # Filter visible sections based on role
-    visible_sections = {
-        'Executive Management': ['all'],
-        'Senior Management': ['personal', 'contact', 'work_details', 'leave_entitlements'],
-        'Management': ['personal', 'contact', 'work_details'],
-        'default': ['personal', 'contact']
-    }
 
     return render_template(
         'staff_directory/employee_profile.html',
         employee=employee,
-        user_role=user_role,
-        can_edit=can_edit,
-        visible_sections=visible_sections.get(user_role, visible_sections['default'])
+        show_pay=viewer['tier'] == 'Executive Management'
     )
 
 
@@ -184,31 +146,13 @@ def toggle_columns():
             "permitted_columns": ["column1", "column2"]
         }
     """
-    user_role = session.get('user_role')
-    requested_columns = request.json.get('columns', [])
+    if 'user' not in session:
+        return jsonify({'error': 'Authentication required'}), 401
 
-    # Define allowed columns per role
-    allowed_columns = {
-        'Executive Management': [
-            'access', 'position', 'venue', 'work-area',
-            'status', 'email', 'contact', 'payrates'
-        ],
-        'Senior Management': [
-            'position', 'venue', 'work-area',
-            'status', 'email', 'contact'
-        ],
-        'Management': [
-            'position', 'work-area', 'status',
-            'email', 'contact'
-        ],
-        'default': ['position', 'work-area', 'email', 'contact']
-    }
-
-    # Filter requested columns based on permissions
-    permitted_columns = [
-        col for col in requested_columns
-        if col in allowed_columns.get(user_role, allowed_columns['default'])
-    ]
+    viewer = _get_viewer(DirectoryService())
+    allowed = VISIBLE_COLUMNS[viewer['tier'] if viewer else 'default']
+    requested_columns = (request.get_json(silent=True) or {}).get('columns', [])
+    permitted_columns = [col for col in requested_columns if col in allowed]
 
     return jsonify({
         'permitted_columns': permitted_columns

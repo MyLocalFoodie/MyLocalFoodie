@@ -157,7 +157,7 @@ def reporting():
 # Staff Management
 #   Templates:
 #     - templates/staff_dashboard/dashboard.html
-#     - templates/staff_dashboard/partials/staff_directory.html
+#   /staff/directory redirects to the staff_directory blueprint (/people).
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/staff")
 def staff():
@@ -166,7 +166,7 @@ def staff():
 
 @sidebar_bp.get("/staff/directory")
 def staff_directory():
-    return render_template("staff_dashboard/partials/staff_directory.html")
+    return redirect(url_for("staff_directory.people_directory"))
 
 
 # -----------------------------------------------------------------------------
