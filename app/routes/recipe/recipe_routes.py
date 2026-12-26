@@ -15,6 +15,8 @@ Route Structure:
     GET  /recipes/search         -> Recipe search page
     GET  /recipes/<recipe_id>    -> Recipe detail page
 """
+from html.parser import HTMLParser
+
 from flask import Blueprint, render_template, session, redirect, url_for, abort
 import logging
 
@@ -43,6 +45,40 @@ recipe_bp = Blueprint(
     __name__,
     url_prefix='/recipes'
 )
+
+# ============================================================================
+# Helpers
+# ============================================================================
+
+class _LineExtractor(HTMLParser):
+    """Collect the text of an HTML fragment, one line per block element."""
+    BLOCKS = {"div", "p", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.text = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.BLOCKS:
+            self.text += "\n"
+
+    def handle_endtag(self, tag):
+        if tag in self.BLOCKS:
+            self.text += "\n"
+
+    def handle_data(self, data):
+        self.text += data
+
+
+def html_to_lines(html):
+    """Turn the Recipe Coster's instruction HTML into plain text lines."""
+    parser = _LineExtractor()
+    parser.feed(html)
+    parser.close()
+    # The Coster's editor adds zero-width spaces to hold the cursor
+    lines = (" ".join(line.split()) for line in parser.text.replace("\u200b", "").split("\n"))
+    return [line for line in lines if line]
+
 
 # ============================================================================
 # Routes
@@ -113,6 +149,16 @@ def recipe_detail(recipe_id):
             recipe_data = recipe.to_dict()
         else:
             recipe_data = recipe.to_public_dict()
+
+        instructions = []
+        for item in recipe_data.get("instructions") or []:
+            if isinstance(item.get("content"), str):
+                lines = html_to_lines(item["content"])
+                if lines:
+                    instructions.append({"lines": lines})
+            else:
+                instructions.append(item)
+        recipe_data["instructions"] = instructions
 
         logger.debug(f"Rendering recipe detail for recipe_id: {recipe_id}")
 
