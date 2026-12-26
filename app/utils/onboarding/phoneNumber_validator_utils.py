@@ -77,6 +77,18 @@ def validate_aus_phone_number(phone_str: str) -> bool:
         return False
 
 # Optional: test cases to verify the behavior of the phone number validator.
+def normalize_aus_phone_number(phone_str: str) -> str | None:
+    """
+    Return a valid Australian number in the format the models store, or None.
+
+    Numbers starting with 0 become +61 numbers; 1300/1800 numbers stay as they are.
+    """
+    if not validate_aus_phone_number(phone_str):
+        return None
+    phone = re.sub(r"[ \-\(\)]", "", phone_str)
+    return f"+61{phone[1:]}" if phone.startswith("0") else phone
+
+
 if __name__ == "__main__":
     test_numbers = [
         # Domestic formats

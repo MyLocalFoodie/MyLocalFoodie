@@ -32,6 +32,8 @@ from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, current_app
 from werkzeug.routing import BuildError
 
+from app.models.business_entities.workAreas_models import WORK_AREA_TAXONOMY
+
 # -----------------------------------------------------------------------------
 # Blueprint (no template_folder override; uses app-level templates config)
 # -----------------------------------------------------------------------------
@@ -233,19 +235,24 @@ def onboarding():
     return render_template("onboarding/dashboard.html")
 
 
+def _onboarding_form(name: str):
+    work_areas = [area["label"] for area in WORK_AREA_TAXONOMY.values()]
+    return render_template(f"onboarding/{name}_onboarding.html", work_areas=work_areas)
+
+
 @sidebar_bp.get("/onboarding/company")
 def onboarding_company():
-    return render_template("onboarding/company_onboarding.html")
+    return _onboarding_form("company")
 
 
 @sidebar_bp.get("/onboarding/venue")
 def onboarding_venue():
-    return render_template("onboarding/venue_onboarding.html")
+    return _onboarding_form("venue")
 
 
 @sidebar_bp.get("/onboarding/employee")
 def onboarding_employee():
-    return render_template("onboarding/employee_onboarding.html")
+    return _onboarding_form("employee")
 
 
 @sidebar_bp.get("/onboarding/menu")

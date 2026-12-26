@@ -52,8 +52,7 @@ def _get_counters_collection(db: Any):
         raise ValueError("db must be a valid database handle")
 
     try:
-        counters = db.get("counters") if hasattr(db, "get") else db["counters"]
-        return counters
+        return db["counters"]
     except Exception as e:
         logger.error(f"Failed to access counters collection: {e}")
         raise
@@ -218,7 +217,7 @@ def generate_work_area_id(db: Any, venue_id: str) -> str:
     Generate a unique work area ID for a venue.
 
     Format: WAI-XXXX-XXXX (e.g., WAI-0001-0001, WAI-0001-0002, ...)
-    The first XXXX matches the venue number, second XXXX is sequential per venue.
+    The first XXXX matches the company number, second XXXX is sequential per company.
 
     Args:
         db: MongoDB database handle
@@ -232,7 +231,8 @@ def generate_work_area_id(db: Any, venue_id: str) -> str:
         >>> print(work_area_id)  # WAI-0001-0001
     """
     venue_num = _extract_venue_number(venue_id)
-    counter_key = f"work_area_id:{venue_id}"
+    # The ID only carries the company number, so count across all its venues.
+    counter_key = f"work_area_id:{venue_num}"
     seq_num = _atomic_increment(db, counter_key)
 
     work_area_id = f"WAI-{venue_num}-{seq_num:04d}"

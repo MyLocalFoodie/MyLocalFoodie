@@ -38,6 +38,10 @@ from bson import ObjectId
 _PHONE_RE = r"^\+?[0-9\s\-\(\)]+$"
 
 
+# Domain of the work emails generated for new staff
+GENERATED_EMAIL_DOMAIN = "mylocalfoodie.com"
+
+
 class NextOfKin(me.EmbeddedDocument):
     meta = {"strict": False}
     name = me.StringField(required=True, min_length=1)
@@ -135,20 +139,20 @@ class BusinessUser(me.Document):
     venue_name = me.StringField(required=True, min_length=2, max_length=100)
     work_area_id = me.StringField(required=True, regex=r"^WAI-\d{4}-\d{4}$")
     work_area_name = me.StringField(required=True, min_length=1, max_length=100)
-    role_id = me.StringField(required=True, regex=r"^(FOH|BOH)-[A-Z]{3}-\d{3}$")
+    role_id = me.StringField(required=True, regex=r"^(ADM|BOH|FOH|GSH)-[A-Z]{3}-\d{3}$")
     role_name = me.StringField(required=True, min_length=2, max_length=100)
 
     # Personal
     first_name = me.StringField(required=True, min_length=1, max_length=100)
     last_name = me.StringField(required=True, min_length=1, max_length=100)
     preferred_name = me.StringField(required=False, null=True, max_length=100)
-    date_of_birth = me.DateTimeField(required=True)
+    date_of_birth = me.DateTimeField(required=False, null=True)
     address = me.StringField(required=True)
     suburb = me.StringField(required=True)
     state = me.StringField(required=True)
     post_code = me.StringField(required=True, regex=r"^\d{4}$")
     personal_contact = me.StringField(required=True, regex=_PHONE_RE)
-    next_of_kin = me.EmbeddedDocumentField(NextOfKin, required=True)
+    next_of_kin = me.EmbeddedDocumentField(NextOfKin, required=False, null=True)
 
     # Work contact
     work_email = me.EmailField(required=True)
@@ -157,7 +161,7 @@ class BusinessUser(me.Document):
     password = me.StringField(required=True, min_length=20)
 
     # Employment blocks
-    employment_details = me.EmbeddedDocumentField(EmploymentDetails, required=True)
+    employment_details = me.EmbeddedDocumentField(EmploymentDetails, required=False, null=True)
 
     # Leave + accrued (kept permissive dicts)
     leave_entitlements = me.DictField(required=True, default=dict)
@@ -166,6 +170,7 @@ class BusinessUser(me.Document):
     # Security & status
     security = me.EmbeddedDocumentField(SecurityDetails, required=False, default=SecurityDetails)
     status = me.StringField(default="active")
+    permissions = me.ListField(me.StringField(), default=list)
 
     # Payments
     payments = me.ListField(me.EmbeddedDocumentField(PaymentEntry), default=list)
@@ -181,10 +186,10 @@ class BusinessUser(me.Document):
     # Validators / clean
     # -----------------------
     def clean(self) -> None:
-        # Work email must start with payroll_id (local part equals payroll_id)
+        # Addresses we generate are <payroll_id>@<our domain>; a real work email may be anything
         if self.work_email and "@" in self.work_email and self.payroll_id:
-            local, _domain = self.work_email.split("@", 1)
-            if local != self.payroll_id:
+            local, domain = self.work_email.split("@", 1)
+            if domain.lower() == GENERATED_EMAIL_DOMAIN and local != self.payroll_id:
                 raise me.ValidationError("Work email must start with payroll ID")
 
         # linking_id must contain company/work-area numeric parts

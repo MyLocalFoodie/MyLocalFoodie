@@ -13,17 +13,18 @@ Endpoints:
 """
 
 import logging
-from datetime import datetime
 
 from flask import request, jsonify
 from ..bp import onboarding_bp
 from ..services import CompanyOnboardingService, validate_acn, normalize_acn
+from ..services.common import handle_onboarding_errors, raw_password, require_fields
 from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
 logger = logging.getLogger(__name__)
 
 
 @onboarding_bp.route("/company", methods=["POST"])
+@handle_onboarding_errors
 @sanitize_request_json(required=True)
 def register_company():
     """
@@ -38,13 +39,14 @@ def register_company():
                 "address": "string",
                 "suburb": "string",
                 "state": "string",
-                "post_code": "string" (4 digits)
+                "post_code": "string" (4 digits),
+                "contact": {"phone": "string", "email": "email"} (optional)
             },
             "admin_user": {
                 "first_name": "string",
                 "last_name": "string",
                 "email": "email",
-                "phone": "string" (E.164 format),
+                "phone": "string" (Australian number),
                 "password": "string" (12+ chars)
             }
         }
@@ -60,54 +62,30 @@ def register_company():
             "company_id": "CNY-0001",
             "company_name": "Company Name",
             "admin_user_id": "CNY-0001-0001",
+            "admin_payroll_id": "DA-000001",
+            "admin_linking_id": "EMP-0001-0001-000001",
             "admin_email": "admin@email.com",
             "jwt_token": "eyJ...",
             "venue_id": "VEN-0001-01",
             "message": "Company onboarded successfully"
         }
     """
-    try:
-        data = request.get_json()
+    data = request.get_json()
+    require_fields(data, ("company_name", "director_name", "acn", "head_office", "admin_user"))
+    require_fields(data["head_office"], ("address", "suburb", "state", "post_code"), "head office")
+    require_fields(
+        data["admin_user"], ("first_name", "last_name", "email", "phone", "password"), "admin user"
+    )
 
-        # Validate required fields
-        required_fields = ["company_name", "director_name", "acn", "head_office", "admin_user"]
-        missing = [f for f in required_fields if f not in data]
-        if missing:
-            return jsonify({"error": f"Missing required fields: {', '.join(missing)}"}), 400
-
-        # Validate head office
-        required_ho_fields = ["address", "suburb", "state", "post_code"]
-        missing_ho = [f for f in required_ho_fields if f not in data.get("head_office", {})]
-        if missing_ho:
-            return jsonify({"error": f"Missing head office fields: {', '.join(missing_ho)}"}), 400
-
-        # Validate admin user
-        required_admin_fields = ["first_name", "last_name", "email", "phone", "password"]
-        missing_admin = [f for f in required_admin_fields if f not in data.get("admin_user", {})]
-        if missing_admin:
-            return jsonify({"error": f"Missing admin user fields: {', '.join(missing_admin)}"}), 400
-
-        # Get request IP for audit
-        request_ip = request.remote_addr
-
-        # Call service
-        result = CompanyOnboardingService.onboard_company(
-            company_name=data["company_name"],
-            director_name=data["director_name"],
-            acn=data["acn"],
-            head_office_address=data["head_office"],
-            admin_user=data["admin_user"],
-            request_ip=request_ip,
-        )
-
-        return jsonify(result), 200
-
-    except ValueError as e:
-        logger.warning(f"Validation error in company registration: {e}")
-        return jsonify({"error": str(e)}), 400
-    except Exception as e:
-        logger.error(f"Error in company registration: {e}", exc_info=True)
-        return jsonify({"error": "Internal server error"}), 500
+    result = CompanyOnboardingService.onboard_company(
+        company_name=data["company_name"],
+        director_name=data["director_name"],
+        acn=str(data["acn"]),
+        head_office_address=data["head_office"],
+        admin_user={**data["admin_user"], "password": raw_password("admin_user", "password")},
+        request_ip=request.remote_addr,
+    )
+    return jsonify(result), 200
 
 
 @onboarding_bp.route("/company/validate-acn", methods=["POST"])

@@ -115,7 +115,7 @@ logger = logging.getLogger(__name__)
 USERS_COLLECTION = "business_users"
 
 # Payroll format D<code>-<6 digits>, e.g., DK-308020
-_PAYROLL_RE = r"^D[KBROFPSGW]-\d{6}$"
+_PAYROLL_RE = r"^D[A-Z]-\d{6}$"
 
 
 def validate_payroll_id(payroll_id: str) -> bool:

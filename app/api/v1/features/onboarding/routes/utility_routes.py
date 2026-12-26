@@ -14,16 +14,39 @@ Endpoints:
 - GET /api/v1/onboarding/companies - Get companies for user (AUTH)
 - GET /api/v1/onboarding/venues - Get venues for company (AUTH)
 - GET /api/v1/onboarding/work-areas - Get work areas for venue (AUTH)
+- GET /api/v1/onboarding/managers - Get possible venue managers (AUTH)
 - POST /api/v1/onboarding/generate-employee-ids - Generate employee IDs (AUTH)
 """
 
 import logging
 from flask import request, jsonify, current_app, g
 from ..bp import onboarding_bp
+from ..services.common import (
+    NotAllowedError,
+    find_company_venue,
+    get_company_manager,
+    handle_onboarding_errors,
+    require_same_company,
+)
+from ..services.venue_onboarding_service import VENUE_MANAGER_ROLES
 from app.utils.auth.decorators import require_auth
 from app.utils.validation.mongodb_sanitization import sanitize_request_args, sanitize_request_json
 
 logger = logging.getLogger(__name__)
+
+
+def _own_company(company_id):
+    """Return the signed-in manager and their company, refusing any other company."""
+    from app.models.business_entities.companies_models import BusinessEntity
+
+    if not company_id:
+        raise ValueError("company_id parameter is required")
+    manager = get_company_manager(g.user)
+    require_same_company(manager, company_id)
+    company = BusinessEntity.objects(company_id=company_id).first()
+    if not company:
+        raise ValueError("Company not found")
+    return manager, company
 
 
 # ============================================================================
@@ -44,14 +67,11 @@ def get_roles():
 
     Response JSON:
         {
-            "BOH": {
-                "BOH-EMP-001": {
-                    "role_name": "Line Cook",
-                    "description": "Prepares food items"
-                },
+            "boh_roles": {
+                "Employee": [{"role": "Commis Chef", "role_id": "BOH-EMP-201"}, ...],
                 ...
             },
-            "FOH": {...},
+            "foh_roles": {...},
             ...
         }
     """
@@ -79,13 +99,13 @@ def get_roles():
 
 @onboarding_bp.route("/companies", methods=["GET"])
 @require_auth
+@handle_onboarding_errors
 @sanitize_request_args(["user_id"])
 def get_companies():
     """
-    Return companies accessible by the authenticated user.
+    Return the signed-in user's own company.
 
-    Requires authentication. In production, this should filter companies
-    based on user permissions.
+    Requires senior or executive management.
 
     Query Parameters:
         user_id (optional): User ID for filtering (future use)
@@ -106,25 +126,11 @@ def get_companies():
     """
     from app.models.business_entities.companies_models import BusinessEntity
 
-    try:
-        current_user = g.current_user
-        logger.debug(f"Fetching companies for user: {current_user.get('payroll_id', 'unknown')}")
-
-        # Fetch all companies (in production, filter by user access)
-        # TODO: Add user-based filtering when permissions system is implemented
-        companies = BusinessEntity.objects.only('company_id', 'company_name').all()
-
-        result = [{
-            'company_id': c.company_id,
-            'company_name': c.company_name
-        } for c in companies]
-
-        logger.debug(f"Found {len(result)} companies")
-        return jsonify(result), 200
-
-    except Exception as e:
-        logger.error(f"Error fetching companies: {e}", exc_info=True)
-        return jsonify({"error": "Failed to fetch companies"}), 500
+    manager = get_company_manager(g.user)
+    companies = BusinessEntity.objects(company_id=manager.company_id)
+    return jsonify([
+        {"company_id": c.company_id, "company_name": c.company_name} for c in companies
+    ]), 200
 
 
 # ============================================================================
@@ -133,6 +139,7 @@ def get_companies():
 
 @onboarding_bp.route("/venues", methods=["GET"])
 @require_auth
+@handle_onboarding_errors
 @sanitize_request_args(["user_id", "company_id"])
 def get_venues():
     """
@@ -159,31 +166,11 @@ def get_venues():
             ...
         ]
     """
-    from app.models.business_entities.venues_models import Venue
-
-    try:
-        company_id = request.args.get('company_id')
-
-        if not company_id:
-            logger.warning("GET /venues called without company_id")
-            return jsonify({"error": "company_id parameter is required"}), 400
-
-        logger.debug(f"Fetching venues for company: {company_id}")
-
-        # Fetch venues for the specified company
-        venues = Venue.objects(company_id=company_id).only('venue_id', 'venue_name').all()
-
-        result = [{
-            'venue_id': v.venue_id,
-            'venue_name': v.venue_name
-        } for v in venues]
-
-        logger.debug(f"Found {len(result)} venues for company {company_id}")
-        return jsonify(result), 200
-
-    except Exception as e:
-        logger.error(f"Error fetching venues: {e}", exc_info=True)
-        return jsonify({"error": "Failed to fetch venues"}), 500
+    _, company = _own_company(request.args.get("company_id"))
+    return jsonify([
+        {"venue_id": v.venue_id, "venue_name": v.venue_name}
+        for v in (company.venues or [])
+    ]), 200
 
 
 # ============================================================================
@@ -192,6 +179,7 @@ def get_venues():
 
 @onboarding_bp.route("/work-areas", methods=["GET"])
 @require_auth
+@handle_onboarding_errors
 @sanitize_request_args(["user_id", "venue_id"])
 def get_work_areas():
     """
@@ -214,41 +202,55 @@ def get_work_areas():
         [
             {
                 "work_area_id": "WAI-0001-0001",
-                "name": "Kitchen"
+                "work_area_name": "Kitchen"
             },
             ...
         ]
     """
-    from app.models.business_entities.venues_models import Venue
+    venue_id = request.args.get("venue_id")
+    if not venue_id:
+        return jsonify({"error": "venue_id parameter is required"}), 400
 
-    try:
-        venue_id = request.args.get('venue_id')
+    manager = get_company_manager(g.user)
+    _, company = _own_company(manager.company_id)
+    venue = find_company_venue(company, venue_id)
+    if not venue:
+        return jsonify({"error": "Venue not found"}), 404
 
-        if not venue_id:
-            logger.warning("GET /work-areas called without venue_id")
-            return jsonify({"error": "venue_id parameter is required"}), 400
+    return jsonify([
+        {"work_area_id": wa.work_area_id, "work_area_name": wa.work_area_name}
+        for wa in (venue.workareas or [])
+    ]), 200
 
-        logger.debug(f"Fetching work areas for venue: {venue_id}")
 
-        # Fetch the venue with its work areas
-        venue = Venue.objects(venue_id=venue_id).first()
+# ============================================================================
+# GET /managers - People who can manage a new venue
+# ============================================================================
 
-        if not venue:
-            logger.warning(f"Venue not found: {venue_id}")
-            return jsonify({"error": "Venue not found"}), 404
+@onboarding_bp.route("/managers", methods=["GET"])
+@require_auth
+@handle_onboarding_errors
+def get_managers():
+    """
+    Return the staff in the user's company who can be set as a venue manager.
 
-        # Extract work areas from venue
-        work_areas = [{
-            'work_area_id': wa.work_area_id,
-            'name': wa.name
-        } for wa in (venue.workareas or [])]
+    Response JSON:
+        [{"linking_id": "EMP-0001-0001-000001", "name": "Ann Lee", "role_name": "..."}, ...]
+    """
+    from app.models.users.business_users_models import BusinessUser
 
-        logger.debug(f"Found {len(work_areas)} work areas for venue {venue_id}")
-        return jsonify(work_areas), 200
-
-    except Exception as e:
-        logger.error(f"Error fetching work areas: {e}", exc_info=True)
-        return jsonify({"error": "Failed to fetch work areas"}), 500
+    manager = get_company_manager(g.user)
+    staff = BusinessUser.objects(
+        company_id=manager.company_id, status__ne="inactive", role_id=VENUE_MANAGER_ROLES
+    )
+    return jsonify([
+        {
+            "linking_id": u.linking_id,
+            "name": f"{u.first_name} {u.last_name}",
+            "role_name": u.role_name,
+        }
+        for u in staff
+    ]), 200
 
 
 # ============================================================================
@@ -257,6 +259,7 @@ def get_work_areas():
 
 @onboarding_bp.route("/generate-employee-ids", methods=["POST"])
 @require_auth
+@handle_onboarding_errors
 @sanitize_request_json(required=True)
 def generate_employee_ids():
     """
@@ -282,8 +285,8 @@ def generate_employee_ids():
 
     Response JSON:
         {
-            "linking_id": "CNY-0001-0001",
-            "payroll_id": "KIT-0001"
+            "linking_id": "EMP-0001-0001-000001",
+            "payroll_id": "DK-000001"
         }
     """
     from app.utils.business_entities.id_generators import generate_linking_id, generate_payroll_id
@@ -294,6 +297,8 @@ def generate_employee_ids():
         company_id = data.get('company_id')
         work_area_id = data.get('work_area_id')
         work_area_name = data.get('work_area_name')
+
+        require_same_company(get_company_manager(g.user), company_id)
 
         # Validate required fields
         if not all([company_id, work_area_id, work_area_name]):
@@ -312,7 +317,7 @@ def generate_employee_ids():
         # Get database connection
         db = current_app.mongo.db if hasattr(current_app, 'mongo') else current_app.config.get("MONGO_DB")
 
-        if not db:
+        if db is None:
             logger.error("Database connection not available")
             return jsonify({"error": "Database not available"}), 500
 
@@ -338,6 +343,8 @@ def generate_employee_ids():
             "payroll_id": payroll_id
         }), 200
 
+    except NotAllowedError:
+        raise
     except Exception as e:
         logger.error(f"Error generating employee IDs: {e}", exc_info=True)
         return jsonify({"error": "Failed to generate IDs"}), 500
@@ -352,5 +359,6 @@ __all__ = [
     "get_companies",
     "get_venues",
     "get_work_areas",
+    "get_managers",
     "generate_employee_ids",
 ]

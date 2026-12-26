@@ -83,7 +83,7 @@ SAFE_TEXT_PATTERN = re.compile(
 MONGO_OPERATOR_PATTERN = re.compile(r'^\$', re.MULTILINE)
 
 # Payroll ID format: D<code>-<6 digits> (e.g., DK-308020)
-PAYROLL_ID_PATTERN = re.compile(r'^D[KBROFPSGW]-\d{6}$')
+PAYROLL_ID_PATTERN = re.compile(r'^D[A-Z]-\d{6}$')
 
 # URL pattern (basic validation)
 URL_PATTERN = re.compile(

@@ -25,9 +25,9 @@ Security:
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, List, Optional
 
-from bson import ObjectId
 from flask import current_app
 
 # Import models
@@ -35,16 +35,17 @@ from app.models.business_entities.companies_models import BusinessEntity
 from app.models.business_entities.venues_models import Venue
 from app.models.business_entities.locations_models import VenueLocation
 from app.models.business_entities.workAreas_models import WorkArea, resolve_work_area_key
-from app.models.business_entities.employees_models import Employee
+from app.models.users.business_users_models import BusinessUser
 
 # Import utilities
 from app.utils.business_entities.id_generators import generate_venue_id, generate_work_area_id
-from app.utils.validation.input_validators import (
-    validate_string,
-    ValidationError as InputValidationError,
-)
+
+from .common import next_free_id, save_together
 
 logger = logging.getLogger(__name__)
+
+# Roles that can manage a venue: senior or executive, front of house or administration
+VENUE_MANAGER_ROLES = re.compile(r"^(FOH|ADM)-(SRM|EXE)")
 
 
 # ---------------------------------------------------------------------------
@@ -57,7 +58,6 @@ class VenueOnboardingService:
 
     Handles:
     - Company validation
-    - Entity type constraint enforcement
     - Venue creation with unique ID generation
     - Work area configuration
     - Manager assignment
@@ -71,37 +71,6 @@ class VenueOnboardingService:
         if "MONGO_DB" in current_app.config:
             return current_app.config["MONGO_DB"]
         raise RuntimeError("No MongoDB connection available in current_app")
-
-    @classmethod
-    def validate_entity_type_constraints(
-        cls, company: BusinessEntity, is_new_location: bool
-    ) -> None:
-        """
-        Validate entity type constraints before adding a venue.
-
-        Args:
-            company: The company to add the venue to
-            is_new_location: Whether this venue is at a new location
-
-        Raises:
-            ValueError: If entity type constraints are violated
-        """
-        if not company.entity_type:
-            return  # No constraints yet
-
-        entity_type = company.entity_type.entity_type
-        current_venue_count = len(company.venues or [])
-
-        if entity_type == "single-venue" and current_venue_count >= 1:
-            raise ValueError(
-                f"Cannot add venue: Company {company.company_id} is a single-venue entity"
-            )
-
-        if entity_type == "multi-outlet" and is_new_location:
-            raise ValueError(
-                f"Cannot add venue at new location: Company {company.company_id} "
-                f"is a multi-outlet entity (all venues must be at same location)"
-            )
 
     @classmethod
     def onboard_venue(
@@ -150,17 +119,14 @@ class VenueOnboardingService:
             raise ValueError(f"Company {company_id} not found")
 
         # Step 2: Validate venue manager exists and has appropriate role
-        manager = Employee.objects(linking_id=venue_manager_id).first()
+        manager = BusinessUser.objects(
+            linking_id=venue_manager_id, status__ne="inactive"
+        ).first()
         if not manager:
             raise ValueError(f"Venue manager {venue_manager_id} not found")
 
         # Manager must be FOH-SRM or higher (Senior Management or Executive)
-        if not (
-            manager.role_id.startswith("FOH-SRM")
-            or manager.role_id.startswith("FOH-EXE")
-            or manager.role_id.startswith("ADM-SRM")
-            or manager.role_id.startswith("ADM-EXE")
-        ):
+        if not VENUE_MANAGER_ROLES.match(manager.role_id):
             raise ValueError(
                 f"Manager {venue_manager_id} does not have appropriate role "
                 f"(requires Senior Management or Executive)"
@@ -172,24 +138,13 @@ class VenueOnboardingService:
                 f"Manager {venue_manager_id} does not belong to company {company_id}"
             )
 
-        # Step 3: Check entity type constraints
-        # Determine if this is a new location (simplified check)
-        is_new_location = True  # Assume new location for now
-        # TODO: Implement location comparison logic if needed
-
-        try:
-            cls.validate_entity_type_constraints(company, is_new_location)
-        except ValueError as e:
-            logger.warning(f"Entity type constraint violation: {e}")
-            raise
-
         # Step 4: Validate work areas against taxonomy
-        if not work_areas or len(work_areas) == 0:
+        if not isinstance(work_areas, list) or not work_areas:
             raise ValueError("At least one work area is required")
 
         validated_work_areas = []
         for wa in work_areas:
-            wa_name = wa.get("name")
+            wa_name = wa.get("name") if isinstance(wa, dict) else None
             if not wa_name:
                 raise ValueError("Work area name is required")
 
@@ -202,14 +157,16 @@ class VenueOnboardingService:
             validated_work_areas.append(wa_name)
 
         # Step 5: Generate venue ID
-        venue_id = generate_venue_id(db, company_id)
+        venue_id = next_free_id(lambda: generate_venue_id(db, company_id), Venue, "venue_id")
         logger.info(f"Generated venue_id: {venue_id}")
 
         # Step 6: Generate work area IDs
         work_area_objects = []
         work_area_ids = []
         for wa_name in validated_work_areas:
-            wa_id = generate_work_area_id(db, venue_id)
+            wa_id = next_free_id(
+                lambda: generate_work_area_id(db, venue_id), Venue, "workareas__work_area_id"
+            )
             work_area_ids.append(wa_id)
             work_area_objects.append(
                 WorkArea(work_area_id=wa_id, work_area_name=wa_name)
@@ -233,13 +190,10 @@ class VenueOnboardingService:
             location=venue_location,
             workareas=work_area_objects,
         )
-        venue.save()
-        logger.info(f"Created venue: {venue_id} - {venue_name}")
 
-        # Step 9: Add venue to company
+        # Step 9: Add venue to company and save both
         company.add_venue(venue)
-        company.save()
-        logger.info(f"Added venue {venue_id} to company {company_id}")
+        save_together(venue, company)
 
         # Step 10: Audit logging
         logger.info(
