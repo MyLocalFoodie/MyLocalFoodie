@@ -16,6 +16,7 @@ const CONFIG = {
     MAX_INGREDIENTS: 20,
     MIN_INGREDIENTS_FOR_RECIPE: 2,
     MAX_INGREDIENT_QUANTITY: 10000,
+    UNITS: ['g', 'kg', 'ml', 'l', 'cup', 'tbsp', 'tsp', 'oz', 'lb', 'piece'],
 
     // Servings limits
     MIN_SERVINGS: 1,
@@ -141,7 +142,7 @@ class RecipeGenerator {
      */
     bindElements() {
         // Search elements
-        this.searchInput = document.getElementById('ingredientSearch');
+        this.searchInput = document.getElementById('product-search-input');
         this.searchDropdown = document.getElementById('searchDropdown');
         this.searchSpinner = document.getElementById('searchSpinner');
 
@@ -190,7 +191,7 @@ class RecipeGenerator {
 
         // Click outside to close dropdown
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('#ingredientSearch') && !e.target.closest('#searchDropdown')) {
+            if (!e.target.closest('#product-search-input') && !e.target.closest('#searchDropdown')) {
                 this.searchDropdown.classList.add('hidden');
             }
         });
@@ -434,7 +435,7 @@ class RecipeGenerator {
 
             try {
                 const response = await fetch(
-                    `/api/ingredients/search?q=${encodeURIComponent(query)}&limit=${this.config.SEARCH_RESULTS_LIMIT}`,
+                    `/api/v1/product-search/search?q=${encodeURIComponent(query)}&limit=${this.config.SEARCH_RESULTS_LIMIT}`,
                     { signal: this.searchAbortController.signal }
                 );
 
@@ -443,12 +444,14 @@ class RecipeGenerator {
                     return;
                 }
 
-                const results = await this.parseAPIResponse(response);
+                const payload = await this.parseAPIResponse(response);
 
                 // Validate results is an array
-                if (!Array.isArray(results)) {
+                if (!Array.isArray(payload.items)) {
                     throw new Error('Invalid search results format');
                 }
+
+                const results = payload.items.map(product => this.toIngredient(product));
 
                 // Double-check query is still current
                 if (query === this.currentSearchQuery) {
@@ -472,6 +475,36 @@ class RecipeGenerator {
                 }
             }
         }, this.config.SEARCH_DEBOUNCE_MS);
+    }
+
+    /**
+     * Converts a product-search item into the ingredient shape used here
+     * @param {Object} product - Item from /api/v1/product-search/search
+     * @returns {Object} Ingredient object
+     */
+    toIngredient(product) {
+        const recipeUnit = (product.RU || '').trim().toLowerCase();
+        const unit = { each: 'piece', ea: 'piece', pc: 'piece', lt: 'l' }[recipeUnit] || recipeUnit;
+        const details = [product.SUPPLIER, ...(product.category || [])];
+
+        return {
+            _id: product._id,
+            name: product.INGREDIENT || product.name,
+            category: details.filter(Boolean).join(' - '),
+            common_units: this.config.UNITS.includes(unit) ? [unit] : []
+        };
+    }
+
+    /**
+     * Headers for JSON POST requests, including the CSRF token
+     * @returns {Object}
+     */
+    jsonHeaders() {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        return {
+            'Content-Type': 'application/json',
+            ...(token ? { 'X-CSRFToken': token } : {})
+        };
     }
 
     /**
@@ -502,7 +535,9 @@ class RecipeGenerator {
             } catch (e) {
                 errorMessage = response.statusText || errorMessage;
             }
-            throw new Error(errorMessage);
+            const error = new Error(errorMessage);
+            error.fromServer = true;
+            throw error;
         }
 
         // Parse JSON
@@ -661,7 +696,7 @@ class RecipeGenerator {
         this.selectedIngredients.push({
             id: ingredient._id,
             name: ingredient.name,
-            quantity: 100,
+            quantity: ['g', 'ml'].includes(defaultUnit) ? 100 : 1,
             unit: defaultUnit
         });
 
@@ -806,8 +841,7 @@ class RecipeGenerator {
         unitSelect.dataset.index = index;
         unitSelect.setAttribute('aria-label', `Unit for ${ingredient.name}`);
 
-        const units = ['g', 'kg', 'ml', 'l', 'cup', 'tbsp', 'tsp', 'oz', 'lb', 'piece'];
-        units.forEach(unit => {
+        this.config.UNITS.forEach(unit => {
             const option = document.createElement('option');
             option.value = unit;
             option.textContent = unit;
@@ -1121,11 +1155,9 @@ class RecipeGenerator {
         this.generateBtn.textContent = 'Generating...';
 
         try {
-            const response = await fetch('/api/recipes/generate', {
+            const response = await fetch('/api/v1/recipes/generate', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: this.jsonHeaders(),
                 body: JSON.stringify(requestData)
             });
 
@@ -1143,7 +1175,7 @@ class RecipeGenerator {
 
             let userMessage = 'Failed to generate recipe. Please try again.';
 
-            if (error.message.includes('Rate limit')) {
+            if (error.fromServer || error.message.includes('Rate limit')) {
                 userMessage = error.message;
             } else if (error.message.includes('Invalid recipe')) {
                 userMessage = 'Received invalid recipe data. Please contact support.';
@@ -1205,9 +1237,10 @@ class RecipeGenerator {
         document.getElementById('recipeCookTime').textContent = `${recipe.cook_time || 0} min`;
         document.getElementById('recipeServings').textContent = recipe.servings || 0;
 
-        // Cost
-        document.getElementById('recipeTotalCost').textContent = `$${(recipe.total_cost || 0).toFixed(2)}`;
-        document.getElementById('recipeCostPerServing').textContent = `$${(recipe.cost_per_serving || 0).toFixed(2)}`;
+        // Cost - null when an ingredient has no usable price
+        const formatCost = cost => typeof cost === 'number' ? `$${cost.toFixed(2)}` : 'N/A';
+        document.getElementById('recipeTotalCost').textContent = formatCost(recipe.total_cost);
+        document.getElementById('recipeCostPerServing').textContent = formatCost(recipe.cost_per_serving);
 
         // Nutrition
         const perServing = recipe.nutrition.per_serving;
@@ -1320,15 +1353,10 @@ class RecipeGenerator {
         saveBtn.textContent = 'Saving...';
 
         try {
-            const response = await fetch('/api/recipes/save', {
+            const response = await fetch('/api/v1/recipes/generate/save', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    recipe: this.currentRecipe,
-                    user_id: null
-                })
+                headers: this.jsonHeaders(),
+                body: JSON.stringify({ recipe: this.currentRecipe })
             });
 
             await this.parseAPIResponse(response);
@@ -1342,7 +1370,7 @@ class RecipeGenerator {
 
         } catch (error) {
             console.error('Save error:', error);
-            this.showToast('Failed to save recipe', 'error');
+            this.showToast(error.fromServer ? error.message : 'Failed to save recipe', 'error');
             saveBtn.innerHTML = originalHTML;
         } finally {
             this.setLoading('save', false);
