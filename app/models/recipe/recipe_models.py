@@ -30,6 +30,7 @@ from mongoengine import (
     DictField,
     DateTimeField,
     BooleanField,
+    IntField,
     signals,
 )
 
@@ -300,6 +301,13 @@ class Recipe(Document):
     meal_type = StringField()            # Meal category: appetizer, main, dessert, beverage, side
     dietary = ListField(StringField())
     cookery_method = StringField()
+    difficulty = StringField()
+
+    # yield / timing (minutes)
+    servings = IntField()
+    prep_time = IntField()
+    cook_time = IntField()
+    nutrition = DictField()
 
     # storage / meta
     storage = StringField()
@@ -355,6 +363,11 @@ class Recipe(Document):
             meal_type=data.get("meal_type"),
             dietary=data.get("dietary") or [],
             cookery_method=data.get("cookery_method") or data.get("method"),
+            difficulty=data.get("difficulty"),
+            servings=data.get("servings"),
+            prep_time=data.get("prep_time"),
+            cook_time=data.get("cook_time"),
+            nutrition=data.get("nutrition") or {},
 
             storage=data.get("storage"),
             shelf_life=data.get("shelf_life"),
@@ -394,6 +407,11 @@ class Recipe(Document):
             "meal_type": self.meal_type,
             "dietary": self.dietary,
             "cookery_method": self.cookery_method,
+            "difficulty": self.difficulty,
+            "servings": self.servings,
+            "prep_time": self.prep_time,
+            "cook_time": self.cook_time,
+            "nutrition": self.nutrition or {},
             "storage": self.storage,
             "shelf_life": self.shelf_life,
             "created_at": self.created_at,

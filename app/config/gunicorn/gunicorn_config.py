@@ -140,7 +140,7 @@ max_requests = 1000
 max_requests_jitter = 50  # Add randomness to avoid thundering herd restarts
 
 # Timeouts
-timeout = 30            # Worker timeout (seconds)
+timeout = 60            # Worker timeout (seconds); AI recipe generation can take ~50s
 graceful_timeout = 30   # Graceful shutdown timeout
 keepalive = 2           # Keep-alive timeout
 

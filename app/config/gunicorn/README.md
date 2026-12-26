@@ -46,7 +46,7 @@ All values work out-of-the-box; you can override at runtime using env vars:
 
 > Notes
 > - Request size limits: `limit_request_line=4094`, `limit_request_fields=100`, `limit_request_field_size=8190`.
-> - Timeouts: `timeout=30`, `graceful_timeout=30`, `keepalive=2`.
+> - Timeouts: `timeout=60`, `graceful_timeout=30`, `keepalive=2`.
 > - Max-requests recycling to mitigate leaks: `max_requests=1000`, `max_requests_jitter=50`. :contentReference[oaicite:1]{index=1}
 
 ## Production tips
