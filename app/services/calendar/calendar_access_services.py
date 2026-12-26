@@ -152,7 +152,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Check RW permissions
@@ -201,7 +201,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Check RW permissions
@@ -262,7 +262,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Check RW permissions (must be in work area)
@@ -319,7 +319,7 @@ class CalendarAccessPolicy:
             return PermissionResult(
                 allowed=False,
                 can_write=False,
-                reason="Different company - access denied",
+                reason="Cross-company access denied",
             )
 
         # Owner has full RW access
