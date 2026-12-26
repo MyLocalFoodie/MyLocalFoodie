@@ -1,0 +1,50 @@
+.roster { --line: #d1d5db; --surface: #fff; --muted: #4b5563; --shift: #dbeafe; --ink: #111827; margin-bottom: 2rem; color: var(--ink); }
+.dark .roster { --line: #4b5563; --surface: #1f2937; --muted: #d1d5db; --shift: #1e3a8a; --ink: #f3f4f6; }
+.roster-title { margin: 0 0 0.75rem; font-size: 1.25rem; font-weight: 700; }
+.roster-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.roster-bar strong { margin-right: auto; }
+.roster-button { min-height: 2.5rem; padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); color: var(--ink); cursor: pointer; }
+.roster-button:hover { border-color: #7e22ce; }
+.roster-button:disabled { opacity: 0.6; cursor: wait; }
+.roster-button--main { border-color: #7e22ce; background: #7e22ce; color: #fff; }
+.roster-button--danger { color: #b91c1c; margin-right: auto; }
+.dark .roster-button--danger { color: #fca5a5; }
+.roster :focus-visible { outline: 3px solid #a855f7; outline-offset: 1px; }
+.roster-message { margin: 0 0 0.75rem; color: var(--muted); }
+.roster-message a { text-decoration: underline; }
+.roster-message--error { padding: 0.6rem 0.9rem; border-radius: 0.375rem; background: #fef2f2; color: #991b1b; }
+.roster-message:empty { display: none; }
+
+/* My schedule */
+.roster-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.roster-day { padding: 0.75rem 0.5rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); text-align: center; font-size: 0.9rem; }
+.roster-day--shift { background: var(--shift); }
+.roster-day--today { border: 2px solid #7e22ce; }
+.roster-day span { display: block; }
+
+/* Team roster */
+.roster-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); }
+.roster-table { width: 100%; min-width: 60rem; border-collapse: collapse; font-size: 0.875rem; }
+.roster-table th, .roster-table td { padding: 0.4rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.roster-table th:first-child { position: sticky; left: 0; min-width: 9rem; background: var(--surface); }
+.roster-table small { display: block; color: var(--muted); font-weight: 400; }
+.roster-shift { display: block; width: 100%; margin-bottom: 0.25rem; padding: 0.35rem 0.45rem; border: 1px solid transparent; border-radius: 0.25rem; background: var(--shift); color: var(--ink); text-align: left; }
+button.roster-shift { cursor: pointer; }
+.roster-shift--off { background: transparent; border-color: var(--line); }
+.roster-shift--draft { background: transparent; border: 1px dashed #7e22ce; }
+.roster-add { width: 100%; min-height: 2rem; border: 1px dashed var(--line); border-radius: 0.25rem; background: transparent; color: var(--muted); cursor: pointer; }
+.roster-add:hover { border-color: #7e22ce; color: var(--ink); }
+
+/* Shift form */
+.roster-dialog { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; padding: 1.25rem; overflow-y: auto; border: 0; border-radius: 0.5rem; background: var(--surface); color: var(--ink); }
+.roster-dialog h3 { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; }
+.roster-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.roster-fields > * { min-width: 0; }
+.roster-wide { grid-column: 1 / -1; }
+.roster-fields label, .roster-filter { font-size: 0.875rem; font-weight: 600; }
+.roster-fields input:not([type="checkbox"]), .roster-fields select, .roster-fields textarea, .roster-filter select { display: block; width: 100%; min-height: 2.5rem; margin-top: 0.2rem; padding: 0.4rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-weight: 400; }
+.roster-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+@media (max-width: 767px) {
+  .roster-days { grid-template-columns: 1fr; }
+  .roster-day { display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
+}
