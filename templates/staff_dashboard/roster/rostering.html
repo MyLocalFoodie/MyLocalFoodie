@@ -1,10 +1,14 @@
 {% extends "base/dashboard_base.html" %}
 
-{% block title %}Staff Rosters{% endblock %}
+{% block title %}Rosters{% endblock %}
 
 {% block content %}
 <div class="mb-6">
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Staff Rosters</h1>
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Rosters</h1>
   {% include "staff_management/components/_roster.html" %}
+  <section id="team-roster" class="roster">
+    <h2 class="roster-title">Team roster</h2>
+    <div data-content></div>
+  </section>
 </div>
 {% endblock %}
