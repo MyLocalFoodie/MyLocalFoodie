@@ -12,7 +12,7 @@ Highlights
 - JWT creation/verification with optional issuer/audience and standard claims.
 - Safe serialization for Flask session (ObjectId-safe).
 - Optional Google OAuth support (auto-stubbed if libs not available).
-- Rate-limit helper for login attempts (session-scoped).
+- Login lockout after repeated failures (see login_lockout.py).
 - Backward-compatible field resolution for flat/nested user documents.
 - Registry exports for auto-discovery/auto-registration.
 
@@ -44,6 +44,8 @@ from flask import current_app, session, g
 from bson import ObjectId
 import jwt
 
+from app.utils.auth import login_lockout
+
 # -----------------------------------------------------------------------------
 # Optional Google OAuth imports (graceful fallback)
 # -----------------------------------------------------------------------------
@@ -61,10 +63,6 @@ try:
             credentials = "google_credentials"
             last_refresh = "google_last_refresh"
         setattr(GoogleOAuthConfig, "SESSION_KEYS", _SessionKeys)
-    if not hasattr(GoogleOAuthConfig, "LOGIN_ATTEMPT_WINDOW"):
-        setattr(GoogleOAuthConfig, "LOGIN_ATTEMPT_WINDOW", 300)  # 5 minutes
-    if not hasattr(GoogleOAuthConfig, "MAX_LOGIN_ATTEMPTS"):
-        setattr(GoogleOAuthConfig, "MAX_LOGIN_ATTEMPTS", 5)
 
     HAS_GOOGLE_OAUTH = True
 except Exception:
@@ -308,6 +306,23 @@ def find_user_by_payroll_id(payroll_id: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def _find_login_user(user_id: str) -> Optional[Dict[str, Any]]:
+    """Find the active staff member signing in with this payroll ID or work email."""
+    users = _get_db()[USERS_COLLECTION]
+    user: Optional[Dict[str, Any]] = None
+    active = {"status": {"$ne": "inactive"}}
+
+    if validate_payroll_id(user_id):
+        user = users.find_one({"payroll_id": user_id, **active}) or \
+               users.find_one({"pay_details.payroll_id": user_id, **active})
+
+    if not user and "@" in (user_id or ""):
+        user = users.find_one({"work_email": user_id, **active}) or \
+               users.find_one({"pay_details.email_work": user_id, **active})
+
+    return user
+
+
 def find_active_user_by_work_email(email: str) -> Optional[Dict[str, Any]]:
     """
     Find the one active staff member with this work email, ignoring case.
@@ -430,49 +445,29 @@ class AuthUtils:
             logger.error(f"end_session error: {e}")
             raise AuthError(f"Failed to end session: {e}")
 
-    # ---------- Rate limiting (session-scoped) ----------
+    # ---------- Login lockout ----------
     @staticmethod
-    def validate_login_attempt(payroll_id: str) -> Tuple[bool, Optional[str]]:
-        """
-        Session-scoped rate limiting: MAX_LOGIN_ATTEMPTS per LOGIN_ATTEMPT_WINDOW seconds.
-        """
-        try:
-            attempts_key = f"login_attempts_{payroll_id}"
-            now = datetime.utcnow()
-
-            window = 300
-            max_attempts = 5
-            if HAS_GOOGLE_OAUTH:
-                window = int(getattr(GoogleOAuthConfig, "LOGIN_ATTEMPT_WINDOW", window))
-                max_attempts = int(getattr(GoogleOAuthConfig, "MAX_LOGIN_ATTEMPTS", max_attempts))
-
-            attempts = session.get(attempts_key, [])
-            cleaned = []
-            for ts in attempts:
-                try:
-                    t = datetime.fromisoformat(ts) if isinstance(ts, str) else ts
-                except Exception:
-                    continue
-                if (now - t).total_seconds() < window:
-                    cleaned.append(t)
-
-            if len(cleaned) >= max_attempts:
-                return False, "Too many login attempts. Please try again later."
-
-            cleaned.append(now)
-            session[attempts_key] = [t.isoformat() for t in cleaned]
-            return True, None
-
-        except Exception as e:
-            logger.error(f"validate_login_attempt error: {e}")
-            return False, "Login validation error"
+    def _lockout_account(user_id: str) -> str:
+        """Count a person's payroll ID and email sign-ins together."""
+        user = _find_login_user(user_id)
+        return get_user_field_value(user, "payroll_id",
+                get_user_field_value(user, "pay_details.payroll_id")) or user_id
 
     @staticmethod
-    def clear_login_attempts(payroll_id: str) -> None:
-        try:
-            session.pop(f"login_attempts_{payroll_id}", None)
-        except Exception as e:
-            logger.error(f"clear_login_attempts error: {e}")
+    def validate_login_attempt(user_id: str) -> Tuple[bool, Optional[str]]:
+        """
+        Count a sign-in attempt and return (allowed, message).
+
+        Unknown accounts are counted and locked the same way, so the response
+        doesn't reveal which accounts exist. Database errors are raised.
+        """
+        if not login_lockout.start_attempt(_get_db(), AuthUtils._lockout_account(user_id)):
+            return False, login_lockout.LOCKED_MESSAGE
+        return True, None
+
+    @staticmethod
+    def clear_login_attempts(user_id: str) -> None:
+        login_lockout.clear_attempts(_get_db(), AuthUtils._lockout_account(user_id))
 
     # ---------- Convenience checks ----------
     @staticmethod
@@ -499,18 +494,7 @@ class AuthUtils:
         Inactive staff are treated as not found.
         """
         try:
-            db = _get_db()
-            user: Optional[Dict[str, Any]] = None
-            active = {"status": {"$ne": "inactive"}}
-
-            if validate_payroll_id(user_id):
-                user = db[USERS_COLLECTION].find_one({"payroll_id": user_id, **active}) or \
-                       db[USERS_COLLECTION].find_one({"pay_details.payroll_id": user_id, **active})
-
-            if not user and "@" in (user_id or ""):
-                user = db[USERS_COLLECTION].find_one({"work_email": user_id, **active}) or \
-                       db[USERS_COLLECTION].find_one({"pay_details.email_work": user_id, **active})
-
+            user = _find_login_user(user_id)
             if not user:
                 logger.warning(f"authenticate_user: no active user found ({user_id})")
                 return None
