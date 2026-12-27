@@ -49,8 +49,8 @@ CONFIGS = {
         "defaults": {
             "bind": "0.0.0.0:5000",
             "loglevel": "info",
-            "worker_class": "sync",
-            "threads": 2,
+            "worker_class": "gthread",
+            "threads": 8,
             "preload_app": True,
             "reuse_port": True,
             "sendfile": True,
@@ -130,10 +130,11 @@ workers = int(os.environ.get('GUNICORN_WORKERS', multiprocessing.cpu_count() * 2
 
 # Worker class
 # Options: 'sync', 'gthread', 'gevent', 'eventlet', 'tornado'
-worker_class = os.environ.get('GUNICORN_WORKER_CLASS', 'sync')
+# 'sync' would cut off any chat answer that streams for longer than `timeout`
+worker_class = os.environ.get('GUNICORN_WORKER_CLASS', 'gthread')
 
 # Threads per worker (used for 'gthread'; ignored by 'sync')
-threads = int(os.environ.get('GUNICORN_THREADS', 2))
+threads = int(os.environ.get('GUNICORN_THREADS', 8))
 
 # Max requests a worker processes before restart (helps mitigate memory leaks)
 max_requests = 1000

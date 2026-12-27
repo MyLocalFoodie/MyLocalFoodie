@@ -448,7 +448,7 @@ Le Repertoire uses an advanced auto-discovery pattern for maximum modularity:
 |--------|----------|-------------|
 | GET | `/api/v1/maestro/health` | Health check |
 | POST | `/api/v1/maestro/chat` | Main chat endpoint (JSON) |
-| POST | `/api/v1/maestro/respond` | Compatibility endpoint |
+| GET, DELETE | `/api/v1/maestro/chats/<chat_id>` | Open or delete one of your saved chats |
 | GET | `/api/v1/personas/list` | List available personas |
 | GET | `/api/v1/personas/<id>` | Get persona details |
 

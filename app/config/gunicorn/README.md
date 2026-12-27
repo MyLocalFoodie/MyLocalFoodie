@@ -35,8 +35,8 @@ All values work out-of-the-box; you can override at runtime using env vars:
 |-------------------------|--------------------------------------------|----------------------------|
 | `GUNICORN_BIND`         | Bind address, e.g. `127.0.0.1:5000`       | `0.0.0.0:5000`             |
 | `GUNICORN_WORKERS`      | Worker count (int)                         | `2*CPU+1`                  |
-| `GUNICORN_THREADS`      | Threads per worker (int)                   | `2`                        |
-| `GUNICORN_WORKER_CLASS` | `sync`, `gthread`, `gevent`, `eventlet`, …| `sync`                     |
+| `GUNICORN_THREADS`      | Threads per worker (int)                   | `8`                        |
+| `GUNICORN_WORKER_CLASS` | `sync`, `gthread`, `gevent`, `eventlet`, …| `gthread`                  |
 | `GUNICORN_ACCESS_LOG`   | Access log file path or `-` (stdout)       | `-`                        |
 | `GUNICORN_ERROR_LOG`    | Error log file path or `-` (stderr)        | `-`                        |
 | `GUNICORN_LOG_LEVEL`    | `debug`, `info`, `warning`, `error`, `critical` | `info`                |

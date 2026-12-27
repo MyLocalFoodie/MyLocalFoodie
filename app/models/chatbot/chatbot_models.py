@@ -30,6 +30,7 @@ class ConversationMessage(me.EmbeddedDocument):
     content = me.StringField(required=True)
     timestamp = me.DateTimeField(default=datetime.utcnow)
     persona = me.StringField()  # Active persona when message was sent
+    sources = me.ListField(me.DictField(), default=list)  # Web pages the answer cites: url, title
 
     # Multi-agent execution metadata (populated for assistant messages)
     agents_used = me.ListField(me.StringField(), default=list)
