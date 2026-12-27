@@ -1,0 +1,17 @@
+/* Used with payslips.css */
+.job-section { margin-bottom: 1.25rem; }
+.job-section h3 { margin: 0 0 0.35rem; font-weight: 700; }
+.job-section p { margin: 0; white-space: pre-line; }
+.job-section ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
+.job-section li { margin-bottom: 0.25rem; }
+.job-group { margin: 1.25rem 0 0.5rem; font-weight: 700; }
+.job-confirm, .job-staff { max-width: 50rem; margin-top: 1.25rem; }
+.job-staff li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.6rem 0.9rem; }
+.job-signatures { display: none; }
+.payslips-field textarea { display: block; width: 100%; margin-top: 0.2rem; padding: 0.4rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-weight: 400; }
+@media print {
+  .job-confirm, .job-staff { display: none; }
+  .job-section { break-inside: avoid; }
+  .job-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 2rem; margin-top: 3rem; break-inside: avoid; }
+  .job-signatures span { padding-top: 0.3rem; border-top: 1px solid #000; }
+}

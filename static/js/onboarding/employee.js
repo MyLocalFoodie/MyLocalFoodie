@@ -123,7 +123,9 @@
     ob.page({ title: 'Staff member added', intro: 'Give them their payroll ID and temporary password so they can sign in.' }, [
       ob.summary(`${result.first_name} ${result.last_name}`, [
         ['Payroll ID', result.payroll_id], ['Role', result.role_name], ['Work email', result.work_email], ['Linking ID', result.linking_id]]),
-      ob.el('div', { className: 'ob-actions' }, ob.el('a', { className: 'ob-button', href: '/onboarding/employee' }, 'Add another')),
+      ob.el('div', { className: 'ob-actions' },
+        ob.el('a', { className: 'ob-button', href: `/job-descriptions/${encodeURIComponent(placement.role_id)}` }, 'Job description'),
+        ob.el('a', { className: 'ob-button', href: '/onboarding/employee' }, 'Add another')),
     ]);
   }
 
