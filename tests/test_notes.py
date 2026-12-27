@@ -89,23 +89,60 @@ def test_private_note_ignores_any_other_owner_or_place_sent(api):
 
 @pytest.mark.parametrize("who, can_post", [
     ("exec", {"venue", "kitchen", "bar", "venue 2"}), ("senior", {"venue", "kitchen", "bar"}),
-    ("manager", {"venue", "kitchen"}), ("head", {"kitchen"}), ("sub", {"kitchen"}),
-    ("cook", set()), ("barback", set()), ("other", set()), ("rival", {"venue"}),
+    ("manager", {"kitchen"}), ("head", {"kitchen"}), ("sub", {"kitchen"}),
+    ("cook", set()), ("barback", set()), ("other", set()),
 ])
-def test_who_can_post_edit_and_delete(api, who, can_post):
+def test_who_can_post(api, who, can_post):
     places = {"venue": VENUE, "kitchen": KITCHEN, "bar": BAR, "venue 2": VENUE_2}
-    if who == "rival":  # their own company also has a venue called V1, so its board is separate
-        assert post(api, who, VENUE).status_code == 200
-        assert boards(api, "cook")["Venue V1"]["notes"] == []
-        can_post = set()
-        places.pop("venue"), places.pop("kitchen")
-    for name, place in places.items():
-        allowed = name in can_post
-        assert (post(api, who, place).status_code == 200) is allowed, name
-        notice = post(api, "exec", place).json
-        for method in ("PUT", "DELETE"):
-            status = api(who, method, f"/{notice['id']}", json={"title": "Changed"}).status_code
-            assert (status == 200) is allowed, (name, method, status)
+    assert {n for n, place in places.items() if post(api, who, place).status_code == 200} == can_post
+    shown = {n for n, b in boards(api, who).items() if b["can_post"]}
+    names = {"venue": "Venue V1", "kitchen": "Kitchen", "bar": "Bar"}
+    assert shown == {names[n] for n in can_post if n in names}
+
+
+def test_another_company_with_the_same_venue_id_has_its_own_board(api):
+    notice = post(api, "rival", VENUE).json
+    assert boards(api, "cook")["Venue V1"]["notes"] == []
+    for method in ("PUT", "DELETE"):
+        assert api("exec", method, f"/{notice['id']}", json={"title": "x"}).status_code == 404
+
+
+def allowed(api, who, notice):
+    """What someone may do to a notice, checking the page is told the same."""
+    shown = [n for b in api(who).json["boards"] for n in b["notes"] if n["id"] == notice["id"]]
+    edit = api(who, "PUT", f"/{notice['id']}", json={"title": "Changed"}).status_code == 200
+    delete = api(who, "DELETE", f"/{notice['id']}").status_code == 200
+    assert [(n["can_edit"], n["can_delete"]) for n in shown] == [(edit, delete)]
+    return edit, delete
+
+
+LEVELS = ["cook", "sub", "head", "manager", "senior", "exec"]  # lowest to highest
+
+
+@pytest.mark.parametrize("author", LEVELS[1:])
+@pytest.mark.parametrize("who", LEVELS + ["same level"])
+def test_work_area_notices_follow_the_hierarchy(api, db, author, who):
+    notice = post(api, author, KITCHEN).json
+    if who == "same level":
+        level = db.business_users.find_one({"payroll_id": author})["role_id"].split("-")[1]
+        db.business_users.insert_one(person("same level", level))
+        expected = False
+    else:
+        expected = LEVELS.index(who) >= LEVELS.index(author)  # above the author, or the author
+    assert allowed(api, who, notice) == (expected, expected)
+
+
+@pytest.mark.parametrize("author", ["senior", "exec"])
+@pytest.mark.parametrize("who", LEVELS)
+def test_venue_notices_are_only_deleted_by_their_author(api, author, who):
+    notice = post(api, author, VENUE).json
+    assert allowed(api, who, notice) == (who in ("senior", "exec"), who == author)
+
+
+def test_author_who_is_no_longer_a_manager_cannot_change_their_notice(api, db):
+    notice = post(api, "sub", KITCHEN).json
+    db.business_users.update_one({"payroll_id": "sub"}, {"$set": {"role_id": "BOH-EMP-201"}})
+    assert allowed(api, "sub", notice) == (False, False)
 
 
 @pytest.mark.parametrize("who, readable", [
@@ -133,10 +170,10 @@ def test_only_executives_can_open_another_venue(api):
 
 
 def test_notice_shows_who_posted_and_who_edited(api):
-    notice = post(api, "manager", KITCHEN).json
-    assert (notice["author"], notice["editor"]) == ("manager Test", "")
-    edited = api("sub", "PUT", f"/{notice['id']}", json={"title": "New", "text": "", "scope": "venue"}).json
-    assert (edited["title"], edited["author"], edited["editor"]) == ("New", "manager Test", "sub Test")
+    notice = post(api, "sub", KITCHEN).json
+    assert (notice["author"], notice["editor"]) == ("sub Test", "")
+    edited = api("manager", "PUT", f"/{notice['id']}", json={"title": "New", "text": "", "scope": "venue"}).json
+    assert (edited["title"], edited["author"], edited["editor"]) == ("New", "sub Test", "manager Test")
     assert Note.objects.get().scope == "work_area"  # editing can't move it to another board
 
 

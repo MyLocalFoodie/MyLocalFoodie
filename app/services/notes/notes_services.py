@@ -3,15 +3,16 @@ Notes: private notes, and notice boards for venues and work areas.
 
 Private notes are only ever visible to the person who wrote them.
 
-| Role level                             | Reads and posts on                               |
-|----------------------------------------|--------------------------------------------------|
-| Executive (EXE)                        | every board in the company                       |
-| Senior management (SRM)                | their venue's board and all its work areas       |
-| Management (MGT)                       | their venue's board and their own work area      |
-| Dept. and sub-dept. managers (DPM/SDM) | their own work area; their venue's is read only  |
-| Everyone else                          | reads their venue's and their own work area's    |
+| Role level                                   | Venue's board | Work area boards             |
+|----------------------------------------------|---------------|------------------------------|
+| Executive (EXE)                              | posts, any    | posts, any in the company    |
+| Senior management (SRM)                      | posts, own    | posts, any in their venue    |
+| Management, dept., sub-dept. (MGT/DPM/SDM)   | reads, own    | posts, own work area         |
+| Everyone else                                | reads, own    | reads, own work area         |
 
-Anyone who can post on a board can also edit and delete the notices on it.
+Venue notices: anyone who can post there can edit them, but only the author can
+delete them. Work area notices: people can edit and delete their own, and those
+written by someone at a lower level, but not those of their own level or above.
 """
 from __future__ import annotations
 
@@ -29,8 +30,9 @@ from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 SERVICE_NAMESPACE = "notes"
 SERVICE_PRIORITY = 100
 
-VENUE_EDITORS = {"SRM", "MGT"}
-WORK_AREA_EDITORS = {"MGT", "DPM", "SDM"}
+VENUE_POSTERS = {"EXE", "SRM"}  # as for venue calendars
+# Role levels from lowest to highest. Any other level ranks as an employee.
+RANKS = {"SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
 MAX_TITLE, MAX_TEXT = 100, 5000
 
 STAFF_FIELDS = {
@@ -86,7 +88,7 @@ class NotesService:
             scope=scope, company_id=self.viewer["company_id"], venue_id=venue_id, work_area_id=work_area_id)
         return {
             "scope": scope, "name": name, "venue_id": venue_id, "work_area_id": work_area_id,
-            "can_edit": self._can_edit_board(scope, venue_id, work_area_id),
+            "can_post": self._can_post(scope, venue_id, work_area_id),
             "notes": [self._to_dict(n) for n in notes.order_by("-created_at")],
         }
 
@@ -101,18 +103,21 @@ class NotesService:
             venues, areas = self._places()
             # Compared as lists, because what was sent might not be a string
             known = (venue_id, area_id) in list(areas) if scope == WORK_AREA else venue_id in list(venues)
-            if not known or not self._can_edit_board(scope, venue_id, area_id):
+            if not known or not self._can_post(scope, venue_id, area_id):
                 raise NotAllowedError("You can't post on that notice board")
             place = {"venue_id": venue_id, "work_area_id": area_id}
         elif scope != PERSONAL:
             raise ValueError("Choose where to put the note")
         note = Note(
             scope=scope, author_id=self.viewer["linking_id"], author_name=self.name,
+            author_level=self.level,
             company_id=self.viewer["company_id"], **place, **content).save()
         return self._to_dict(note)
 
     def update_note(self, note_id: str, data: Any) -> Dict[str, Any]:
-        note = self._get_editable(note_id)
+        note = self._get_note(note_id)
+        if not self._can_edit(note):
+            raise NotAllowedError("You can't change this notice")
         for field, value in self._content(data).items():
             setattr(note, field, value)
         note.editor_name = self.name
@@ -121,9 +126,12 @@ class NotesService:
         return self._to_dict(note)
 
     def delete_note(self, note_id: str) -> None:
-        self._get_editable(note_id).delete()
+        note = self._get_note(note_id)
+        if not self._can_delete(note):
+            raise NotAllowedError("You can't delete this notice")
+        note.delete()
 
-    def _get_editable(self, note_id: str) -> Note:
+    def _get_note(self, note_id: str) -> Note:
         try:
             note = Note.objects(id=ObjectId(note_id)).first()
         except InvalidId:
@@ -131,8 +139,6 @@ class NotesService:
         # Someone else's private note gets the same answer as one that doesn't exist
         if not note or not self._can_see(note):
             raise LookupError("This note no longer exists. Reload the page.")
-        if note.scope != PERSONAL and not self._can_edit_board(note.scope, note.venue_id, note.work_area_id):
-            raise NotAllowedError("You can't change this notice")
         return note
 
     @staticmethod
@@ -161,13 +167,26 @@ class NotesService:
             return False
         return not work_area_id or self.level == "SRM" or work_area_id == self.viewer.get("work_area_id")
 
-    def _can_edit_board(self, scope: str, venue_id: str, work_area_id: Optional[str]) -> bool:
+    def _can_post(self, scope: str, venue_id: str, work_area_id: Optional[str]) -> bool:
         """Only for boards in the viewer's own company."""
-        if not self._sees_board(venue_id, work_area_id):
-            return False
-        if self.level in ("EXE", "SRM"):
+        return self._sees_board(venue_id, work_area_id) and self.level in (
+            VENUE_POSTERS if scope == VENUE else RANKS)
+
+    # These two are only for notes that the viewer can see
+    def _can_edit(self, note: Note) -> bool:
+        if note.scope == PERSONAL:
             return True
-        return self.level in (VENUE_EDITORS if scope == VENUE else WORK_AREA_EDITORS)
+        return self._can_post(note.scope, note.venue_id, note.work_area_id) and (
+            note.scope == VENUE or self._is_author_or_above(note))
+
+    def _can_delete(self, note: Note) -> bool:
+        if note.scope == VENUE:
+            return self._can_edit(note) and note.author_id == self.viewer["linking_id"]
+        return self._can_edit(note)
+
+    def _is_author_or_above(self, note: Note) -> bool:
+        return note.author_id == self.viewer["linking_id"] or (
+            RANKS.get(self.level, 0) > RANKS.get(note.author_level, 0))
 
     # ----- Places -----
     def _places(self) -> Tuple[Dict[str, str], Dict[Tuple[str, str], str]]:
@@ -201,14 +220,15 @@ class NotesService:
             return []
         return list(self.db[Venue._get_collection_name()].find({"_id": {"$in": references}}))
 
-    @staticmethod
-    def _to_dict(note: Note) -> Dict[str, Any]:
+    def _to_dict(self, note: Note) -> Dict[str, Any]:
         return {
             "id": str(note.id),
             "title": note.title,
             "text": note.text,
             "author": note.author_name,
             "editor": note.editor_name,
+            "can_edit": self._can_edit(note),
+            "can_delete": self._can_delete(note),
             "created_at": f"{note.created_at.isoformat()}Z",
             "updated_at": f"{note.updated_at.isoformat()}Z",
         }

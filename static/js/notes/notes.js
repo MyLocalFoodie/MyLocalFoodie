@@ -59,7 +59,7 @@
       note.text && el('p', {}, note.text),
       el('footer', {},
         el('span', {}, details(note, board.isNotice)),
-        board.can_edit && el('button', {
+        note.can_edit && el('button', {
           type: 'button', className: 'notes-button', 'aria-label': `Edit ${note.title}`, onclick: () => openForm(board, note),
         }, 'Edit')));
   }
@@ -68,7 +68,7 @@
     return el('section', { className: 'notes-section', 'aria-label': board.heading },
       el('div', { className: 'notes-bar' },
         el('div', {}, el('h2', {}, board.heading), el('p', {}, board.audience)),
-        board.can_edit && el('button', {
+        board.can_post && el('button', {
           type: 'button', className: 'notes-button', 'aria-label': `${board.add}: ${board.heading}`, onclick: () => openForm(board),
         }, board.add)),
       board.notes.length
@@ -86,7 +86,7 @@
       add: 'Add notice',
     }));
     const mine = {
-      scope: 'personal', can_edit: true, notes: data.personal, heading: 'My notes', audience: 'Only you can see these.', add: 'Add note',
+      scope: 'personal', can_post: true, notes: data.personal, heading: 'My notes', audience: 'Only you can see these.', add: 'Add note',
     };
     const picker = data.venues.length > 1 && el('select', { onchange: (e) => { venueId = e.target.value; load(); } },
       data.venues.map((v) => el('option', { value: v.id }, v.name)));
@@ -133,7 +133,7 @@
     el('label', { className: 'notes-field' }, 'Title', title),
     el('label', { className: 'notes-field' }, 'Text', text),
     el('div', { className: 'notes-actions' },
-      note && el('button', {
+      note && note.can_delete && el('button', {
         type: 'button',
         className: 'notes-button notes-button--danger',
         onclick() { if (window.confirm(`Delete this ${kind}?`)) send(() => api(`/${note.id}`, 'DELETE')); },

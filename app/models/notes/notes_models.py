@@ -13,6 +13,7 @@ class Note(me.Document):
     # Whose private note it is, or who posted the notice
     author_id = me.StringField(required=True)  # linking_id, which never changes
     author_name = me.StringField(default="")
+    author_level = me.StringField(default="")  # role level when posted, e.g. "SRM"
     company_id = me.StringField(required=True)
     venue_id = me.StringField(null=True)  # empty for a private note
     work_area_id = me.StringField(null=True)  # only for a work area's notice
