@@ -132,6 +132,8 @@
         total('Net pay', p.net, ytd && ytd.net, 'payslip-total'))),
       el('table', {}, head('Paid by your employer on top', 'This pay', ...(ytd ? ['Year to date'] : [])), el('tbody', {},
         total(`${p.country.pension_label}${p.pension_fund ? `, ${p.pension_fund}` : ''}`, p.pension, ytd && ytd.pension))),
+      p.leave.length > 0 && el('table', {}, head('Leave, in hours', 'Accrued', 'Taken', 'Balance'), el('tbody', {},
+        p.leave.map((l) => el('tr', {}, el('th', { scope: 'row' }, l.label), number(l.accrued), number(l.taken), number(l.balance))))),
       ytd && el('small', {}, `Year to date adds up the payslips issued here since ${day(ytd.from)}.`),
       el('small', {}, `Issued by ${p.issued_by}.`));
   }
@@ -147,7 +149,7 @@
   }
 
   /* ----- Forms ----- */
-  const field = (label, input, hint) => el('label', { className: 'payslips-field' }, label, input, hint && el('small', {}, hint));
+  const field = (label, input, hint) => el('label', { className: 'payslips-field' }, label, input, hint && (hint.nodeType ? hint : el('small', {}, hint)));
   const amount = (props) => el('input', { type: 'number', min: 0, step: '0.01', inputMode: 'decimal', ...props });
   const inputs = (props) => el('input', { type: 'text', maxLength: 100, ...props });
 
@@ -193,28 +195,59 @@
     const deductions = [];
     const earningRows = el('div', {});
     const deductionRows = el('div', {});
-    const start = el('input', { type: 'date', required: true });
-    const end = el('input', { type: 'date', required: true });
+    const start = el('input', { type: 'date', required: true, onchange: () => clearRoster() });
+    const end = el('input', { type: 'date', required: true, onchange: () => clearRoster() });
     const paid = el('input', { type: 'date', required: true });
     const number = inputs({ value: defaults.business_number });
-    const payType = el('select', { onchange: () => update() }, el('option', { value: 'hourly' }, 'Hourly'), el('option', { value: 'salary' }, 'Salary'));
+    const payType = el('select', { onchange: () => { if (payType.value === 'salary') clearRoster(); update(); } }, el('option', { value: 'hourly' }, 'Hourly'), el('option', { value: 'salary' }, 'Salary'));
     payType.value = defaults.pay_type;
     const annual = amount({ value: defaults.annual_rate || '' });
     const annualField = field('Annual salary', annual);
-    const tax = amount({ required: true });
+    const options = (choices) => Object.entries(choices).map(([value, label]) => el('option', { value }, label));
+    const canEstimate = Object.keys(country.tax_categories).length > 0;
+    const frequency = el('select', {}, options(country.frequencies));
+    frequency.value = defaults.frequency;
+    const category = el('select', {}, options(country.tax_categories));
+    category.value = defaults.tax_category;
+    const loan = el('input', { type: 'checkbox', checked: defaults.study_loan });
+    const tax = amount({ required: true, oninput: () => { tax.dataset.typed = 'yes'; } });
+    const taxHint = el('small', {});
+    const rosterMessage = el('p', { className: 'payslips-message', role: 'status' });
+    const leave = defaults.leave.map((l) => {
+      const accrued = amount({ required: true, value: '0.00', oninput: () => { accrued.dataset.typed = 'yes'; } });
+      return {
+        ...l,
+        opening: amount({ required: true, min: undefined, value: l.opening }),
+        accrued,
+        taken: amount({ required: true, value: '0' }),
+        balance: el('output', {}),
+      };
+    });
+    // A salary has no hours on it, so leave is worked out from these
+    const salaryHours = amount({ oninput: () => { salaryHours.dataset.typed = 'yes'; } });
+    const salaryHoursField = field('Ordinary hours in this pay', salaryHours, 'The hours their salary covers, including any paid leave.');
     const fund = inputs({ value: defaults.pension_fund });
     const pension = amount({ required: true, oninput: () => { pension.dataset.typed = 'yes'; } });
     const summary = el('p', { className: 'payslips-summary', role: 'status' });
 
-    const lineTotal = (line) => (line.hours.value !== '' || line.rate.value !== ''
+    const isByHour = (line) => line.hours.value !== '' || line.rate.value !== '';
+    const lineTotal = (line) => (isByHour(line)
       ? cents(line.hours.value * line.rate.value) : cents(line.amount.value));
 
     /* Only a preview: the server works out the totals that are saved. */
     function update() {
       annualField.hidden = payType.value !== 'salary';
+      rosterButton.hidden = payType.value === 'salary'; // a salary already covers these hours
       annual.required = payType.value === 'salary';
+      const needsHours = payType.value === 'salary' && canEstimate && leave.length > 0;
+      salaryHoursField.hidden = !needsHours;
+      salaryHours.required = needsHours;
+      if (defaults.full_time && !salaryHours.dataset.typed) {
+        // The standard full-time week is 38 hours
+        salaryHours.value = cents(38 * { weekly: 1, fortnightly: 2, monthly: 52 / 12 }[frequency.value]);
+      }
       earnings.forEach((line) => {
-        const byHour = line.hours.value !== '' || line.rate.value !== '';
+        const byHour = isByHour(line);
         line.amount.readOnly = byHour;
         line.hours.required = byHour;
         line.rate.required = byHour;
@@ -226,15 +259,115 @@
         const base = earnings.filter((line) => line.counts.checked).reduce((sum, line) => sum + lineTotal(line), 0);
         pension.value = cents(base * country.pension_rate).toFixed(2);
       }
+      const salaryLine = earnings.find((line) => line.isSalary);
+      if (salaryLine && payType.value === 'salary' && !isByHour(salaryLine) && !salaryLine.amount.dataset.typed && annual.value) {
+        const periods = { weekly: 52, fortnightly: 26, monthly: 12 }[frequency.value];
+        if (periods && salaryLine.amount.value !== cents(annual.value / periods).toFixed(2)) {
+          salaryLine.amount.value = cents(annual.value / periods).toFixed(2);
+          update();
+          return;
+        }
+      }
+      if (canEstimate) estimate(gross);
+      leave.forEach((l) => {
+        l.balance.textContent = l.accrued.value === '' ? ''
+          : (Number(l.opening.value) + Number(l.accrued.value) - Number(l.taken.value)).toFixed(2);
+      });
       summary.textContent = `Gross ${cash(gross)}, net ${cash(gross - tax.value - taken)}`;
+    }
+
+    /* Tax and leave are worked out on the server. Anything typed in is left alone. */
+    let asked = '';
+    let timer;
+    function estimate(gross) {
+      const bySalary = payType.value === 'salary';
+      const hours = bySalary ? salaryHours.value
+        : earnings.filter((line) => line.counts.checked).reduce((sum, line) => sum + Number(line.hours.value), 0);
+      const body = {
+        taxable: cents(gross), ordinary_hours: cents(hours), payment_date: paid.value,
+        frequency: frequency.value, tax_category: category.value, study_loan: loan.checked,
+      };
+      const question = JSON.stringify(body);
+      if (question === asked) return;
+      asked = question;
+      // Don't leave amounts showing that no longer match the pay. The form can't be sent while they're empty.
+      if (!tax.dataset.typed) tax.value = '';
+      leave.forEach((l) => { if (!l.accrued.dataset.typed) l.accrued.value = ''; });
+      taxHint.textContent = paid.value ? country.tax_note : 'Choose the payment date to work out the tax.';
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          const result = await api('/estimate', 'POST', body);
+          if (question !== asked) return; // the form changed meanwhile
+          if (!tax.dataset.typed) tax.value = result.tax || '';
+          if (paid.value && result.tax === null) {
+            taxHint.textContent = "We don't have tax tables for this payment date. Enter the amount yourself.";
+          }
+          leave.forEach((l) => {
+            if (!l.accrued.dataset.typed && !(bySalary && hours === '')) l.accrued.value = result.leave[l.kind];
+          });
+          update();
+        } catch (error) {
+          if (question === asked) taxHint.textContent = `Couldn't work out the tax and leave, so enter them yourself. ${error.message}`;
+        }
+      }, 300);
+    }
+
+    /* Rostered hours belong to one pay period, so they go when the dates change. */
+    const LOADING = 'Loading the roster...';
+    let rosterRequest = 0;
+    function clearRoster() {
+      rosterRequest += 1; // ignore an answer still on its way
+      const wasLoading = rosterMessage.textContent === LOADING;
+      rosterMessage.textContent = '';
+      const lines = earnings.filter((line) => line.fromRoster);
+      lines.forEach((line) => line.remove());
+      if (!earnings.length) addFirstEarning();
+      if ((lines.length || wasLoading) && payType.value !== 'salary') rosterMessage.textContent = 'The pay period changed. Fill in the hours again.';
+    }
+
+    const rosterButton = el('button', { type: 'button', className: 'payslips-button', onclick: () => fillFromRoster() }, 'Fill in hours from the roster');
+    async function fillFromRoster() {
+      if (!start.value || !end.value) {
+        rosterMessage.textContent = 'Choose the pay period first.';
+        return;
+      }
+      rosterRequest += 1;
+      const mine = rosterRequest;
+      rosterMessage.textContent = LOADING;
+      try {
+        const hours = await api(`/employees/${encodeURIComponent(employeeId)}/rostered-hours?${new URLSearchParams({ start: start.value, end: end.value })}`);
+        if (mine !== rosterRequest) return;
+        const found = [['Ordinary hours', hours.weekday, defaults.hourly_rate], ['Saturday hours', hours.saturday], ['Sunday hours', hours.sunday]]
+          .filter(([, value]) => Number(value) > 0);
+        // Replace lines filled in before, and the untouched line the form starts with
+        earnings.filter((line) => line.fromRoster || (found.length && line.isSalary && !isByHour(line) && !line.amount.dataset.typed)
+          || (found.length && line.isFirst && line.hours.value === '' && (line.rate.value !== '' || line.amount.value === '')))
+          .forEach((line) => line.remove());
+        if (!found.length) {
+          if (!earnings.length) addFirstEarning();
+          rosterMessage.textContent = 'No published shifts in this pay period.';
+          return;
+        }
+        found.forEach(([label, value, rate]) => {
+          const line = addEarning(label, rate || '');
+          line.hours.value = value;
+          line.fromRoster = true;
+        });
+        update();
+        rosterMessage.textContent = 'These are rostered hours. Check them against the hours actually worked, enter the weekend rates, and list public holidays separately.';
+      } catch (error) {
+        if (mine === rosterRequest) rosterMessage.textContent = error.message;
+      }
     }
 
     function addLine(lines, rows, line, className, cells, extra) {
       lines.push(line);
+      line.remove = () => { lines.splice(lines.indexOf(line), 1); row.remove(); update(); };
       const row = el('div', { className }, cells, el('button', {
         type: 'button',
         className: 'payslips-button',
-        onclick() { lines.splice(lines.indexOf(line), 1); row.remove(); update(); },
+        onclick: () => line.remove(),
       }, 'Remove'), extra);
       rows.append(row);
       update();
@@ -245,7 +378,7 @@
         description: inputs({ required: true, value: description }),
         hours: amount({}),
         rate: amount({ step: '0.0001', value: rate }),
-        amount: amount({ required: true }),
+        amount: amount({ required: true, oninput: (event) => { event.target.dataset.typed = 'yes'; } }),
         counts: el('input', { type: 'checkbox', checked: true }),
       };
       // An amount worked out from hours goes when the hours and rate are cleared
@@ -254,7 +387,8 @@
       }));
       addLine(earnings, earningRows, line, 'payslips-line', [
         field('Description', line.description), field('Hours', line.hours), field('Rate', line.rate), field('Amount', line.amount),
-      ], el('label', { className: 'payslips-check' }, line.counts, `Counts towards ${country.pension_label.toLowerCase()}`));
+      ], el('label', { className: 'payslips-check' }, line.counts, `Counts towards ${country.pension_label.toLowerCase()}${leave.length ? ' and leave' : ''}`));
+      return line;
     }
 
     function addDeduction() {
@@ -264,23 +398,36 @@
       ]);
     }
 
-    if (defaults.pay_type === 'salary') addEarning('Salary');
-    else addEarning('Ordinary hours', defaults.hourly_rate || '');
+    function addFirstEarning() {
+      if (payType.value === 'salary') addEarning('Salary').isSalary = true;
+      else addEarning('Ordinary hours', defaults.hourly_rate || '').isFirst = true;
+      update();
+    }
+    addFirstEarning();
 
     openDialog(`New payslip for ${name}`, 'Issue payslip', [
       el('div', { className: 'payslips-fields' }, field('Pay period from', start), field('To', end), field('Payment date', paid)),
       el('div', { className: 'payslips-fields' },
-        field(country.business_number_label, number), field('Paid by', payType), annualField),
+        field(country.business_number_label, number), field('Paid by', payType), annualField,
+        canEstimate && field('How often', frequency)),
       el('fieldset', {}, el('legend', {}, 'Earnings'),
         el('p', { className: 'payslips-message' }, 'Enter hours and a rate, or just an amount. List loadings, penalty rates, allowances and bonuses separately.'),
+        rosterButton, rosterMessage,
         earningRows, el('button', { type: 'button', className: 'payslips-button', onclick: () => addEarning() }, 'Add earnings')),
       el('fieldset', {}, el('legend', {}, 'Tax and deductions'),
-        field(country.tax_label, tax, "The app doesn't work out tax. Enter the amount from your tax tables or payroll software."),
+        canEstimate && el('div', { className: 'payslips-fields' }, field('Tax situation', category, 'From their tax file number declaration.')),
+        canEstimate && el('label', { className: 'payslips-check' }, loan, 'Has a study or training loan, such as HELP'),
+        field(country.tax_label, tax, taxHint),
         deductionRows, el('button', { type: 'button', className: 'payslips-button', onclick: addDeduction }, 'Add deduction')),
       el('fieldset', {}, el('legend', {}, country.pension_label),
         el('div', { className: 'payslips-fields' },
           field(country.pension_fund_label, fund, "Only leave blank if they haven't chosen a fund yet."),
           field('Amount', pension, `Suggested at ${Number((country.pension_rate * 100).toFixed(2))}%. Check it before you issue.`))),
+      leave.length > 0 && el('fieldset', {}, el('legend', {}, 'Leave, in hours'),
+        el('p', { className: 'payslips-message' }, 'The balance before this pay comes from their last payslip here. For their first one, enter what they already had. Pay for leave taken also needs its own line under earnings.'),
+        salaryHoursField,
+        leave.map((l) => el('div', { className: 'payslips-line payslips-line--leave' }, el('strong', {}, l.label),
+          field('Before this pay', l.opening), field('Accrued', l.accrued), field('Taken', l.taken), field('Balance', l.balance)))),
       summary,
       el('p', { className: 'payslips-message' }, `${name} can see the payslip as soon as you issue it. You can cancel it later, but not change it.`),
     ], async () => {
@@ -299,6 +446,10 @@
         deductions: deductions.map((l) => ({ description: l.description.value, paid_to: l.paid_to.value, amount: l.amount.value })),
         pension: pension.value,
         pension_fund: fund.value,
+        leave: leave.map((l) => ({ kind: l.kind, opening: l.opening.value, accrued: l.accrued.value, taken: l.taken.value })),
+        frequency: canEstimate ? frequency.value : '',
+        tax_category: canEstimate ? category.value : '',
+        study_loan: loan.checked,
       });
       window.location.assign(url(issued.id));
     });

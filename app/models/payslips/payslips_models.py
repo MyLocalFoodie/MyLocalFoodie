@@ -32,6 +32,19 @@ class Deduction(me.EmbeddedDocument):
     amount = Money(required=True)
 
 
+class Leave(me.EmbeddedDocument):
+    """Hours of one kind of leave."""
+    kind = me.StringField(required=True)  # a key of the country's "leave" in pay_countries.py
+    label = me.StringField(required=True)
+    opening = me.DecimalField(precision=2, force_string=True, required=True)  # before this pay
+    accrued = me.DecimalField(precision=2, force_string=True, required=True)
+    taken = me.DecimalField(precision=2, force_string=True, required=True)
+
+    @property
+    def balance(self):
+        return self.opening + self.accrued - self.taken
+
+
 class Payslip(me.Document):
     company_id = me.StringField(required=True)
     company_name = me.StringField(required=True)
@@ -58,6 +71,12 @@ class Payslip(me.Document):
     net = Money(required=True)
     pension = Money(required=True)  # paid by the employer on top, e.g. super
     pension_fund = me.StringField(default="")
+    leave = me.EmbeddedDocumentListField(Leave)
+
+    # How the tax was suggested. Kept to start the next payslip with, and not shown on this one.
+    frequency = me.StringField(default="")
+    tax_category = me.StringField(default="")
+    study_loan = me.BooleanField(default=False)
 
     status = me.StringField(choices=(ISSUED, CANCELLED), default=ISSUED)
     issued_by = me.StringField(default="")

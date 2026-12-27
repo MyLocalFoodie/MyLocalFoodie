@@ -55,6 +55,23 @@ def get_employee(payslips, linking_id):
     return payslips.get_employee(linking_id)
 
 
+@payslips_bp.get("/employees/<linking_id>/rostered-hours")
+@payslips_view
+def get_rostered_hours(payslips, linking_id):
+    """Query: start and end (YYYY-MM-DD), both included."""
+    return payslips.get_rostered_hours(linking_id, request.args.get("start"), request.args.get("end"))
+
+
+@payslips_bp.post("/estimate")
+@payslips_view
+def estimate(payslips):
+    """
+    Suggested tax and leave. Nothing is saved.
+    JSON: taxable, ordinary_hours, payment_date, frequency, tax_category, study_loan.
+    """
+    return payslips.estimate(request.get_json(silent=True))
+
+
 @payslips_bp.post("")
 @payslips_view
 def issue(payslips):
@@ -62,7 +79,8 @@ def issue(payslips):
     JSON: employee_id, period_start, period_end, payment_date (YYYY-MM-DD),
     business_number, pay_type ("hourly" or "salary"), annual_rate (salary only),
     earnings [{description, and either hours and rate, or amount}], tax,
-    deductions [{description, paid_to, amount}], pension, pension_fund.
+    deductions [{description, paid_to, amount}], pension, pension_fund,
+    leave [{kind, opening, accrued, taken}] in hours, frequency, tax_category, study_loan.
     """
     return payslips.issue(request.get_json(silent=True))
 
