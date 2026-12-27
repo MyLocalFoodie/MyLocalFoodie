@@ -29,7 +29,7 @@ ROOT = Path(__file__).parents[3]
 LIBRARY = Path(__file__).parent / "library"
 FILES = ROOT / "library_files"  # documents saved by hand. Not kept in git
 PASSAGE_CHARS = 2_800
-BATCH_CHARS = 200_000  # about 60,000 tokens. Voyage takes up to 120,000 at a time
+BATCH_CHARS = 70_000  # Voyage reads at most 32,000 tokens together, and scans use more tokens than clean text
 EMBED_PRICE = 0.12  # US dollars per million tokens
 
 Section = Tuple[Tuple[str, ...], str]  # the headings above some text, and the text
@@ -235,6 +235,22 @@ def split(sections: List[Section]) -> List[Dict[str, str]]:
              "text": p["text"]} for p in passages]
 
 
+def _embed_batch(batch: List[str]) -> List[List[float]]:
+    for wait in (5, 20, 60, None):
+        try:
+            reply = voyage("contextualizedembeddings", timeout=120, inputs=[batch], input_type="document",
+                           model=EMBED_MODEL, output_dimension=DIMENSIONS)
+            return [item["embedding"] for item in sorted(reply["data"][0]["data"], key=lambda i: i["index"])]
+        except requests.HTTPError as exc:
+            if exc.response.status_code == 400 and "too many tokens" in exc.response.text and len(batch) > 1:
+                half = len(batch) // 2
+                return _embed_batch(batch[:half]) + _embed_batch(batch[half:])
+            if exc.response.status_code != 429 or wait is None:
+                raise
+            time.sleep(wait)  # too many requests at once
+    raise AssertionError("unreachable")
+
+
 def _embed(passages: List[Dict[str, str]]) -> List[List[float]]:
     batches, size = [[]], 0
     for passage in passages:
@@ -244,19 +260,7 @@ def _embed(passages: List[Dict[str, str]]) -> List[List[float]]:
             size = 0
         batches[-1].append(text)
         size += len(text)
-    vectors: List[List[float]] = []
-    for batch in batches:
-        for wait in (5, 20, 60, None):
-            try:
-                reply = voyage("contextualizedembeddings", timeout=120, inputs=[batch], input_type="document",
-                               model=EMBED_MODEL, output_dimension=DIMENSIONS)
-                break
-            except requests.HTTPError as exc:
-                if exc.response.status_code != 429 or wait is None:
-                    raise
-                time.sleep(wait)  # too many requests at once
-        vectors += [item["embedding"] for item in sorted(reply["data"][0]["data"], key=lambda i: i["index"])]
-    return vectors
+    return [vector for batch in batches for vector in _embed_batch(batch)]
 
 
 def store(entry: Dict[str, Any], passages: List[Dict[str, str]], version: str, url: Optional[str]) -> bool:

@@ -111,7 +111,18 @@ def test_big_documents_are_embedded_in_batches(monkeypatch):
         return {"data": [{"data": [{"index": i, "embedding": [0]} for i in range(len(inputs[0]))]}]}
     monkeypatch.setattr(library, "voyage", voyage)
     assert len(library._embed([{"heading": "h", "text": "x" * 2_800}] * 200)) == 200
-    assert len(sizes) == 3 and max(sizes) <= library.BATCH_CHARS
+    assert len(sizes) == 9 and max(sizes) <= library.BATCH_CHARS
+
+
+def test_a_batch_that_is_too_big_is_split_in_order(monkeypatch):
+    def voyage(endpoint, inputs, **_):
+        if len(inputs[0]) > 2:
+            response = NS(status_code=400, text='{"detail": "too many tokens"}')
+            raise library.requests.HTTPError(response=response)
+        return {"data": [{"data": [{"index": i, "embedding": [t]} for i, t in enumerate(inputs[0])]}]}
+    monkeypatch.setattr(library, "voyage", voyage)
+    found = library._embed([{"heading": "", "text": str(n)} for n in range(5)])
+    assert found == [[f"\n{n}"] for n in range(5)]
 
 
 # --- Searching -------------------------------------------------------------
