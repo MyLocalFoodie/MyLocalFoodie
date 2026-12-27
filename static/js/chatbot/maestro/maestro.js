@@ -168,6 +168,7 @@
       if (mine.signal.aborted) return; // they opened another chat
       if (!answer) question.node.remove();
       if (!input.value) input.value = text;
+      loadChats(); // they may have just reached a limit
       showError(error instanceof TypeError
         ? new Error('The connection dropped before the answer finished. Please try again.') : error);
     } finally {
@@ -225,9 +226,16 @@
     }
   }
 
+  function showAccess(access) {
+    $('blocked').textContent = access.message || '';
+    $('form').hidden = !access.allowed;
+  }
+
   async function loadChats() {
     try {
       const data = await (await api('/chats')).json();
+      $('manage').hidden = !data.access.can_manage;
+      showAccess(data.access);
       chats.replaceChildren(...data.chats.map((chat) => {
         const remove = el('button', { type: 'button', onclick: () => deleteChat(chat) }, '✕');
         remove.setAttribute('aria-label', `Delete ${chat.title}`);
@@ -238,8 +246,9 @@
       }));
       if (!data.chats.length) chats.append(el('li', { className: 'maestro-hint' }, 'No chats yet.'));
       else markOpen();
-    } catch (_) {
+    } catch (error) {
       chats.replaceChildren(el('li', { className: 'maestro-hint' }, "Couldn't load your chats."));
+      if (error.status === 403) showAccess({ allowed: false, message: error.message });
     }
   }
 

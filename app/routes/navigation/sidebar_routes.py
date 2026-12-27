@@ -346,6 +346,12 @@ def maestro_chat():
     """Chat with the Maestro agents."""
     return render_template("chatbot/maestro.html", agents=list_agents())
 
+
+@sidebar_bp.get("/maestro-access")
+def maestro_access():
+    """Who can use Maestro, and the monthly limits."""
+    return render_template("chatbot/maestro_access.html")
+
 # -----------------------------------------------------------------------------
 # (Optional) Backward-compatibility alias for misspelling "prefrences"
 #   If legacy links exist, keep this lightweight alias. Safe to remove if not needed.

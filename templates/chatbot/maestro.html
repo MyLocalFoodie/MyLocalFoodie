@@ -25,6 +25,7 @@
     <h3>Your recent chats</h3>
     <ul id="maestro-chats" class="maestro-chats"></ul>
     <p class="maestro-hint">Only you can see your chats. You can switch agents without starting again.</p>
+    <p id="maestro-manage" class="maestro-hint" hidden><a href="{{ url_for('navigation.maestro_access') }}">Manage access and spending</a></p>
   </div>
 {% endblock %}
 
@@ -36,6 +37,7 @@
     </header>
     <div id="maestro-messages" class="maestro-messages" role="log" aria-label="Messages" tabindex="0"></div>
     <p id="maestro-status" class="maestro-hint" role="status"></p>
+    <p id="maestro-blocked" class="maestro-blocked" role="status"></p>
     <form id="maestro-form">
       <label for="maestro-input" class="sr-only">Message</label>
       <textarea id="maestro-input" rows="2" maxlength="20000" placeholder="Type a message…"></textarea>

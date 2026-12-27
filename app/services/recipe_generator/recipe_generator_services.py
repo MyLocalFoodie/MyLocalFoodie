@@ -293,7 +293,7 @@ class RecipeGeneratorService:
 
         client = anthropic.Anthropic(timeout=REQUEST_TIMEOUT_SECONDS, max_retries=0)
         response = client.messages.create(
-            model=os.getenv("RECIPE_GENERATOR_ANTHROPIC_MODEL") or "claude-opus-5-6",
+            model=os.getenv("RECIPE_GENERATOR_ANTHROPIC_MODEL") or "claude-sonnet-5-6",
             max_tokens=8000,
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": prompt}],
@@ -309,13 +309,14 @@ class RecipeGeneratorService:
         from openai import OpenAI
 
         client = OpenAI(timeout=REQUEST_TIMEOUT_SECONDS, max_retries=0)
-        # A forced function call, because plain gpt-4 has no JSON response format.
+        # OPENAI_MODEL isn't used here: it can name a model that has been shut down
         response = client.chat.completions.create(
-            model=os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
+            model=os.getenv("RECIPE_GENERATOR_OPENAI_MODEL") or "gpt-6-luna",
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}],
             tools=[{"type": "function", "function": {
                 "name": "submit_recipe", "description": "Submit the finished recipe.", "parameters": RECIPE_SCHEMA}}],
             tool_choice={"type": "function", "function": {"name": "submit_recipe"}},
+            extra_body={"reasoning_effort": "none"},  # this model needs it for function calls
         )
         return response.choices[0].message.tool_calls[0].function.arguments
 
