@@ -73,6 +73,14 @@ def test_existing_records_are_kept_and_only_refreshed_when_asked(db):
     assert db.allergens.count_documents({}) == len(ALLERGENS) + 1
 
 
+def test_old_names_still_find_the_food(client, allergen_collection):
+    allergen_collection.insert_one({"ingredient": "Kiwis", "is_active": True})
+    load_allergens(allergen_collection.database, save=True, update=True)
+    for name, old in OLD_NAMES.items():
+        found = client.get(f"/api/v1/allergen-search?search_query={old}").get_json()["items"]
+        assert name in [a["ingredient"].lower() for a in found]
+
+
 def test_search_finds_other_names(client, allergen_collection):
     allergen_collection.insert_many([{**a, "is_active": True} for a in ALLERGENS])
     found = client.get("/api/v1/allergen-search?search_query=ovalbumin").get_json()["items"]

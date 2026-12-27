@@ -19,7 +19,7 @@ from typing import Any, Dict, List
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 
-# Names used by an earlier list, so the same food isn't added twice
+# Names used by an earlier list, so the same food isn't added twice and is still found by them
 OLD_NAMES = {
     "almond": "almonds", "apple": "apples", "cashew": "cashews", "hazelnut": "hazelnuts",
     "kiwifruit": "kiwis", "peanut": "peanuts",
@@ -41,10 +41,12 @@ def load_allergens(db, save: bool = False, update: bool = False) -> Dict[str, Li
     for allergen in read("allergens.json"):
         name = allergen["ingredient"]
         key = name.lower()
-        names = [key] + ([OLD_NAMES[key]] if key in OLD_NAMES else [])
+        old = [OLD_NAMES[key]] if key in OLD_NAMES else []
+        names = [key] + old
         # Prefer the current name when an old one is there too
         found = next(filter(None, (db.allergens.find_one({"ingredient": _exactly(n)}, {"_id": 1}) for n in names)), None)
-        content = {**allergen, "ingredient_key": key, "updatedAt": now}
+        content = {**allergen, "aliases": allergen["aliases"] + [n.capitalize() for n in old],
+                   "ingredient_key": key, "updatedAt": now}
         if not found:
             result["added"].append(name)
             if save:
