@@ -9,11 +9,9 @@
 
 {% block extra_head %}
 <style nonce="{{ csp_nonce() }}">
-  .resource-link { background: var(--category-color); font-weight: 600; padding: .75rem 2rem; border-radius: 9999px; }
-  .resource-link:hover, .resource-link:focus-visible { filter: brightness(.88); }
   .resource-soon { color: #4b5563; font-weight: 600; padding: .75rem 2rem; border: 1px solid #d1d5db; border-radius: 9999px; }
   {% for tile in tiles %}
-  .resource-tile-{{ loop.index0 }} { --category-color: {{ tile.color }}; }
+  .resource-tile-{{ loop.index0 }} { --category-color: {{ tile.color }};{% if tile.color in ['#f59e0b', '#ca8a04', '#f97316'] %} --category-label: #111827;{% endif %} }
   {% endfor %}
 </style>
 {% endblock %}

@@ -10,10 +10,13 @@
       <div>
         <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Display Settings</h2>
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-gray-700 dark:text-gray-300">Theme</span>
-            <span class="text-gray-500 dark:text-gray-400">System default</span>
-          </div>
+          {# static/js/ui/theme_pref.js saves the choice and keeps it in step with the header switch #}
+          <fieldset class="theme-choice">
+            <legend class="text-gray-700 dark:text-gray-300">Theme</legend>
+            {% for value, label in [('light', 'Light'), ('dark', 'Dark'), ('system', 'System default')] %}
+            <label><input type="radio" name="theme" value="{{ value }}" data-theme-choice{% if value == 'system' %} checked{% endif %}> {{ label }}</label>
+            {% endfor %}
+          </fieldset>
           <div class="flex items-center justify-between">
             <span class="text-gray-700 dark:text-gray-300">Language</span>
             <span class="text-gray-500 dark:text-gray-400">English (AU)</span>

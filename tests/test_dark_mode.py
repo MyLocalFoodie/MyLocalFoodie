@@ -42,3 +42,7 @@ def test_form_fields_are_readable_in_dark_mode():
     for field in ('input[type="text"]', 'input[type="number"]', 'input[type="email"]', 'input[type="password"]',
                   "textarea", "select"):
         assert field in fields
+
+
+def test_the_menu_is_readable_in_dark_mode():
+    assert ".dark #drawer { color: #f3f4f6; }" in (ROOT / "static/css/dark_page.css").read_text(encoding="utf-8")

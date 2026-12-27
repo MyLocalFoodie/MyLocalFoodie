@@ -1365,8 +1365,8 @@ class RecipeGenerator {
             // Update button state
             saveBtn.textContent = 'Saved';
             saveBtn.disabled = true;
-            saveBtn.classList.remove('bg-secondary', 'hover:bg-blue-700');
-            saveBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+            saveBtn.classList.remove('button-main');
+            saveBtn.classList.add('button-plain', 'cursor-not-allowed');
 
         } catch (error) {
             console.error('Save error:', error);
@@ -1388,10 +1388,10 @@ class RecipeGenerator {
         if (!toastContainer) return;
 
         const colors = {
-            success: 'bg-green-500',
-            error: 'bg-red-500',
-            warning: 'bg-yellow-500',
-            info: 'bg-blue-500'
+            success: 'fill-success',
+            error: 'fill-error',
+            warning: 'fill-warning',
+            info: 'fill-info'
         };
 
         const icons = {
@@ -1402,7 +1402,7 @@ class RecipeGenerator {
         };
 
         const toast = document.createElement('div');
-        toast.className = `${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-3 max-w-sm fade-in`;
+        toast.className = `${colors[type]} px-6 py-3 rounded-lg shadow-lg flex items-center space-x-3 max-w-sm fade-in`;
 
         // Create SVG icon
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

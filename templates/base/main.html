@@ -125,21 +125,10 @@
     .nav-link-hover {
       transition: all 0.15s;
     }
-    .nav-link-hover:hover,
-    .nav-link-hover:focus {
-      background-color: #d97706 !important;
-      color: #fff !important;
-      font-weight: 500 !important;
-    }
 
     /* Logout button hover/focus states */
     .logout-button {
       transition: all 0.2s;
-    }
-    .logout-button:hover,
-    .logout-button:focus {
-      background-color: #ef4444 !important;
-      color: #fff !important;
     }
 
     /* Responsive reduced motion */
@@ -153,6 +142,7 @@
 
   <!-- Dark mode page background; must come after the styles above -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_page.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 

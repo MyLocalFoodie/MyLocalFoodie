@@ -143,21 +143,10 @@
     .nav-link-hover {
       transition: all 0.15s;
     }
-    .nav-link-hover:hover,
-    .nav-link-hover:focus {
-      background-color: #d97706 !important;
-      color: #fff !important;
-      font-weight: 500 !important;
-    }
 
     /* Logout button hover/focus states */
     .logout-button {
       transition: all 0.2s;
-    }
-    .logout-button:hover,
-    .logout-button:focus {
-      background-color: #ef4444 !important;
-      color: #fff !important;
     }
 
     /* Simple widget cards */
@@ -187,6 +176,7 @@
 
   <!-- Dark mode page background; must come after the styles above -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_page.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -1085,11 +1075,11 @@
           gs.withSuccessHandler(updateInbox).getGmailInbox();
         } else {
           const cal = document.getElementById('calendar-events');
-          if (cal) cal.innerHTML = `<div class='text-center py-6 text-gray-500'>Calendar unavailable in this environment.</div>`;
+          if (cal) cal.innerHTML = `<div class='text-center py-6 text-gray-500 dark:text-gray-400'>Calendar unavailable in this environment.</div>`;
           const inbox = document.getElementById('email-list');
-          if (inbox) inbox.innerHTML = `<div class='text-center py-6 text-gray-500'>Inbox unavailable in this environment.</div>`;
+          if (inbox) inbox.innerHTML = `<div class='text-center py-6 text-gray-500 dark:text-gray-400'>Inbox unavailable in this environment.</div>`;
           const modalCal = document.getElementById('modal-calendar-events');
-          if (modalCal) modalCal.innerHTML = `<div class='text-center py-6 text-gray-500'>Calendar unavailable in this environment.</div>`;
+          if (modalCal) modalCal.innerHTML = `<div class='text-center py-6 text-gray-500 dark:text-gray-400'>Calendar unavailable in this environment.</div>`;
         }
 
         // Bound here because the CSP blocks inline onclick attributes
