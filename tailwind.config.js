@@ -1,5 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // Dark mode follows the .dark class, which static/js/ui/theme_pref.js sets
+  darkMode: 'selector',
   content: [
     "./templates/**/*.html",
     "./static/js/**/*.js",

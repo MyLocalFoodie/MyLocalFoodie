@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- Light or dark; must run before anything shows -->
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/ui/theme_pref.js') }}"></script>
   {% from 'macros/csp.html' import csp_meta_tag, script_nonce, style_nonce %}
   <!-- Meta -->
   <meta charset="utf-8" />
@@ -183,6 +185,8 @@
     }
   """) }}
 
+  <!-- Dark mode page background; must come after the styles above -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_page.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -233,6 +237,7 @@
                or session.get('user', {}).get('first_name')
                or 'User' }}
           </span>
+          {% include "components/_theme_toggle.html" %}
           <i class="fas fa-user-circle text-2xl" aria-hidden="true"></i>
         </div>
       </div>
@@ -417,9 +422,9 @@
               </div>
             </div>
             <div class="flex space-x-4 mb-4">
-              <button class="text-sm font-medium text-gray-700 border-b-2 border-blue-500 pb-1">Inbox</button>
-              <button class="text-sm font-medium text-gray-500 hover:text-gray-700 pb-1">Unread</button>
-              <button class="text-sm font-medium text-gray-500 hover:text-gray-700 pb-1">Starred</button>
+              <button class="text-sm font-medium text-gray-700 dark:text-gray-200 border-b-2 border-blue-500 pb-1">Inbox</button>
+              <button class="text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 pb-1">Unread</button>
+              <button class="text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 pb-1">Starred</button>
             </div>
             <div class="relative mb-4">
               <input
@@ -889,23 +894,8 @@
 
   </div> {# /#app #}
 
-  <!-- Dark mode & Drawer & Settings dropdown -->
+  <!-- Drawer & Settings dropdown -->
   {{ script_nonce("""
-    // Dark mode preference (system preference detection)
-    (function applyTheme() {
-      const root = document.documentElement;
-      const theme = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.classList.toggle('dark', theme === 'dark' || (!theme && prefersDark));
-    })();
-
-    // Update dark mode on system preference change
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!localStorage.getItem('theme')) {
-        document.documentElement.classList.toggle('dark', e.matches);
-      }
-    });
-
     // Drawer functionality
     (function initDrawer() {
       const drawer = document.getElementById('drawer');
