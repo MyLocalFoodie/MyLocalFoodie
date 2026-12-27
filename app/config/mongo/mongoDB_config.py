@@ -152,10 +152,10 @@ def get_mongo_client(
             
             # Test the connection
             _mongo_client.admin.command('ping')
-            logger.info(f"✓ Successfully connected to MongoDB at {uri}")
+            logger.info(f"✓ Successfully connected to MongoDB database: {db_name}")
             
         except (ConnectionFailure, ServerSelectionTimeoutError) as e:
-            logger.error(f"Failed to connect to MongoDB at {uri}: {e}")
+            logger.error(f"Failed to connect to MongoDB database {db_name}: {e}")
             _mongo_client = None
             raise ConnectionFailure(f"Could not connect to MongoDB: {e}")
         except Exception as e:

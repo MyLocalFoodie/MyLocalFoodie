@@ -1,6 +1,7 @@
 """Maestro's library: reading documents, searching them, and using them in answers."""
 import importlib
 import json
+import re
 from types import SimpleNamespace as NS
 
 import mongomock
@@ -106,6 +107,24 @@ def test_store_replaces_a_document_only_when_it_changes(db, monkeypatch):
     db.maestro_library.insert_one({"document": "award", "digest": "old", "text": "superseded", "version": "v2"})
     assert library.store(entry, [{"heading": "1", "text": "new"}], "v3") is False
     assert [r["text"] for r in db.maestro_library.find()] == ["new"]
+
+
+def test_store_uploads_a_long_document_in_parts(db, monkeypatch):
+    monkeypatch.setattr(library, "UPLOAD_ROWS", 2)
+    monkeypatch.setattr(library, "_embed", lambda passages: [[i] for i in range(len(passages))])
+    passages = [{"heading": str(i), "text": f"text {i}"} for i in range(5)]
+    assert library.store({"id": "act", "title": "Act", "agents": []}, passages, "v1") is True
+    assert [(r["position"], r["text"], r["embedding"]) for r in db.maestro_library.find().sort("position", 1)] == [
+        (i, f"text {i}", [i]) for i in range(5)]
+
+
+def test_the_database_address_is_never_logged():
+    """It holds the password, and people share what a command prints."""
+    call = re.compile(r"^[ \t]*(?:self\.)?(?:log|logger|logging|print|click)\b[.\w]*\((?:[^()]|\([^()]*\))*\)", re.M)
+    address = re.compile(r"\{(?:mongo\w*_)?uri\}|, *(?:mongo\w*_)?uri\b(?! *=)", re.I)
+    shown = [f"{path}: {found[0]}" for path in (library.ROOT / "app").rglob("*.py")
+             for found in call.finditer(path.read_text(encoding="utf-8")) if address.search(found[0])]
+    assert not shown
 
 
 def test_each_passage_links_to_the_page_it_came_from(monkeypatch):
