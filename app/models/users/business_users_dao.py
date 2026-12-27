@@ -506,7 +506,7 @@ class BusinessUserModel:
             user = self.find_by_payroll_id(payroll_id)
             if not user:
                 return None
-            from utils.payroll.accrualRates_utils import get_user_leave_summary
+            from app.utils.payroll.accrualRates_utils import get_user_leave_summary
 
             return get_user_leave_summary(user)
         except Exception as e:
@@ -523,7 +523,7 @@ class BusinessUserModel:
             pay_rate = employment_details.get("pay_rate", {})
             annual_salary = self._to_decimal(pay_rate.get("per_annum_rate", 0))
 
-            from utils.payroll.taxRates_utils import calculate_period_amounts, get_user_ytd_amounts
+            from app.utils.payroll.taxRates_utils import calculate_period_amounts, get_user_ytd_amounts
 
             period_amounts = calculate_period_amounts(annual_salary, pay_frequency)
             ytd_amounts = get_user_ytd_amounts(user)
@@ -705,7 +705,7 @@ class BusinessUserModel:
             bulk_ops: List[Any] = []
 
             # Lazy imports for payroll utils
-            from utils.payroll.accrualRates_utils import calculate_service_period, calculate_leave_accrual
+            from app.utils.payroll.accrualRates_utils import calculate_service_period, calculate_leave_accrual
 
             for user in users:
                 try:
@@ -801,8 +801,8 @@ class BusinessUserModel:
             pay_rate = employment_details.get("pay_rate", {})
             annual_salary = self._to_decimal(pay_rate.get("per_annum_rate", 0))
 
-            from utils.payroll.taxRates_utils import calculate_period_amounts, get_user_ytd_amounts
-            from utils.payroll.accrualRates_utils import get_user_leave_summary
+            from app.utils.payroll.taxRates_utils import calculate_period_amounts, get_user_ytd_amounts
+            from app.utils.payroll.accrualRates_utils import get_user_leave_summary
 
             period_amounts = calculate_period_amounts(annual_salary, pay_frequency)
             ytd_amounts = get_user_ytd_amounts(user)
