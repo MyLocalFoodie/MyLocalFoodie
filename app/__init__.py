@@ -313,6 +313,10 @@ def create_app(config_name: Optional[str] = None) -> Flask:
     # Register URL helpers (fallback-safe url_for)
     register_url_helpers(app)
 
+    # Command line: flask maestro-library
+    from app.services.maestro.maestro_library import library_cli
+    app.cli.add_command(library_cli)
+
     # Setup logging
     setup_logging(app, config_name)
 
