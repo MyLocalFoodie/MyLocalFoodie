@@ -21,6 +21,7 @@ Route Structure:
     GET  /health                       -> Health check endpoint
 """
 from flask import Blueprint, redirect, render_template, request, jsonify, session, url_for
+from app.services.profiles.profiles_services import NotAllowedError, ProfilesService
 from app.services.staff_directory.directory_services import COMPANY_WIDE_TIERS, DirectoryService
 import logging
 
@@ -121,11 +122,25 @@ def employee_profile(employee_id):
     if not employee:
         return render_template('errors/404.html'), 404
 
+    try:
+        profile = ProfilesService(viewer['payroll_id']).get_profile(employee_id)
+    except NotAllowedError:  # signed in before being made inactive
+        return render_template('errors/403.html'), 403
+
     return render_template(
         'staff_directory/employee_profile.html',
         employee=employee,
-        show_pay=viewer['tier'] == 'Executive Management'
+        show_pay=viewer['tier'] == 'Executive Management',
+        profile=profile
     )
+
+
+@staff_directory_bp.route('/employee/<employee_id>/edit')
+def edit_employee_profile(employee_id):
+    """The page for changing someone's details. The API decides what can be changed."""
+    if 'user' not in session:
+        return redirect(url_for('auth_bp.login'))
+    return render_template('settings/user/user_profile.html', payroll_id=employee_id)
 
 
 @staff_directory_bp.route('/api/toggle-columns', methods=['POST'])

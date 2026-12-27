@@ -22,10 +22,8 @@ def client(app, monkeypatch):
         _user("DB-000004", "Barback", "FOH-EMP-301", work_area_id="WAI-0001-0002"),
         _user("DK-000005", "Rival", "BOH-EXE-207", company_id="CNY-0002"),
     ])
-    monkeypatch.setattr(
-        "app.services.staff_directory.directory_services._get_db",
-        lambda: {"business_users": users},
-    )
+    for service in ("staff_directory.directory_services", "profiles.profiles_services"):
+        monkeypatch.setattr(f"app.services.{service}._get_db", lambda: users.database)
     return app.test_client()
 
 
