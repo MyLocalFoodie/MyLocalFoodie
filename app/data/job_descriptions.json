@@ -1,0 +1,73 @@
+[
+  {
+    "job_title": "Senior Sous Chef",
+    "job_type": "Full-time",
+    "location": "",
+    "supervisor": "Executive Chef",
+    "job_description": "The Senior Sous Chef oversees all kitchen operations, ensuring food quality, staff supervision, and kitchen efficiency. They work closely with the Executive Chef to maintain high culinary standards, manage food costs, and ensure compliance with health and safety regulations.",
+    "main_duties": [
+      "Supervise daily kitchen operations to ensure smooth workflow.",
+      "Manage and control food costs, inventory, and stock levels.",
+      "Develop and implement menu changes in collaboration with the Executive Chef.",
+      "Ensure adherence to food safety and hygiene regulations (HACCP).",
+      "Train and mentor kitchen staff to maintain high culinary standards.",
+      "Coordinate kitchen staffing, rosters, and shift allocations.",
+      "Oversee food preparation, portion control, and quality assurance.",
+      "Manage supplier relationships and oversee ingredient procurement.",
+      "Monitor and minimize food wastage for cost efficiency.",
+      "Ensure compliance with workplace health and safety regulations."
+    ],
+    "qualifications": [
+      "Strong understanding of food costs, COGS, and stock management.",
+      "Experience in HACCP and food safety compliance."
+    ],
+    "experience_summary": "3+ years experience in a senior kitchen management role.",
+    "skills": [
+      "Proven ability to lead and manage kitchen staff effectively.",
+      "Proficiency in menu planning and recipe development.",
+      "Strong organizational and multitasking skills in high-volume environments.",
+      "Ability to handle fast-paced service periods under pressure.",
+      "Excellent problem-solving and team coordination skills."
+    ],
+    "performance_goals": []
+  },
+  {
+    "job_title": "Senior Sous Chef – Fine Dining",
+    "job_type": "Full-time",
+    "location": "",
+    "supervisor": "Head Chef / Executive Chef",
+    "job_description": "The Senior Sous Chef is responsible for executing high-level culinary excellence in a fine-dining setting. They oversee kitchen operations, maintain strict quality control, manage ingredient procurement, and ensure seamless service execution while upholding the highest standards in food safety, menu innovation, and team leadership.",
+    "main_duties": [
+      "Oversee all kitchen operations to maintain hatted or Michelin-level standards.",
+      "Ensure ingredient sourcing and premium product quality control.",
+      "Monitor stock levels, food costs, and luxury ingredient usage.",
+      "Develop and refine tasting menus, ensuring seasonal innovation.",
+      "Train and mentor chefs in advanced techniques and plating aesthetics.",
+      "Implement and oversee HACCP and fine-dining hygiene protocols.",
+      "Ensure seamless service coordination between kitchen and front-of-house.",
+      "Recruit, train, and develop junior and station chefs.",
+      "Approve and manage kitchen expenditures for fine-dining ingredients.",
+      "Stay updated on global culinary trends and innovation."
+    ],
+    "qualifications": [
+      "5+ years experience in fine-dining, hatted, or Michelin-starred establishments.",
+      "Extensive knowledge of modern and classical culinary techniques.",
+      "Proven expertise in food cost control and ingredient procurement.",
+      "Strong understanding of wine and food pairing."
+    ],
+    "experience_summary": "5+ years experience in senior roles within fine-dining or hatted restaurants.",
+    "skills": [
+      "Ability to lead, train, and mentor a high-performing kitchen brigade.",
+      "Deep knowledge of HACCP and strict hygiene protocols.",
+      "Creative and strategic mindset for menu innovation.",
+      "Exceptional attention to detail and high-pressure service execution."
+    ],
+    "performance_goals": [
+      "Maintain consistently high standards of food quality aligned with fine-dining benchmarks.",
+      "Keep food cost percentages within agreed budget while preserving premium quality.",
+      "Ensure all HACCP and hygiene audits pass with no critical non-conformances.",
+      "Develop and mentor junior chefs, supporting internal promotion and retention.",
+      "Deliver smooth, on-time service across all sittings with minimal service disruptions."
+    ]
+  }
+]

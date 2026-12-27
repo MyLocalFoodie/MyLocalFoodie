@@ -161,6 +161,17 @@ def payslips(payslip_id=None):
 
 
 # -----------------------------------------------------------------------------
+# Job descriptions
+#   Template: templates/job_descriptions/job_descriptions.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/job-descriptions")
+@sidebar_bp.get("/job-descriptions/<role_id>")
+def job_descriptions(role_id=None):
+    """The page loads its data from the API, which checks who may see it."""
+    return render_template("job_descriptions/job_descriptions.html", role_id=role_id)
+
+
+# -----------------------------------------------------------------------------
 # Ordering
 #   Template: templates/ordering.html
 # -----------------------------------------------------------------------------
