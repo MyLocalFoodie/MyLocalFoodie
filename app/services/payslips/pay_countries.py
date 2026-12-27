@@ -7,7 +7,10 @@ the company's business_entity record. Companies without one are in Australia.
 from __future__ import annotations
 
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Dict
+
+from app.services.payslips import au_tax
 
 DEFAULT_COUNTRY = "AU"
 
@@ -34,5 +37,17 @@ COUNTRIES: Dict[str, Dict[str, Any]] = {
         "pension_fund_label": "Super fund",
         # Super guarantee since 1 July 2025. Only used to suggest an amount.
         "pension_rate": Decimal("0.12"),
+        # Works out the tax to take out of a pay. Leave out for a country without tax tables.
+        "withholding": au_tax.withholding,
+        "frequencies": au_tax.FREQUENCIES,
+        "tax_categories": au_tax.TAX_CATEGORIES,
+        "tax_note": ("Worked out from the ATO's tax tables. Bonuses, back pay, termination pay and working "
+                     "holiday visas have their own tables, so enter those amounts yourself."),
+        # Hours of leave for each ordinary hour worked: 4 weeks and 10 days in 52 weeks.
+        # Casual staff don't get either.
+        "leave": {
+            "annual": {"label": "Annual leave", "rate": Fraction(1, 13)},
+            "personal": {"label": "Personal and carer's leave", "rate": Fraction(1, 26)},
+        },
     },
 }

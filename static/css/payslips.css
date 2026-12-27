@@ -46,12 +46,15 @@
 .payslips-field input, .payslips-field select { display: block; width: 100%; min-height: 2.5rem; margin-top: 0.2rem; padding: 0.4rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-weight: 400; }
 .payslips-line { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; align-items: end; gap: 0 0.5rem; margin-bottom: 0.5rem; }
 .payslips-line--deduction { grid-template-columns: 2fr 2fr 1fr auto; }
+.payslips-line--leave { grid-template-columns: 2fr repeat(4, 1fr); }
+.payslips-line--leave strong { align-self: center; font-size: 0.875rem; }
+.payslips-field output { display: flex; align-items: center; min-height: 2.5rem; margin-top: 0.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .payslips-check { display: flex; grid-column: 1 / -1; align-items: center; gap: 0.4rem; min-height: 2rem; font-size: 0.875rem; }
 .payslips-summary { margin: 1.25rem 0 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; font-variant-numeric: tabular-nums; }
 .payslips-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 @media (max-width: 40rem) {
   .payslip { padding: 1rem; font-size: 0.875rem; }
-  .payslips-line, .payslips-line--deduction { grid-template-columns: 1fr 1fr; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+  .payslips-line, .payslips-line--deduction, .payslips-line--leave { grid-template-columns: 1fr 1fr; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
   .payslips-line > :first-child { grid-column: 1 / -1; }
   .payslips-line > .payslips-button { margin-top: 0.5rem; justify-content: center; }
 }

@@ -5,13 +5,14 @@ Everyone sees their own payslips. Executives (EXE) and the payroll and finance
 roles in PAYROLL_ROLES also issue, see and cancel payslips for anyone in their
 company, whatever that person's level.
 
-Tax is entered by the person issuing the payslip, not worked out here.
+Tax, leave and hours can be suggested (see estimate and get_rostered_hours), but
+the person issuing the payslip has the final say on every figure.
 """
 from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional
 
@@ -20,7 +21,9 @@ from bson.errors import InvalidId
 from mongoengine.errors import NotUniqueError
 
 from app.models.business_entities.companies_models import BusinessEntity
-from app.models.payslips.payslips_models import CANCELLED, ISSUED, Deduction, Earning, Payslip
+from app.models.payslips.payslips_models import (
+    CANCELLED, ISSUED, Deduction, Earning, Leave, Payslip)
+from app.models.roster.roster_models import PUBLISHED, Shift
 from app.services.payslips.pay_countries import COUNTRIES, DEFAULT_COUNTRY
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
@@ -40,6 +43,7 @@ PAYROLL_ROLES = {
 
 MAX_LINES = 30
 MAX_TEXT = 100
+MAX_ROSTER_DAYS = 100
 MAX_NUMBER = Decimal("10000000")
 CENT = Decimal("0.01")
 
@@ -66,17 +70,23 @@ def _text(value: Any, label: str, required: bool = False) -> str:
     return value.strip()
 
 
-def _number(value: Any, label: str, places: int = 2) -> Decimal:
-    """A number of at least 0, with no more than this many decimal places."""
+def _number(value: Any, label: str, places: int = 2, signed: bool = False) -> Decimal:
+    """A number of at least 0 (unless signed), with no more than this many decimal places."""
     try:
         number = Decimal(str(value).strip())
     except InvalidOperation:
         raise ValueError(f"Enter {label} as a number") from None
-    if not number.is_finite() or number < 0 or number >= MAX_NUMBER:
+    if not number.is_finite() or (number < 0 and not signed) or abs(number) >= MAX_NUMBER:
         raise ValueError(f"Enter {label} as a number from 0 to {MAX_NUMBER - 1:,}")
     if number != round(number, places):
         raise ValueError(f"Enter {label} with up to {places} decimal places")
     return number
+
+
+def _choice(value: Any, choices: Dict[str, Any], label: str) -> str:
+    if not isinstance(value, str) or value not in choices:
+        raise ValueError(f"Choose {label}")
+    return value
 
 
 def _date(value: Any, label: str) -> datetime:
@@ -140,15 +150,73 @@ class PayslipService:
         last = Payslip.objects(company_id=self.company_id, linking_id=linking_id, status=ISSUED).order_by(
             "-payment_date", "-issued_at").first()
         last_in_company = Payslip.objects(company_id=self.company_id).order_by("-issued_at").first()
+        country = self._country()
+        leave = {} if job.get("employment_type") == "casual" else COUNTRIES[country].get("leave", {})
+        balances = {entry.kind: entry.balance for entry in (last.leave if last else [])}
         return {
             "payslips": self._list(linking_id),
-            "country": self._country_details(self._country()),
+            "country": self._country_details(country),
             "defaults": {
                 "pay_type": "salary" if job.get("pay_type") == "salary" else "hourly",
                 "hourly_rate": rates.get("hourly_rate"),
                 "annual_rate": rates.get("per_annum_rate"),
                 "pension_fund": last.pension_fund if last else "",
                 "business_number": last_in_company.business_number if last_in_company else "",
+                "frequency": (last.frequency if last else "") or "weekly",
+                "tax_category": (last.tax_category if last else "") or self._tax_category(rates),
+                "study_loan": bool(last and last.study_loan),
+                "full_time": job.get("employment_type") == "full time",
+                "leave": [{"kind": kind, "label": rules["label"], "opening": str(balances.get(kind, "0.00"))}
+                          for kind, rules in leave.items()],
+            },
+        }
+
+    def get_rostered_hours(self, linking_id: str, start: Any, end: Any) -> Dict[str, str]:
+        """One person's published shifts from start to end, as hours on weekdays, Saturdays and Sundays."""
+        self._require_issuer()
+        person = self._employee(linking_id)
+        first = _date(start, "the first day of the pay period")
+        last = _date(end, "the last day of the pay period")
+        if not timedelta(0) <= last - first < timedelta(days=MAX_ROSTER_DAYS):
+            raise ValueError(f"Choose a pay period of up to {MAX_ROSTER_DAYS} days")
+        totals = {"weekday": Decimal(0), "saturday": Decimal(0), "sunday": Decimal(0)}
+        # Everything is paid in the period a shift starts in, including the part after midnight
+        for shift in Shift.objects(company_id=self.company_id, linking_id=person["linking_id"],
+                                   status=PUBLISHED, is_rdo__ne=True, date__gte=first, date__lte=last):
+            midnight = shift.date + timedelta(days=1)
+            before = (min(shift.ends_at, midnight) - shift.starts_at).total_seconds() / 60
+            after = max((shift.ends_at - midnight).total_seconds() / 60, 0)
+            # We don't know when the break was, so take it from the longer part first
+            pause = shift.break_minutes or 0
+            if before >= after:
+                before, after = before - min(pause, before), after - max(pause - before, 0)
+            else:
+                before, after = before - max(pause - after, 0), after - min(pause, after)
+            for day, minutes in ((shift.date, before), (midnight, after)):
+                name = {5: "saturday", 6: "sunday"}.get(day.weekday(), "weekday")
+                totals[name] += Decimal(str(minutes))
+        return {name: str((minutes / 60).quantize(CENT, ROUND_HALF_UP)) for name, minutes in totals.items()}
+
+    def estimate(self, data: Any) -> Dict[str, Any]:
+        """Suggested tax and leave for one pay. Tax is None if there are no tables for that date."""
+        self._require_issuer()
+        if not isinstance(data, dict):
+            raise ValueError("Missing pay details")
+        rules = COUNTRIES[self._country()]
+        tax = None
+        if "withholding" in rules and data.get("payment_date"):
+            tax = rules["withholding"](
+                _number(data.get("taxable"), "the taxable earnings"),
+                _choice(data.get("frequency"), rules["frequencies"], "how often they're paid"),
+                _choice(data.get("tax_category"), rules["tax_categories"], "their tax situation"),
+                data.get("study_loan") is True,
+                _date(data.get("payment_date"), "the payment date"))
+        hours = _number(data.get("ordinary_hours") or 0, "the ordinary hours")
+        return {
+            "tax": None if tax is None else str(tax.quantize(CENT)),
+            "leave": {
+                kind: str((hours * leave["rate"].numerator / leave["rate"].denominator).quantize(CENT, ROUND_HALF_UP))
+                for kind, leave in rules.get("leave", {}).items()
             },
         }
 
@@ -178,6 +246,8 @@ class PayslipService:
             "tax": str(payslip.tax),
             "pension": str(payslip.pension),
             "pension_fund": payslip.pension_fund,
+            "leave": [{"label": entry.label, "accrued": str(entry.accrued), "taken": str(entry.taken),
+                       "balance": str(entry.balance)} for entry in payslip.leave],
             "year_to_date": self._year_to_date(payslip) if payslip.status == ISSUED else None,
             "issued_by": payslip.issued_by,
             "issued_at": f"{payslip.issued_at.isoformat()}Z",
@@ -222,6 +292,11 @@ class PayslipService:
         ]
         tax = _number(data.get("tax"), "the tax")
         pension = _number(data.get("pension"), f"the {rules['pension_label'].lower()}")
+        frequency, tax_category = data.get("frequency") or "", data.get("tax_category") or ""
+        if frequency:
+            _choice(frequency, rules.get("frequencies", {}), "how often they're paid")
+        if tax_category:
+            _choice(tax_category, rules.get("tax_categories", {}), "their tax situation")
         gross = sum((e.amount for e in earnings), Decimal(0))
         net = gross - tax - sum((d.amount for d in deductions), Decimal(0))
         if net < 0:
@@ -238,6 +313,8 @@ class PayslipService:
             pay_type=pay_type, annual_rate=annual_rate, earnings=earnings, deductions=deductions,
             gross=gross, tax=tax, net=net, pension=pension,
             pension_fund=_text(data.get("pension_fund"), rules["pension_fund_label"]),
+            leave=self._leave(data.get("leave"), rules.get("leave", {})),
+            frequency=frequency, tax_category=tax_category, study_loan=data.get("study_loan") is True,
             issued_by=_name(self.viewer))
         try:
             payslip.save()
@@ -270,6 +347,27 @@ class PayslipService:
         rate = _number(line.get("rate"), "the hourly rate", places=4)
         return Earning(description=description, hours=hours, rate=rate,
                        amount=(hours * rate).quantize(CENT, ROUND_HALF_UP))
+
+    @staticmethod
+    def _leave(value: Any, kinds: Dict[str, Any]) -> List[Leave]:
+        lines = _lines(value, "leave")
+        names = [_choice(line.get("kind"), kinds, "a kind of leave") for line in lines]
+        if len(set(names)) != len(names):
+            raise ValueError("Enter each kind of leave once")
+        return [
+            Leave(kind=kind, label=kinds[kind]["label"],
+                  # Below zero when someone has taken leave in advance
+                  opening=_number(line.get("opening"), "the leave balance before this pay", signed=True),
+                  accrued=_number(line.get("accrued"), "the leave accrued"),
+                  taken=_number(line.get("taken"), "the leave taken"))
+            for kind, line in zip(names, lines)
+        ]
+
+    @staticmethod
+    def _tax_category(rates: Dict[str, Any]) -> str:
+        if rates.get("tax_threshold_claimed") is False:
+            return "not_claimed"
+        return "medicare_full" if rates.get("medicare_levy_exemption") is True else "claimed"
 
     # ----- Rules -----
     def _require_issuer(self) -> None:
@@ -328,6 +426,9 @@ class PayslipService:
             **{k: rules[k] for k in ("currency", "locale", "business_number_label", "tax_label",
                                      "pension_label", "pension_fund_label")},
             "pension_rate": str(rules["pension_rate"]),
+            "tax_note": rules.get("tax_note", ""),
+            "frequencies": rules.get("frequencies", {}),
+            "tax_categories": rules.get("tax_categories", {}),
         }
 
     @staticmethod
