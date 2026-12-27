@@ -1,0 +1,15 @@
+{% extends "base/dashboard_base.html" %}
+
+{% block title %}Google{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/google.css') }}">
+<div id="google" class="google" data-client-id="{{ client_id or '' }}"
+     {% for name, scope in scopes.items() %}data-{{ name }}-scope="{{ scope }}" {% endfor %}>
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Google</h1>
+  <p class="google-note">See your own Google Calendar, Tasks and Gmail here. Nothing from your Google account is saved in this app, so you connect again each time you open this page.</p>
+  <div data-content></div>
+</div>
+<script nonce="{{ csp_nonce() }}" src="https://accounts.google.com/gsi/client" async></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/google/google.js') }}" defer></script>
+{% endblock %}

@@ -255,6 +255,8 @@ class CSPManager:
                 "https://accounts.google.com",
                 "https://oauth2.googleapis.com",
                 "https://www.googleapis.com",
+                "https://gmail.googleapis.com",
+                "https://tasks.googleapis.com",
             },
             "frame-src": {
                 "'self'",

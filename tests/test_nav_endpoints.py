@@ -84,6 +84,7 @@ RENDER_ENDPOINTS = [
     ("/onboarding/company", "navigation.onboarding_company"),
     ("/onboarding/venue", "navigation.onboarding_venue"),
     ("/onboarding/employee", "navigation.onboarding_employee"),
+    ("/google", "navigation.google"),
     # --- Settings sub-menu ---
     ("/settings/profile", "navigation.settings_profile"),
     ("/settings/preferences", "navigation.settings_preferences"),
