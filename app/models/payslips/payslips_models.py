@@ -1,0 +1,73 @@
+"""
+Payslips as issued.
+
+Names, rates, country and currency are copied onto each payslip, so it stays the
+same if the staff or company record changes later. An issued payslip is never
+edited or deleted, only cancelled.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+
+import mongoengine as me
+
+ISSUED, CANCELLED = "issued", "cancelled"
+
+
+def Money(**kwargs):
+    """An exact amount. Stored as text, because floats can't hold cents exactly."""
+    return me.DecimalField(precision=2, force_string=True, **kwargs)
+
+
+class Earning(me.EmbeddedDocument):
+    description = me.StringField(required=True)
+    hours = me.DecimalField(precision=2, force_string=True, null=True)
+    rate = me.DecimalField(precision=4, force_string=True, null=True)
+    amount = Money(required=True)
+
+
+class Deduction(me.EmbeddedDocument):
+    description = me.StringField(required=True)
+    paid_to = me.StringField(default="")  # the fund or account it went to
+    amount = Money(required=True)
+
+
+class Payslip(me.Document):
+    company_id = me.StringField(required=True)
+    company_name = me.StringField(required=True)
+    business_number = me.StringField(default="")  # e.g. the ABN in Australia
+    country = me.StringField(required=True)  # a key of COUNTRIES in pay_countries.py
+    currency = me.StringField(required=True)
+
+    linking_id = me.StringField(required=True)
+    payroll_id = me.StringField(default="")
+    employee_name = me.StringField(required=True)
+    role_name = me.StringField(default="")
+    venue_name = me.StringField(default="")
+
+    period_start = me.DateTimeField(required=True)
+    period_end = me.DateTimeField(required=True)
+    payment_date = me.DateTimeField(required=True)
+
+    pay_type = me.StringField(choices=("hourly", "salary"), required=True)
+    annual_rate = Money(null=True)  # only for salaries
+    earnings = me.EmbeddedDocumentListField(Earning, required=True)
+    deductions = me.EmbeddedDocumentListField(Deduction)
+    gross = Money(required=True)
+    tax = Money(required=True)
+    net = Money(required=True)
+    pension = Money(required=True)  # paid by the employer on top, e.g. super
+    pension_fund = me.StringField(default="")
+
+    status = me.StringField(choices=(ISSUED, CANCELLED), default=ISSUED)
+    issued_by = me.StringField(default="")
+    issued_at = me.DateTimeField(default=datetime.utcnow)
+    cancelled_by = me.StringField(default="")
+    cancelled_at = me.DateTimeField(null=True)
+    cancel_reason = me.StringField(default="")
+
+    meta = {
+        "collection": "payslips",
+        "strict": False,
+        "indexes": [("company_id", "linking_id", "-payment_date")],
+    }

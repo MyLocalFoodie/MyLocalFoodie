@@ -1,0 +1,64 @@
+.payslips { --line: #d1d5db; --surface: #fff; --muted: #4b5563; --ink: #111827; margin-bottom: 2rem; color: var(--ink); }
+.dark .payslips { --line: #4b5563; --surface: #1f2937; --muted: #d1d5db; --ink: #f3f4f6; }
+.payslips h2 { margin: 0 0 0.5rem; font-size: 1.25rem; font-weight: 700; }
+.payslips-section { margin-bottom: 2rem; }
+.payslips-list { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); list-style: none; }
+.payslips-list li + li { border-top: 1px solid var(--line); }
+.payslips-list a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.6rem 0.9rem; }
+.payslips-list a:hover strong { text-decoration: underline; }
+.payslips-list span { color: var(--muted); font-size: 0.875rem; }
+.payslips-list b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.payslips-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.payslips-button { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); color: var(--ink); cursor: pointer; }
+.payslips-button:hover { border-color: #7e22ce; }
+.payslips-button:disabled { opacity: 0.6; cursor: wait; }
+.payslips-button--main { border-color: #7e22ce; background: #7e22ce; color: #fff; }
+.payslips-button--danger { color: #b91c1c; }
+.dark .payslips-button--danger { color: #fca5a5; }
+.payslips :focus-visible { outline: 3px solid #a855f7; outline-offset: 1px; }
+.payslips-message { margin: 0 0 0.75rem; color: var(--muted); }
+.payslips-message a { text-decoration: underline; }
+.payslips-message--error { padding: 0.6rem 0.9rem; border-radius: 0.375rem; background: #fef2f2; color: #991b1b; }
+.payslips-message:empty { display: none; }
+
+.payslip { max-width: 50rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); overflow-wrap: anywhere; }
+.payslip header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.payslip header p { margin: 0; color: var(--muted); }
+.payslip dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 0; border: solid var(--line); border-width: 1px 0; }
+.payslip dt { color: var(--muted); font-size: 0.8rem; }
+.payslip dd { margin: 0; font-weight: 700; }
+.payslip table { width: 100%; margin-bottom: 1rem; border-collapse: collapse; }
+.payslip th, .payslip td { padding: 0.4rem 0.5rem 0.4rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.payslip thead th { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.payslip tbody th { font-weight: 400; }
+.payslip tr.payslip-total th, .payslip tr.payslip-total td { font-weight: 700; }
+.payslip .payslip-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.payslip small { display: block; color: var(--muted); }
+.payslip-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+
+.payslips-dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; padding: 1.25rem; overflow-y: auto; border: 0; border-radius: 0.5rem; background: var(--surface); color: var(--ink); }
+.payslips-dialog fieldset { min-width: 0; margin: 1.25rem 0 0; padding: 0; border: 0; }
+.payslips-dialog legend { padding: 0; font-weight: 700; }
+.payslips-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: 0 0.75rem; }
+.payslips-field { display: block; margin-top: 0.75rem; font-size: 0.875rem; font-weight: 600; }
+.payslips-field[hidden] { display: none; }
+.payslips-field small { display: block; color: var(--muted); font-weight: 400; }
+.payslips-field input, .payslips-field select { display: block; width: 100%; min-height: 2.5rem; margin-top: 0.2rem; padding: 0.4rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-weight: 400; }
+.payslips-line { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; align-items: end; gap: 0 0.5rem; margin-bottom: 0.5rem; }
+.payslips-line--deduction { grid-template-columns: 2fr 2fr 1fr auto; }
+.payslips-check { display: flex; grid-column: 1 / -1; align-items: center; gap: 0.4rem; min-height: 2rem; font-size: 0.875rem; }
+.payslips-summary { margin: 1.25rem 0 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; font-variant-numeric: tabular-nums; }
+.payslips-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+@media (max-width: 40rem) {
+  .payslip { padding: 1rem; font-size: 0.875rem; }
+  .payslips-line, .payslips-line--deduction { grid-template-columns: 1fr 1fr; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+  .payslips-line > :first-child { grid-column: 1 / -1; }
+  .payslips-line > .payslips-button { margin-top: 0.5rem; justify-content: center; }
+}
+@media print {
+  #app > header, .payslips-title, .payslip-actions, .payslips-message { display: none; }
+  .payslips { --line: #999; --surface: #fff; --muted: #333; --ink: #000; margin: 0; }
+  .dark .payslips { --line: #999; --surface: #fff; --muted: #333; --ink: #000; }
+  .payslip { max-width: none; padding: 0; border: 0; }
+  .payslip .payslips-message { display: block; }
+}

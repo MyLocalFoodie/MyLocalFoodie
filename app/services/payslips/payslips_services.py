@@ -1,0 +1,341 @@
+"""
+Payslips: who can see and issue them, and how the totals are worked out.
+
+Everyone sees their own payslips. Executives (EXE) also issue, see and cancel
+payslips for anyone in their company, the same rule as for pay details in the
+staff directory.
+
+Tax is entered by the person issuing the payslip, not worked out here.
+"""
+from __future__ import annotations
+
+import logging
+import re
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import Any, Dict, List, Optional
+
+from bson import ObjectId
+from bson.errors import InvalidId
+
+from app.models.business_entities.companies_models import BusinessEntity
+from app.models.payslips.payslips_models import CANCELLED, ISSUED, Deduction, Earning, Payslip
+from app.services.payslips.pay_countries import COUNTRIES, DEFAULT_COUNTRY
+from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
+
+logger = logging.getLogger(__name__)
+
+SERVICE_NAMESPACE = "payslips"
+SERVICE_PRIORITY = 100
+
+MAX_LINES = 30
+MAX_TEXT = 100
+MAX_NUMBER = Decimal("10000000")
+CENT = Decimal("0.01")
+
+STAFF_FIELDS = {
+    "_id": 0, "linking_id": 1, "payroll_id": 1, "first_name": 1, "last_name": 1, "role_id": 1, "role_name": 1,
+    "company_id": 1, "company_name": 1, "venue_name": 1, "status": 1,
+}
+
+
+class NotAllowedError(Exception):
+    """The signed-in user may not do this."""
+
+
+def _name(person: Dict[str, Any]) -> str:
+    return " ".join(filter(None, [person.get("first_name"), person.get("last_name")]))
+
+
+def _text(value: Any, label: str, required: bool = False) -> str:
+    value = "" if value is None else value
+    if not isinstance(value, str) or len(value.strip()) > MAX_TEXT:
+        raise ValueError(f"{label} can be up to {MAX_TEXT} characters")
+    if required and not value.strip():
+        raise ValueError(f"Enter {label[0].lower()}{label[1:]}")
+    return value.strip()
+
+
+def _number(value: Any, label: str, places: int = 2) -> Decimal:
+    """A number of at least 0, with no more than this many decimal places."""
+    try:
+        number = Decimal(str(value).strip())
+    except InvalidOperation:
+        raise ValueError(f"Enter {label} as a number") from None
+    if not number.is_finite() or number < 0 or number >= MAX_NUMBER:
+        raise ValueError(f"Enter {label} as a number from 0 to {MAX_NUMBER - 1:,}")
+    if number != round(number, places):
+        raise ValueError(f"Enter {label} with up to {places} decimal places")
+    return number
+
+
+def _date(value: Any, label: str) -> datetime:
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        try:
+            return datetime.strptime(value, "%Y-%m-%d")
+        except ValueError:
+            pass
+    raise ValueError(f"Enter {label}")
+
+
+def _lines(value: Any, label: str) -> List[Dict[str, Any]]:
+    value = value or []
+    if not isinstance(value, list) or not all(isinstance(line, dict) for line in value):
+        raise ValueError(f"Check the {label}")
+    if len(value) > MAX_LINES:
+        raise ValueError(f"A payslip can have up to {MAX_LINES} {label}")
+    return value
+
+
+def _blank(value: Any) -> bool:
+    return value is None or value == ""
+
+
+class PayslipService:
+    """Payslips for one signed-in person."""
+
+    def __init__(self, payroll_id: Optional[str]):
+        self.db = _get_db()
+        # Loaded each time, so a role change or deactivation applies straight away
+        viewer = self.db[USERS_COLLECTION].find_one(
+            {"payroll_id": payroll_id, "status": {"$ne": "inactive"}}, STAFF_FIELDS) if payroll_id else None
+        if not viewer or not viewer.get("linking_id") or not viewer.get("company_id"):
+            raise NotAllowedError("Your account isn't linked to an active staff record")
+        self.viewer = viewer
+        self.company_id = viewer["company_id"]
+        self.can_issue = ((viewer.get("role_id") or "").split("-") + [""])[1] == "EXE"
+
+    # ----- Reading -----
+    def get_overview(self) -> Dict[str, Any]:
+        """The viewer's own payslips and, for people who can issue them, the staff list."""
+        result = {"mine": self._list(self.viewer["linking_id"]), "can_issue": self.can_issue}
+        if self.can_issue:
+            # People who have left too, as they still need their final payslip
+            people = self.db[USERS_COLLECTION].find(
+                {"company_id": self.company_id, "linking_id": {"$nin": [None, ""]}}, STAFF_FIELDS)
+            result["staff"] = [
+                {"id": p["linking_id"], "name": _name(p), "role": p.get("role_name") or "",
+                 "left": p.get("status") == "inactive"}
+                for p in sorted(people, key=lambda p: (p.get("last_name") or "", p.get("first_name") or ""))
+            ]
+        return result
+
+    def get_employee(self, linking_id: str) -> Dict[str, Any]:
+        """One person's payslips, and what to start their next one with."""
+        self._require_issuer()
+        person = self._employee(linking_id, {"employment_details": 1})
+        job = person.get("employment_details") or {}
+        rates = job.get("pay_rate") or {}
+        last = Payslip.objects(company_id=self.company_id, linking_id=linking_id, status=ISSUED).order_by(
+            "-payment_date", "-issued_at").first()
+        last_in_company = Payslip.objects(company_id=self.company_id).order_by("-issued_at").first()
+        return {
+            "payslips": self._list(linking_id),
+            "country": self._country_details(self._country()),
+            "defaults": {
+                "pay_type": "salary" if job.get("pay_type") == "salary" else "hourly",
+                "hourly_rate": rates.get("hourly_rate"),
+                "annual_rate": rates.get("per_annum_rate"),
+                "pension_fund": last.pension_fund if last else "",
+                "business_number": last_in_company.business_number if last_in_company else "",
+            },
+        }
+
+    def get_payslip(self, payslip_id: str) -> Dict[str, Any]:
+        payslip = self._get(payslip_id)
+        return {
+            **self._summary(payslip),
+            "can_cancel": self.can_issue and payslip.status == ISSUED,
+            "country": self._country_details(payslip.country),
+            "company_name": payslip.company_name,
+            "business_number": payslip.business_number,
+            "payroll_id": payslip.payroll_id,
+            "role_name": payslip.role_name,
+            "venue_name": payslip.venue_name,
+            "pay_type": payslip.pay_type,
+            "annual_rate": None if payslip.annual_rate is None else str(payslip.annual_rate),
+            "earnings": [
+                {"description": e.description, "amount": str(e.amount),
+                 "hours": None if e.hours is None else str(e.hours),
+                 "rate": None if e.rate is None else str(e.rate)}
+                for e in payslip.earnings
+            ],
+            "deductions": [
+                {"description": d.description, "paid_to": d.paid_to, "amount": str(d.amount)}
+                for d in payslip.deductions
+            ],
+            "tax": str(payslip.tax),
+            "pension": str(payslip.pension),
+            "pension_fund": payslip.pension_fund,
+            "year_to_date": self._year_to_date(payslip) if payslip.status == ISSUED else None,
+            "issued_by": payslip.issued_by,
+            "issued_at": f"{payslip.issued_at.isoformat()}Z",
+            "cancelled_by": payslip.cancelled_by,
+            "cancel_reason": payslip.cancel_reason,
+        }
+
+    # ----- Changing -----
+    def issue(self, data: Any) -> Dict[str, Any]:
+        self._require_issuer()
+        if not isinstance(data, dict):
+            raise ValueError("Missing payslip details")
+        person = self._employee(data.get("employee_id"))
+        country = self._country()
+        rules = COUNTRIES[country]
+
+        start = _date(data.get("period_start"), "the first day of the pay period")
+        end = _date(data.get("period_end"), "the last day of the pay period")
+        paid = _date(data.get("payment_date"), "the payment date")
+        if end < start:
+            raise ValueError("The pay period ends before it starts")
+        if Payslip.objects(company_id=self.company_id, linking_id=person["linking_id"], status=ISSUED,
+                           period_start=start, period_end=end, payment_date=paid).first():
+            raise ValueError("They already have a payslip for this pay period and payment date. "
+                             "To replace it, cancel that one first.")
+
+        business_number = re.sub(r"\s", "", _text(data.get("business_number"), rules["business_number_label"]))
+        if business_number and not rules["is_business_number"](business_number):
+            raise ValueError(f"Check the {rules['business_number_label']}. It isn't a valid number.")
+
+        pay_type = data.get("pay_type")
+        if pay_type not in ("hourly", "salary"):
+            raise ValueError("Choose hourly or salary")
+        annual_rate = _number(data.get("annual_rate"), "the annual salary") if pay_type == "salary" else None
+
+        earnings = [self._earning(line) for line in _lines(data.get("earnings"), "earnings")]
+        if not earnings:
+            raise ValueError("Add at least one line of earnings")
+        if pay_type == "hourly" and not any(e.hours for e in earnings):
+            raise ValueError("Enter the hours worked and the hourly rate")
+        deductions = [
+            Deduction(description=_text(d.get("description"), "What the deduction is for", required=True),
+                      paid_to=_text(d.get("paid_to"), "Who the deduction was paid to"),
+                      amount=_number(d.get("amount"), "the deduction"))
+            for d in _lines(data.get("deductions"), "deductions")
+        ]
+        tax = _number(data.get("tax"), "the tax")
+        pension = _number(data.get("pension"), f"the {rules['pension_label'].lower()}")
+        gross = sum((e.amount for e in earnings), Decimal(0))
+        net = gross - tax - sum((d.amount for d in deductions), Decimal(0))
+        if net < 0:
+            raise ValueError("Tax and deductions come to more than the earnings")
+
+        payslip = Payslip(
+            company_id=self.company_id,
+            company_name=person.get("company_name") or self.viewer.get("company_name") or self.company_id,
+            business_number=business_number, country=country, currency=rules["currency"],
+            linking_id=person["linking_id"], payroll_id=person.get("payroll_id") or "",
+            employee_name=_name(person) or person["linking_id"], role_name=person.get("role_name") or "",
+            venue_name=person.get("venue_name") or "",
+            period_start=start, period_end=end, payment_date=paid,
+            pay_type=pay_type, annual_rate=annual_rate, earnings=earnings, deductions=deductions,
+            gross=gross, tax=tax, net=net, pension=pension,
+            pension_fund=_text(data.get("pension_fund"), rules["pension_fund_label"]),
+            issued_by=_name(self.viewer)).save()
+        logger.info("Payslip %s issued for %s by %s", payslip.id, payslip.linking_id, self.viewer["linking_id"])
+        return self.get_payslip(str(payslip.id))
+
+    def cancel(self, payslip_id: str, data: Any) -> Dict[str, Any]:
+        self._require_issuer()
+        payslip = self._get(payslip_id)
+        reason = _text(data.get("reason") if isinstance(data, dict) else None, "The reason", required=True)
+        if payslip.status == CANCELLED:
+            raise ValueError("This payslip is already cancelled")
+        payslip.status = CANCELLED
+        payslip.cancel_reason = reason
+        payslip.cancelled_by = _name(self.viewer)
+        payslip.cancelled_at = datetime.utcnow()
+        payslip.save()
+        logger.info("Payslip %s cancelled by %s", payslip.id, self.viewer["linking_id"])
+        return self.get_payslip(payslip_id)
+
+    @staticmethod
+    def _earning(line: Dict[str, Any]) -> Earning:
+        description = _text(line.get("description"), "What the earnings are for", required=True)
+        if _blank(line.get("hours")) and _blank(line.get("rate")):
+            return Earning(description=description, amount=_number(line.get("amount"), "the amount earned"))
+        hours = _number(line.get("hours"), "the hours")
+        rate = _number(line.get("rate"), "the hourly rate", places=4)
+        return Earning(description=description, hours=hours, rate=rate,
+                       amount=(hours * rate).quantize(CENT, ROUND_HALF_UP))
+
+    # ----- Rules -----
+    def _require_issuer(self) -> None:
+        if not self.can_issue:
+            raise NotAllowedError("Only executive management can do this")
+
+    def _get(self, payslip_id: str) -> Payslip:
+        try:
+            payslip = Payslip.objects(id=ObjectId(payslip_id), company_id=self.company_id).first()
+        except InvalidId:
+            payslip = None
+        # Someone else's payslip gets the same answer as one that doesn't exist
+        if not payslip or not (self.can_issue or payslip.linking_id == self.viewer["linking_id"]):
+            raise LookupError("We couldn't find this payslip")
+        return payslip
+
+    def _employee(self, linking_id: Any, extra: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+        person = self.db[USERS_COLLECTION].find_one(
+            {"linking_id": linking_id, "company_id": self.company_id}, {**STAFF_FIELDS, **(extra or {})},
+        ) if linking_id and isinstance(linking_id, str) else None
+        if not person:
+            raise LookupError("We couldn't find this person in your company")
+        return person
+
+    def _country(self) -> str:
+        company = self.db[BusinessEntity._get_collection_name()].find_one(
+            {"company_id": self.company_id}, {"country": 1}) or {}
+        country = company.get("country") or DEFAULT_COUNTRY
+        if country not in COUNTRIES:
+            raise ValueError(f"Payslips aren't set up for {country} yet")
+        return country
+
+    # ----- Output -----
+    def _list(self, linking_id: str) -> List[Dict[str, Any]]:
+        payslips = Payslip.objects(company_id=self.company_id, linking_id=linking_id)
+        return [self._summary(p) for p in payslips.order_by("-payment_date", "-issued_at")]
+
+    @staticmethod
+    def _summary(payslip: Payslip) -> Dict[str, Any]:
+        return {
+            "id": str(payslip.id),
+            "employee_name": payslip.employee_name,
+            "period_start": payslip.period_start.strftime("%Y-%m-%d"),
+            "period_end": payslip.period_end.strftime("%Y-%m-%d"),
+            "payment_date": payslip.payment_date.strftime("%Y-%m-%d"),
+            "currency": payslip.currency,
+            "gross": str(payslip.gross),
+            "net": str(payslip.net),
+            "status": payslip.status,
+        }
+
+    @staticmethod
+    def _country_details(country: str) -> Dict[str, Any]:
+        rules = COUNTRIES[country]
+        return {
+            **{k: rules[k] for k in ("currency", "locale", "business_number_label", "tax_label",
+                                     "pension_label", "pension_fund_label")},
+            "pension_rate": str(rules["pension_rate"]),
+        }
+
+    @staticmethod
+    def _year_to_date(payslip: Payslip) -> Dict[str, str]:
+        """Totals of the payslips issued here in the same tax year, up to this one."""
+        paid = payslip.payment_date
+        month, day = COUNTRIES[payslip.country]["tax_year_start"]
+        start = datetime(paid.year, month, day)
+        if start > paid:
+            start = datetime(paid.year - 1, month, day)
+        earlier = [
+            p for p in Payslip.objects(
+                company_id=payslip.company_id, linking_id=payslip.linking_id, status=ISSUED,
+                currency=payslip.currency, payment_date__gte=start, payment_date__lte=paid)
+            if (p.payment_date, p.issued_at, p.id) <= (paid, payslip.issued_at, payslip.id)
+        ]
+        return {
+            "from": start.strftime("%Y-%m-%d"),
+            **{f: str(sum((getattr(p, f) for p in earlier), Decimal(0))) for f in ("gross", "tax", "net", "pension")},
+        }
+
+
+SERVICE_EXPORTS = {"PayslipService": PayslipService}
