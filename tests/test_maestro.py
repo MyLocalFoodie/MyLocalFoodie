@@ -4,12 +4,15 @@ import json
 import re
 from types import SimpleNamespace as NS
 
+import mongoengine
 import mongomock
 import pytest
 from mongoengine import connect, disconnect
 
 from app import create_app
 from app.models.chatbot.chatbot_models import ChatSession
+from app.models.chatbot.maestro_models import MaestroUsage
+from app.services.maestro.maestro_costs import Meter
 
 service = importlib.import_module("app.services.maestro.maestro_services")
 API = "/api/v1/maestro"
@@ -25,8 +28,15 @@ def database(monkeypatch):
     disconnect()
     connect("maestro_test", host="mongodb://localhost", mongo_client_class=mongomock.MongoClient)
     ChatSession.drop_collection()
-    for name in ("MAESTRO_DEFAULT_PROVIDER", "MAESTRO_ANTHROPIC_MODEL", "OPENAI_MODEL"):
+    for name in ("MAESTRO_DEFAULT_PROVIDER", "MAESTRO_EXPERT_MODEL", "MAESTRO_EVERYDAY_MODEL"):
         monkeypatch.delenv(name, raising=False)
+    MaestroUsage.drop_collection()
+    db = mongoengine.connection.get_db()
+    db.business_users.drop()
+    db.business_users.insert_many([{
+        "payroll_id": who, "linking_id": f"L-{who}", "role_id": "ADM-MGT-101", "company_id": "C1", "venue_id": "V1",
+    } for who in ("ann", "bob")])
+    monkeypatch.setattr("app.services.maestro.maestro_access_services._get_db", lambda: db)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.setenv("OPENAI_API_KEY", "test")
     yield
@@ -51,11 +61,12 @@ def text(value):
 @pytest.fixture
 def ai(monkeypatch):
     """Stand-ins for the two providers. Each is a list of events; an exception in it is raised."""
-    fake = NS(anthropic=[text("Hello "), text("there")], openai=[text("Backup")], calls=[])
+    fake = NS(anthropic=[text("Hello "), text("there")], openai=[text("Backup")], calls=[], cost=0.01)
 
     def provider(name):
-        def ask(agent_id, history):
+        def ask(agent_id, history, meter):
             fake.calls.append((name, agent_id, history))
+            meter.cost += fake.cost
             for event in getattr(fake, name):
                 if isinstance(event, Exception):
                     raise event
@@ -195,7 +206,8 @@ def test_half_answers_are_not_mixed_or_saved(api, ai, failure):
     assert [c[0] for c in ai.calls] == ["anthropic"] and ChatSession.objects.count() == 0
 
 
-def test_backup_gets_only_recent_history(monkeypatch):
+@pytest.mark.parametrize("agent, model, cost", [("payroll-pro", "gpt-6-sol", 0.0070), ("general", "gpt-6-luna", 0.00035)])
+def test_openai_model_and_cost(monkeypatch, agent, model, cost):
     import openai
     sent = {}
 
@@ -203,14 +215,18 @@ def test_backup_gets_only_recent_history(monkeypatch):
         __enter__ = lambda self: self
         __exit__ = lambda self, *a: None
 
+    def chunk(content=None, usage=None):
+        return NS(choices=[] if usage else [NS(delta=NS(content=content), finish_reason=None)], usage=usage)
+
     def create(**kwargs):
         sent.update(kwargs)
-        return Stream([NS(choices=[NS(delta=NS(content="Yes"), finish_reason=None)]), NS(choices=[]),
-                       NS(choices=[NS(delta=NS(content=None), finish_reason="stop")])])
+        return Stream([chunk("Yes"), chunk(usage=NS(to_dict=lambda: {
+            "prompt_tokens": 1000, "completion_tokens": 500}))])
     monkeypatch.setattr(openai, "OpenAI", lambda **_: NS(chat=NS(completions=NS(create=create))))
-    history = [{"role": "user", "content": "x" * 5000}] * 3
-    assert list(service._ask_openai("general", history)) == [text("Yes")]
-    assert len(sent["messages"]) == 3 and sent["messages"][0]["role"] == "system"
+    meter = Meter()
+    assert list(service._ask_openai(agent, [{"role": "user", "content": "Hi"}], meter)) == [text("Yes")]
+    assert sent["model"] == model and sent["messages"][-1]["content"] == "Hi"
+    assert meter.cost == pytest.approx(cost)
 
 
 # --- Claude ----------------------------------------------------------------
@@ -260,8 +276,8 @@ CITATION = {"type": "web_search_result_location", "url": "https://www.fairwork.g
             "cited_text": "c", "encrypted_index": "i"}
 
 
-def ask():
-    return list(service._ask_claude("payroll-pro", [{"role": "user", "content": "Rate?"}]))
+def ask(agent="payroll-pro", meter=None):
+    return list(service._ask_claude(agent, [{"role": "user", "content": "Rate?"}], meter or Meter()))
 
 
 def test_claude_continues_a_paused_search_and_gives_sources(claude):
@@ -300,3 +316,50 @@ def test_claude_refusal_and_endless_pause_are_explained(claude):
 def test_claude_cut_short_says_so(claude):
     claude.replies = [reply("max_tokens", answer("Long"))]
     assert "cut short" in ask()[-1]["text"]
+
+
+@pytest.mark.parametrize("agent, model", [
+    ("payroll-pro", "claude-opus-5-6"), ("hr-pro", "claude-opus-5-6"), ("finance-pro", "claude-opus-5-6"),
+    ("bas-assistant", "claude-opus-5-6"), ("general", "claude-sonnet-5-6"), ("cuisine-pro", "claude-sonnet-5-6")])
+def test_agents_use_the_model_for_their_level(claude, agent, model):
+    claude.replies = [reply("end_turn", answer("Hi"))]
+    ask(agent)
+    assert claude.requests[0][0]["model"] == model
+
+
+def usage_reply(model, usage, stop_reason="end_turn"):
+    return NS(model=model, stop_reason=stop_reason, content=[NS(text="x" * 3000)], usage=NS(to_dict=lambda: usage))
+
+
+def test_claude_costs():
+    meter = Meter()
+    meter.add_claude(usage_reply("claude-opus-5-6", {
+        "input_tokens": 1000, "output_tokens": 1000, "cache_creation_input_tokens": 1000,
+        "cache_read_input_tokens": 10000, "server_tool_use": {"web_search_requests": 2}}))
+    assert meter.cost == pytest.approx(0.004 + 0.02 + 0.005 + 0.002 + 0.02)
+    # Stopped part way: the text so far is charged
+    meter = Meter()
+    meter.add_claude(usage_reply("claude-sonnet-5-6", {"input_tokens": 0, "output_tokens": 1}, None))
+    assert meter.cost == pytest.approx(0.01)
+    # A declined attempt and its replacement are both charged, each at its own price
+    meter = Meter()
+    meter.add_claude(usage_reply("claude-opus-5", {"input_tokens": 9, "output_tokens": 9, "iterations": [
+        {"type": "message", "model": "claude-opus-5-6", "input_tokens": 1000, "output_tokens": 0},
+        {"type": "fallback_message", "model": "claude-opus-5", "input_tokens": 1000, "output_tokens": 0}]}))
+    assert meter.cost == pytest.approx(0.004 + 0.005)
+
+
+def test_every_default_model_has_a_price():
+    from app.services.maestro.maestro_costs import MODELS, PRICES
+    assert all(model in PRICES for levels in MODELS.values() for _, model in levels.values())
+
+
+def test_stopping_an_answer_still_counts_its_cost(claude, flask_app):
+    claude.replies = [reply("end_turn", answer("Long answer " * 50))]
+    maestro = service.MaestroService("ann")
+    with flask_app.app_context():
+        events = maestro.send({"message": "Hi"})
+        next(events)
+        events.close()
+    usage = MaestroUsage.objects.get()
+    assert 0 < usage.cost < 0.02

@@ -7,8 +7,10 @@ instructions. SHARED_RULES goes in front of them all. To add an agent, add a fil
 Claude answers, and can look things up on the official sites in OFFICIAL_SITES.
 OpenAI is the backup, when Claude isn't set up or fails before it starts to
 answer. It can't look things up. MAESTRO_DEFAULT_PROVIDER=openai swaps the order.
+Each agent's header says which level of model it uses: see maestro_costs.py.
 
-A chat can only be opened by the person who started it.
+A chat can only be opened by the person who started it. Who may ask questions, and
+the monthly limits, are in maestro_access_services.py.
 """
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ from zoneinfo import ZoneInfo
 import yaml
 
 from app.models.chatbot.chatbot_models import ChatSession, ConversationMessage
+from app.services.maestro.maestro_access_services import MaestroAccessService, NotAllowedError
+from app.services.maestro.maestro_costs import Meter, model_for
 
 logger = logging.getLogger(__name__)
 
@@ -38,11 +42,10 @@ CHANNEL = "maestro-agents"  # tells these chats from the older, shared chat log
 
 MAX_MESSAGE_CHARS = 20_000
 MAX_CHAT_MESSAGES = 100
-MAX_ANSWER_TOKENS = 32_000
+MAX_CHAT_CHARS = 120_000  # the whole chat is sent with every question, so long ones cost more
+MAX_ANSWER_TOKENS = 16_000
 MAX_ANSWER_SECONDS = 300
 MAX_RESUMES = 4
-# The backup model can be a small one, such as gpt-4 with room for 8,000 tokens
-BACKUP_HISTORY_CHARS = 8_000
 
 OFFICIAL_SITES = [
     "fairwork.gov.au", "fwc.gov.au", "ato.gov.au", "foodstandards.gov.au",
@@ -108,13 +111,13 @@ def build_instructions(agent_id: str, can_look_up: bool) -> str:
 # ----------------------------------------------------------------------------
 # Models. Each yields {"type": "text"|"status"|"sources", ...} events.
 # ----------------------------------------------------------------------------
-def _ask_claude(agent_id: str, history: List[Dict[str, str]]) -> Iterator[Dict[str, Any]]:
+def _ask_claude(agent_id: str, history: List[Dict[str, str]], meter: Meter) -> Iterator[Dict[str, Any]]:
     import anthropic
 
     client = anthropic.Anthropic(timeout=60, max_retries=1)
     messages: List[Dict[str, Any]] = list(history)
     request: Dict[str, Any] = {
-        "model": os.getenv("MAESTRO_ANTHROPIC_MODEL") or "claude-opus-5-6",
+        "model": model_for("anthropic", _agents()[agent_id]["model"]),
         "max_tokens": MAX_ANSWER_TOKENS,
         "system": build_instructions(agent_id, can_look_up=True),
         "tools": TOOLS,
@@ -129,14 +132,20 @@ def _ask_claude(agent_id: str, history: List[Dict[str, str]]) -> Iterator[Dict[s
 
     for _ in range(MAX_RESUMES + 1):
         with client.beta.messages.stream(messages=messages, **request) as stream:
-            for event in stream:
-                if time.monotonic() > deadline:
-                    raise ChatError("That took too long to answer. Try a narrower question.")
-                if event.type == "content_block_start" and event.content_block.type == "server_tool_use":
-                    yield {"type": "status", "text": "Checking official sites…"}
-                elif event.type == "content_block_delta" and event.delta.type == "text_delta":
-                    yield {"type": "text", "text": event.delta.text}
-            reply = stream.get_final_message()
+            reply = None
+            try:
+                for event in stream:
+                    reply = stream.current_message_snapshot
+                    if time.monotonic() > deadline:
+                        raise ChatError("That took too long to answer. Try a narrower question.")
+                    if event.type == "content_block_start" and event.content_block.type == "server_tool_use":
+                        yield {"type": "status", "text": "Checking official sites…"}
+                    elif event.type == "content_block_delta" and event.delta.type == "text_delta":
+                        yield {"type": "text", "text": event.delta.text}
+                reply = stream.get_final_message()
+            finally:
+                if reply:
+                    meter.add_claude(reply)
 
         for block in reply.content:
             for citation in getattr(block, "citations", None) or []:
@@ -161,28 +170,31 @@ def _ask_claude(agent_id: str, history: List[Dict[str, str]]) -> Iterator[Dict[s
         yield {"type": "sources", "sources": [{"url": u, "title": t} for u, t in sources.items()]}
 
 
-def _ask_openai(agent_id: str, history: List[Dict[str, str]]) -> Iterator[Dict[str, Any]]:
+def _ask_openai(agent_id: str, history: List[Dict[str, str]], meter: Meter) -> Iterator[Dict[str, Any]]:
     from openai import OpenAI
 
-    recent, size = [history[-1]], 0
-    for message in reversed(history[:-1]):
-        size += len(message["content"])
-        if size > BACKUP_HISTORY_CHARS:
-            break
-        recent.insert(0, message)
-
+    model = model_for("openai", _agents()[agent_id]["model"])
+    messages = [{"role": "system", "content": build_instructions(agent_id, can_look_up=False)}, *history]
+    usage, answer_chars = None, 0
     client = OpenAI(timeout=60, max_retries=1)
     stream = client.chat.completions.create(
-        model=os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
-        messages=[{"role": "system", "content": build_instructions(agent_id, can_look_up=False)}, *recent],
+        model=model,
+        messages=messages,
         stream=True,
+        stream_options={"include_usage": True},
+        extra_body={"reasoning_effort": "medium", "max_completion_tokens": MAX_ANSWER_TOKENS},
     )
-    with stream:
-        for chunk in stream:
-            if chunk.choices and chunk.choices[0].delta.content:
-                yield {"type": "text", "text": chunk.choices[0].delta.content}
-            if chunk.choices and chunk.choices[0].finish_reason == "length":
-                yield {"type": "text", "text": "\n\n*This answer was cut short. Ask me to continue.*"}
+    try:
+        with stream:
+            for chunk in stream:
+                usage = chunk.usage or usage
+                if chunk.choices and chunk.choices[0].delta.content:
+                    answer_chars += len(chunk.choices[0].delta.content)
+                    yield {"type": "text", "text": chunk.choices[0].delta.content}
+                if chunk.choices and chunk.choices[0].finish_reason == "length":
+                    yield {"type": "text", "text": "\n\n*This answer was cut short. Ask me to continue.*"}
+    finally:
+        meter.add_openai(model, usage, sum(len(m["content"]) for m in messages), answer_chars)
 
 
 PROVIDERS = {
@@ -207,6 +219,7 @@ class MaestroService:
 
     def __init__(self, payroll_id: str):
         self.payroll_id = payroll_id
+        self.access = MaestroAccessService(payroll_id)
 
     def _chats(self):
         return ChatSession.objects(user_id=self.payroll_id, metadata__channel=CHANNEL)
@@ -245,17 +258,27 @@ class MaestroService:
             raise ValueError("Choose an agent from the list")
 
         history = [{"role": m.role, "content": m.content} for m in self._chat(chat_id).messages] if chat_id else []
-        if len(history) >= MAX_CHAT_MESSAGES:
+        if len(history) >= MAX_CHAT_MESSAGES or sum(len(m["content"]) for m in history) >= MAX_CHAT_CHARS:
             raise ValueError("This chat is full. Start a new one to keep going.")
+        self.access.check()
         return self._answer(chat_id, agent_id, text.strip(), history)
 
     def _answer(self, chat_id: Optional[str], agent_id: str, text: str,
                 history: List[Dict[str, str]]) -> Iterator[Dict[str, Any]]:
+        try:
+            with self.access.spending(agent_id) as meter:
+                yield from self._ask(chat_id, agent_id, text, history, meter)
+        except NotAllowedError as exc:
+            yield {"type": "error", "error": str(exc)}
+
+    def _ask(self, chat_id: Optional[str], agent_id: str, text: str,
+             history: List[Dict[str, str]], meter: Meter) -> Iterator[Dict[str, Any]]:
         answer, sources, provider = "", [], None
         try:
             for provider in available_providers():
                 try:
-                    for event in PROVIDERS[provider][2](agent_id, [*history, {"role": "user", "content": text}]):
+                    for event in PROVIDERS[provider][2](
+                            agent_id, [*history, {"role": "user", "content": text}], meter):
                         if event["type"] == "text":
                             answer += event["text"]
                         elif event["type"] == "sources":

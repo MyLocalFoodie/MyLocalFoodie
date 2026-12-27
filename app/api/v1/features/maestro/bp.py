@@ -4,29 +4,35 @@ from functools import wraps
 
 from flask import Blueprint, Response, g, jsonify, request, stream_with_context
 
+from app.services.maestro.maestro_access_services import MaestroAccessService, NotAllowedError
 from app.services.maestro.maestro_services import MaestroService, available_providers
 from app.utils.auth.decorators import require_auth
 
 bp = Blueprint("maestro", __name__, url_prefix="/api/v1/maestro")
 
 
-def maestro_view(view):
-    """Pass the view a MaestroService for the signed-in person, and report errors as JSON."""
-    @wraps(view)
-    @require_auth
-    def wrapper(**kwargs):
-        payroll_id = g.user.get("payroll_id")
-        if not payroll_id:
-            return jsonify({"error": "Your account isn't linked to a staff record"}), 403
-        try:
-            return view(MaestroService(payroll_id), **kwargs)
-        except ValueError as e:
-            return jsonify({"error": str(e)}), 400
-        except LookupError as e:
-            if type(e) is not LookupError:  # a KeyError or IndexError is a bug
-                raise
-            return jsonify({"error": str(e)}), 404
-    return wrapper
+def view_with(service):
+    """Pass the view this service for the signed-in person, and report errors as JSON."""
+    def decorator(view):
+        @wraps(view)
+        @require_auth
+        def wrapper(**kwargs):
+            try:
+                return view(service(g.user.get("payroll_id")), **kwargs)
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
+            except NotAllowedError as e:
+                return jsonify({"error": str(e)}), 403
+            except LookupError as e:
+                if type(e) is not LookupError:  # a KeyError or IndexError is a bug
+                    raise
+                return jsonify({"error": str(e)}), 404
+        return wrapper
+    return decorator
+
+
+maestro_view = view_with(MaestroService)
+access_view = view_with(MaestroAccessService)
 
 
 @bp.get("/health")
@@ -54,7 +60,7 @@ def chat(maestro):
 @bp.get("/chats")
 @maestro_view
 def list_chats(maestro):
-    return jsonify({"chats": maestro.list_chats()})
+    return jsonify({"chats": maestro.list_chats(), "access": maestro.access.status()})
 
 
 @bp.get("/chats/<chat_id>")
@@ -68,3 +74,24 @@ def get_chat(maestro, chat_id):
 def delete_chat(maestro, chat_id):
     maestro.delete_chat(chat_id)
     return jsonify({"deleted": True})
+
+
+@bp.get("/access")
+@access_view
+def get_access(access):
+    """Query: optionally venue_id, for people who manage more than one venue."""
+    return jsonify(access.overview(request.args.get("venue_id")))
+
+
+@bp.put("/access/people/<person_id>")
+@access_view
+def change_person(access, person_id):
+    """JSON: enabled (true or false), limit (US dollars a month), or both."""
+    return jsonify(access.change_person(person_id, request.get_json(silent=True)))
+
+
+@bp.put("/access/budget")
+@access_view
+def change_budget(access):
+    """JSON: venue_id and limit (US dollars a month)."""
+    return jsonify(access.change_budget(request.get_json(silent=True)))
