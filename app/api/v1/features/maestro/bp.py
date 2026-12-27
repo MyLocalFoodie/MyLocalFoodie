@@ -44,7 +44,7 @@ def health():
 @maestro_view
 def chat(maestro):
     """
-    JSON: message, agent, and chat_id to continue a chat.
+    JSON: message, and agent to start a chat or chat_id to continue one.
 
     Streams one JSON object per line: "text" (a piece of the answer), "status",
     "sources", then "done" (with chat_id) or "error".
@@ -60,7 +60,7 @@ def chat(maestro):
 @bp.get("/chats")
 @maestro_view
 def list_chats(maestro):
-    return jsonify({"chats": maestro.list_chats(), "access": maestro.access.status()})
+    return jsonify({"chats": maestro.list_chats(request.args.get("agent")), "access": maestro.access.status()})
 
 
 @bp.get("/chats/<chat_id>")

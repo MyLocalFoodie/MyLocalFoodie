@@ -30,26 +30,18 @@ def test_every_maestro_control_the_script_uses_is_on_the_page():
     script = (ROOT / "static/js/chatbot/maestro/maestro.js").read_text(encoding="utf-8")
     names = set(re.findall(r"\$\('([\w-]+)'\)", script))
     names |= set(re.findall(r"'(\w+)'", re.search(r"= (\[[^\]]+\])\.map\(\$\)", script).group(1)))
-    assert {"side", "main", "scrim", "avatar"} <= names
+    names |= set(re.findall(r"'(\w+)'", re.search(r"VIEWS = (\[[^\]]+\])", script).group(1)))
+    assert {"side", "main", "scrim", "start", "agents", "agent", "messages"} <= names
     assert not [name for name in names if f'id="maestro-{name}"' not in page]
+    assert 'id="drawer-open"' in (ROOT / "templates/base/main.html").read_text(encoding="utf-8")
 
 
-def test_every_agent_has_an_icon_and_example_questions():
-    page = (ROOT / "templates/chatbot/maestro.html").read_text(encoding="utf-8")
+def test_every_agent_has_example_questions():
     script = (ROOT / "static/js/chatbot/maestro/maestro.js").read_text(encoding="utf-8")
-    agents = [path.stem.replace("_", "-") for path in (ROOT / "app/services/maestro/agents").glob("*.md")]
+    agents = [path.stem for path in (ROOT / "app/services/maestro/agents").glob("*.md")]
     assert len(agents) >= 10
     for agent in agents:
-        assert f"'{agent}': 'fa-" in page, agent
         assert re.search(rf"^    '?{agent}'?: \[", script, re.M), agent
-
-
-def test_agents_are_picked_from_one_search_box():
-    page = (ROOT / "templates/chatbot/maestro.html").read_text(encoding="utf-8")
-    box = re.search(r'<input[^>]*id="maestro-find"[^>]*>', page).group(0)
-    assert 'role="combobox"' in box and 'aria-controls="maestro-options"' in box
-    assert 'id="maestro-options" class="maestro-options" role="listbox"' in page
-    assert "maestro-agents" not in (ROOT / "static/js/chatbot/maestro/maestro.js").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("path, current", [("/resources/", "Home"), ("/resources/restaurant/wines/", "Restaurant")])

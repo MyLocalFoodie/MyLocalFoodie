@@ -100,9 +100,8 @@ def build_instructions(agent_id: str, can_look_up: bool) -> str:
     return "\n\n".join([
         SHARED_RULES,
         LOOKUP_RULES if can_look_up else NO_LOOKUP_RULES,
-        "The person can switch agents from the menu and keep the same chat, so earlier replies may be "
-        "from another agent. If a question belongs to one of these, name the agent to switch to. "
-        f"You can't contact them yourself.\n{others}",
+        "Each chat stays with one agent. If a question belongs to one of these, name the agent to ask. The person "
+        f"can find them under Agents in the menu and start a chat there. You can't contact them yourself.\n{others}",
         agents[agent_id]["instructions"],
         f"Today is {today}.",
     ])
@@ -230,15 +229,21 @@ class MaestroService:
             raise LookupError("That chat wasn't found")
         return chat
 
-    def list_chats(self) -> List[Dict[str, Any]]:
-        chats = self._chats().order_by("-updated_at").limit(20).exclude("messages")
+    @staticmethod
+    def _agent_of(chat: ChatSession) -> str:
+        return chat.active_persona if chat.active_persona in _agents() else DEFAULT_AGENT
+
+    def list_chats(self, agent_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """The latest chats, with every agent or just one."""
+        found = self._chats().filter(active_persona=agent_id) if agent_id else self._chats()
+        chats = found.order_by("-updated_at").limit(20).exclude("messages")
         return [{"id": c.session_id, "title": c.metadata.get("title") or "Chat"} for c in chats]
 
     def get_chat(self, chat_id: str) -> Dict[str, Any]:
         chat = self._chat(chat_id)
         return {
             "id": chat.session_id,
-            "agent": chat.active_persona if chat.active_persona in _agents() else DEFAULT_AGENT,
+            "agent": self._agent_of(chat),
             "messages": [{"role": m.role, "text": m.content, "sources": m.sources, "agent": m.persona}
                          for m in chat.messages],
         }
@@ -257,7 +262,11 @@ class MaestroService:
         if not isinstance(agent_id, str) or agent_id not in _agents():
             raise ValueError("Choose an agent from the list")
 
-        history = [{"role": m.role, "content": m.content} for m in self._chat(chat_id).messages] if chat_id else []
+        history = []
+        if chat_id:
+            chat = self._chat(chat_id)
+            agent_id = self._agent_of(chat)  # a chat stays with its agent
+            history = [{"role": m.role, "content": m.content} for m in chat.messages]
         if len(history) >= MAX_CHAT_MESSAGES or sum(len(m["content"]) for m in history) >= MAX_CHAT_CHARS:
             raise ValueError("This chat is full. Start a new one to keep going.")
         self.access.check()

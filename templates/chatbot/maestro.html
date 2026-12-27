@@ -6,60 +6,69 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/maestro.css') }}">
 {% endblock %}
 
-{% set icons = {
-  'general': 'fa-comments', 'cuisine-pro': 'fa-utensils', 'operations-pro': 'fa-clipboard-list',
-  'finance-pro': 'fa-chart-line', 'hr-pro': 'fa-user-friends', 'payroll-pro': 'fa-money-check-alt',
-  'bas-assistant': 'fa-file-invoice-dollar', 'stocktake-assistant': 'fa-boxes',
-  'report-generator': 'fa-chart-bar', 'template-editor': 'fa-file-signature',
-} %}
-
 {% block main %}
 <main id="maestro-app" class="maestro-page" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}">
   <h1 class="sr-only">Maestro</h1>
 
   {# Beside the chat on wide screens; slides in over it on narrower ones #}
-  <aside id="maestro-side" class="maestro-side" aria-label="Your chats">
+  <aside id="maestro-side" class="maestro-side" aria-label="Menu">
     <div class="maestro-side-top">
-      <h2>Your chats</h2>
-      <button type="button" id="maestro-side-close" class="maestro-icon maestro-narrow" aria-label="Close your chats"><i class="fas fa-times" aria-hidden="true"></i></button>
+      <h2>Maestro</h2>
+      <button type="button" id="maestro-side-close" class="maestro-icon maestro-narrow" aria-label="Close menu"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
-    <button type="button" class="maestro-new" data-new-chat><i class="fas fa-plus" aria-hidden="true"></i> New chat</button>
+    <nav aria-label="Maestro">
+      <a href="#"><i class="fas fa-plus" aria-hidden="true"></i> New chat</a>
+      <a href="#agents"><i class="fas fa-th-large" aria-hidden="true"></i> Agents</a>
+    </nav>
+    <h3>Recent chats</h3>
     <ul id="maestro-chats" class="maestro-chats"></ul>
     <div class="maestro-side-foot">
-      <p id="maestro-manage" hidden><a href="{{ url_for('navigation.maestro_access') }}"><i class="fas fa-cog" aria-hidden="true"></i> Manage access and spending</a></p>
+      <a id="maestro-manage" href="{{ url_for('navigation.maestro_access') }}" hidden>Manage access and spending</a>
       <p>Only you can see your chats.</p>
+      <div>
+        <button type="button" id="maestro-app-menu"><i class="fas fa-bars" aria-hidden="true"></i> MyLocalFoodie menu</button>
+        {% include "components/_theme_toggle.html" %}
+      </div>
     </div>
   </aside>
   <div id="maestro-scrim" class="maestro-scrim" hidden></div>
 
   <section id="maestro-main" class="maestro" aria-label="Chat">
     <header>
-      <button type="button" id="maestro-side-open" class="maestro-icon maestro-narrow" aria-label="Your chats" aria-expanded="false" aria-controls="maestro-side"><i class="fas fa-history" aria-hidden="true"></i></button>
-      <span id="maestro-avatar" class="maestro-avatar" aria-hidden="true"></span>
-      <div class="maestro-who">
-        <label for="maestro-find" class="sr-only">Who do you want to ask? Type to search</label>
-        <input type="text" id="maestro-find" placeholder="Type to find an agent" role="combobox" aria-expanded="false" aria-controls="maestro-options" aria-autocomplete="list" aria-describedby="maestro-summary" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <i class="fas fa-chevron-down" aria-hidden="true"></i>
-        {# Holds the choice. People use the search box above it #}
-        <select id="maestro-agent" aria-label="Agent" hidden>
-          {% for group in agents|map(attribute='group')|unique %}
-          <optgroup label="{{ group }}">
-            {% for agent in agents|selectattr('group', 'equalto', group) %}
-            <option value="{{ agent.id }}" data-summary="{{ agent.summary }}" data-icon="{{ icons.get(agent.id, 'fa-comments') }}"{% if agent.id == 'general' %} selected{% endif %}>{{ agent.name }}</option>
-            {% endfor %}
-          </optgroup>
-          {% endfor %}
-        </select>
-        <p id="maestro-summary"></p>
-        <div id="maestro-options" class="maestro-options" role="listbox" aria-label="Agents" hidden></div>
-        <p id="maestro-found" class="sr-only" role="status"></p>
-      </div>
-      <button type="button" class="maestro-icon maestro-narrow" data-new-chat aria-label="New chat"><i class="fas fa-edit" aria-hidden="true"></i></button>
+      <button type="button" id="maestro-side-open" class="maestro-icon maestro-narrow" aria-label="Menu" aria-expanded="false" aria-controls="maestro-side"><i class="fas fa-bars" aria-hidden="true"></i></button>
+      <a id="maestro-current" class="maestro-current" href="#agents"></a>
+      <a id="maestro-again" class="maestro-icon" href="#" aria-label="New chat with this agent" title="New chat with this agent"><i class="fas fa-edit" aria-hidden="true"></i></a>
     </header>
 
-    <div id="maestro-messages" class="maestro-messages" role="log" aria-label="Messages" tabindex="0"></div>
+    <div id="maestro-start" class="maestro-view maestro-start">
+      <h2>How can I help{% if session.get('user', {}).get('first_name') %}, {{ session['user']['first_name'] }}{% endif %}?</h2>
+    </div>
 
-    <div class="maestro-foot">
+    <div id="maestro-agents" class="maestro-view" hidden>
+      <h2>Agents</h2>
+      <label for="maestro-find" class="sr-only">Find an agent</label>
+      <input type="text" id="maestro-find" placeholder="Type to find an agent" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="maestro-found" class="sr-only" role="status"></p>
+      <ul id="maestro-list" class="maestro-list">
+        {% for agent in agents %}
+        <li><a href="#agent/{{ agent.id }}" data-agent="{{ agent.id }}"><strong>{{ agent.name }}</strong><span>{{ agent.summary }}</span></a></li>
+        {% endfor %}
+      </ul>
+      <p id="maestro-none" hidden>No agent matches. <a href="#">Ask Maestro</a> instead.</p>
+    </div>
+
+    <div id="maestro-agent" class="maestro-view" hidden>
+      <h2 id="maestro-name"></h2>
+      <p id="maestro-summary"></p>
+      <h3>Try asking</h3>
+      <div id="maestro-examples" class="maestro-examples"></div>
+      <h3>Your chats</h3>
+      <ul id="maestro-agent-chats" class="maestro-chats"></ul>
+    </div>
+
+    <div id="maestro-messages" class="maestro-view" role="log" aria-label="Messages" tabindex="0" hidden></div>
+
+    <div id="maestro-foot" class="maestro-foot">
       <p id="maestro-status" class="maestro-status" role="status"></p>
       <p id="maestro-blocked" class="maestro-blocked" role="status"></p>
       <form id="maestro-form">
@@ -67,7 +76,7 @@
         <textarea id="maestro-input" rows="1" maxlength="20000"></textarea>
         <button type="submit" id="maestro-send" aria-label="Send"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
       </form>
-      <p class="maestro-hint">Maestro can make mistakes, so check anything important. Leave out tax file numbers, bank details and medical details.</p>
+      <p class="maestro-hint">Check important answers. Leave out tax, bank and medical details.</p>
     </div>
   </section>
 </main>
