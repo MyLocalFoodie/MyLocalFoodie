@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/ui/theme_pref.js') }}"></script>
   {% from "macros/csp.html" import script_nonce, style_nonce, csp_meta_tag %}
   {{ csp_meta_tag() }}
 

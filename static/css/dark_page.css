@@ -1,11 +1,15 @@
-/* Page background and default text in dark mode. Loaded after each base template's own styles.
-   Uses the media query, like Tailwind's dark: classes, so text and background always change together. */
-@media (prefers-color-scheme: dark) {
-  body, .app-background { background-color: #111827; }
-  .dark .panel { background-color: #1f2937; }
-  /* style.css gives every h1 and h2 a near-black colour */
-  h1, h2 { color: inherit; }
-  /* Boxes with no dark version stay white, so their text stays dark. :where() lets any text colour class win. */
-  :where(.bg-white:not([class*="dark:bg-"])),
-  button:where(.bg-white:not([class*="dark:bg-"])) { color: #111827; }
-}
+/* Page background and default text in dark mode, and the switch for it. Loaded after each base template's own styles.
+   Follows the .dark class, like Tailwind's dark: classes, so text and background always change together.
+   :where() keeps these rules as weak as they would be without it, so other styles can still override them. */
+:where(.dark) body, :where(.dark) .app-background { background-color: #111827; }
+.dark .panel { background-color: #1f2937; }
+/* style.css gives every h1 and h2 a near-black colour */
+:where(.dark) h1, :where(.dark) h2 { color: inherit; }
+/* Boxes with no dark version stay white, so their text stays dark. :where() lets any text colour class win. */
+:where(.dark .bg-white:not([class*="dark:bg-"])),
+button:where(.dark .bg-white:not([class*="dark:bg-"])) { color: #111827; }
+
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 9999px; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
+.theme-toggle:hover { background-color: rgb(107 114 128 / .2); }
+.theme-toggle:focus-visible { outline: 3px solid #60a5fa; outline-offset: 1px; }
+.dark .theme-toggle .fa-moon, html:not(.dark) .theme-toggle .fa-sun { display: none; }

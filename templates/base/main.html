@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" class="h-full antialiased">
 <head>
+  <!-- Light or dark; must run before anything shows -->
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/ui/theme_pref.js') }}"></script>
   {% from 'macros/csp.html' import csp_meta_tag, style_nonce %}
 
   <!-- Meta -->
@@ -195,6 +197,7 @@
           <span class="hidden sm:inline">
             {{ session.get('user', {}).get('preferred_name') or session.get('user', {}).get('first_name') or 'User' }}
           </span>
+          {% include "components/_theme_toggle.html" %}
           <i class="fas fa-user-circle text-2xl" aria-hidden="true"></i>
         </div>
       </div>
@@ -467,23 +470,8 @@
 
   </div>
 
-  <!-- JavaScript: Dark Mode & Drawer Functionality -->
+  <!-- JavaScript: Drawer Functionality -->
   <script nonce="{{ csp_nonce() }}">
-    // Dark mode preference (system preference detection)
-    (function applyTheme() {
-      const root = document.documentElement;
-      const theme = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.classList.toggle('dark', theme === 'dark' || (!theme && prefersDark));
-    })();
-
-    // Update dark mode on system preference change
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!localStorage.getItem('theme')) {
-        document.documentElement.classList.toggle('dark', e.matches);
-      }
-    });
-
     // Drawer functionality
     (function initDrawer() {
       const drawer = document.getElementById('drawer');
