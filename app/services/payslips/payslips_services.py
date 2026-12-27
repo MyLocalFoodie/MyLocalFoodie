@@ -1,9 +1,9 @@
 """
 Payslips: who can see and issue them, and how the totals are worked out.
 
-Everyone sees their own payslips. Executives (EXE) also issue, see and cancel
-payslips for anyone in their company, the same rule as for pay details in the
-staff directory.
+Everyone sees their own payslips. Executives (EXE) and the payroll and finance
+roles in PAYROLL_ROLES also issue, see and cancel payslips for anyone in their
+company, whatever that person's level.
 
 Tax is entered by the person issuing the payslip, not worked out here.
 """
@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from bson import ObjectId
 from bson.errors import InvalidId
+from mongoengine.errors import NotUniqueError
 
 from app.models.business_entities.companies_models import BusinessEntity
 from app.models.payslips.payslips_models import CANCELLED, ISSUED, Deduction, Earning, Payslip
@@ -27,6 +28,15 @@ logger = logging.getLogger(__name__)
 
 SERVICE_NAMESPACE = "payslips"
 SERVICE_PRIORITY = 100
+
+# From load_role_mappings() in app/utils/onboarding/onboarding_helper_utils.py
+PAYROLL_ROLES = {
+    "ADM-SRM-101",  # Finance Director
+    "ADM-MGT-101",  # Finance Manager
+    "ADM-DPM-101",  # Finance Supervisor
+    "ADM-DPM-108",  # Payroll Supervisor
+    "ADM-EMP-104",  # Payroll Administrator
+}
 
 MAX_LINES = 30
 MAX_TEXT = 100
@@ -103,7 +113,8 @@ class PayslipService:
             raise NotAllowedError("Your account isn't linked to an active staff record")
         self.viewer = viewer
         self.company_id = viewer["company_id"]
-        self.can_issue = ((viewer.get("role_id") or "").split("-") + [""])[1] == "EXE"
+        role_id = viewer.get("role_id") or ""
+        self.can_issue = role_id in PAYROLL_ROLES or (role_id.split("-") + [""])[1] == "EXE"
 
     # ----- Reading -----
     def get_overview(self) -> Dict[str, Any]:
@@ -188,10 +199,6 @@ class PayslipService:
         paid = _date(data.get("payment_date"), "the payment date")
         if end < start:
             raise ValueError("The pay period ends before it starts")
-        if Payslip.objects(company_id=self.company_id, linking_id=person["linking_id"], status=ISSUED,
-                           period_start=start, period_end=end, payment_date=paid).first():
-            raise ValueError("They already have a payslip for this pay period and payment date. "
-                             "To replace it, cancel that one first.")
 
         business_number = re.sub(r"\s", "", _text(data.get("business_number"), rules["business_number_label"]))
         if business_number and not rules["is_business_number"](business_number):
@@ -231,7 +238,12 @@ class PayslipService:
             pay_type=pay_type, annual_rate=annual_rate, earnings=earnings, deductions=deductions,
             gross=gross, tax=tax, net=net, pension=pension,
             pension_fund=_text(data.get("pension_fund"), rules["pension_fund_label"]),
-            issued_by=_name(self.viewer)).save()
+            issued_by=_name(self.viewer))
+        try:
+            payslip.save()
+        except NotUniqueError:  # the model's unique index
+            raise ValueError("They already have a payslip for this pay period and payment date. "
+                             "To replace it, cancel that one first.") from None
         logger.info("Payslip %s issued for %s by %s", payslip.id, payslip.linking_id, self.viewer["linking_id"])
         return self.get_payslip(str(payslip.id))
 
@@ -262,7 +274,7 @@ class PayslipService:
     # ----- Rules -----
     def _require_issuer(self) -> None:
         if not self.can_issue:
-            raise NotAllowedError("Only executive management can do this")
+            raise NotAllowedError("Only executive management, payroll and finance can do this")
 
     def _get(self, payslip_id: str) -> Payslip:
         try:

@@ -2,8 +2,10 @@
 import mongomock
 import pytest
 from mongoengine import connect, disconnect
+from pymongo.errors import DuplicateKeyError
 
 from app import create_app
+from app.api.v1.features.onboarding.services.employee_onboarding_service import get_role_name_by_id
 from app.models.business_entities.companies_models import BusinessEntity
 from app.models.payslips.payslips_models import Payslip
 from app.services.payslips import pay_countries
@@ -98,7 +100,7 @@ def test_only_the_employee_and_their_executives_can_see_a_payslip(api):
         assert api(who).json["mine"] == []
 
 
-def test_only_executives_can_issue_and_cancel(api):
+def test_managers_and_staff_cannot_issue_or_cancel(api):
     slip = issue(api).json
     for who in ("senior", "manager", "cook"):
         overview = api(who).json
@@ -108,6 +110,27 @@ def test_only_executives_can_issue_and_cancel(api):
         assert api(who, "POST", f"/{slip['id']}/cancel", json={"reason": "x"}).status_code == 403
     assert api("cook", path=f"/{slip['id']}").json["can_cancel"] is False
     assert Payslip.objects.get().status == "issued"
+
+
+@pytest.mark.parametrize("role_id, role", [
+    ("ADM-SRM-101", "Finance Director"), ("ADM-MGT-101", "Finance Manager"), ("ADM-DPM-101", "Finance Supervisor"),
+    ("ADM-DPM-108", "Payroll Supervisor"), ("ADM-EMP-104", "Payroll Administrator"),
+])
+def test_payroll_and_finance_can_issue_for_anyone_in_their_company(api, db, role_id, role):
+    assert get_role_name_by_id(role_id) == role
+    db.business_users.insert_one(person("payroll", "EMP", role_id=role_id))
+    assert "L-exec" in [p["id"] for p in api("payroll").json["staff"]]
+    slip = issue(api, "payroll", employee_id="L-exec").json
+    assert slip["issued_by"] == "Payroll Test"
+    assert api("payroll", "POST", f"/{slip['id']}/cancel", json={"reason": "x"}).json["status"] == "cancelled"
+    assert issue(api, "payroll", employee_id="L-rival").status_code == 404
+
+
+@pytest.mark.parametrize("role_id", ["ADM-SRM-104", "ADM-MGT-102", "ADM-SDM-101", "ADM-EMP-101", "BOH-EMP-104", "", None])
+def test_other_roles_cannot_issue(api, db, role_id):
+    db.business_users.insert_one(person("other", "EMP", role_id=role_id))
+    assert api("other").json["can_issue"] is False
+    assert issue(api, "other").status_code == 403
 
 
 def test_companies_are_separate(api):
@@ -171,6 +194,16 @@ def test_cancelled_payslip_stays_visible_and_can_be_replaced(api):
     assert issue(api).status_code == 200
     assert sorted(p["status"] for p in api("cook").json["mine"]) == ["cancelled", "issued"]
     assert api("cook", path=f"/{slip['id']}").json["cancel_reason"] == "Wrong hours"
+
+
+def test_the_database_refuses_a_second_issued_payslip_for_the_same_pay(api, db):
+    issue(api)
+    index = [i for i in db.payslips.index_information().values() if i.get("unique") and len(i["key"]) == 5]
+    assert index[0]["partialFilterExpression"] == {"status": "issued"}
+    copy = db.payslips.find_one({}, {"_id": 0})
+    with pytest.raises(DuplicateKeyError):
+        db.payslips.insert_one(dict(copy))
+    db.payslips.insert_one({**copy, "status": "cancelled"})
 
 
 def test_payslips_cannot_be_edited_or_deleted(api):

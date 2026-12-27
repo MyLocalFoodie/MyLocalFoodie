@@ -69,5 +69,13 @@ class Payslip(me.Document):
     meta = {
         "collection": "payslips",
         "strict": False,
-        "indexes": [("company_id", "linking_id", "-payment_date")],
+        "indexes": [
+            ("company_id", "linking_id", "-payment_date"),
+            # One issued payslip per pay, even if two people issue it at the same moment
+            {
+                "fields": ["company_id", "linking_id", "period_start", "period_end", "payment_date"],
+                "unique": True,
+                "partialFilterExpression": {"status": ISSUED},
+            },
+        ],
     }
