@@ -179,7 +179,7 @@
     items.forEach((it) => {
       const li = document.createElement("li");
       li.className =
-        "px-3 py-2 cursor-pointer hover:bg-amber-600 hover:text-white text-sm flex justify-between items-center";
+        "px-3 py-2 cursor-pointer row-hover text-sm flex justify-between items-center";
       li.setAttribute("role", "option");
       li.setAttribute("data-name", it.name);
       if (it.type) li.setAttribute("data-type", it.type);

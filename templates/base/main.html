@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" class="h-full antialiased">
 <head>
+  <!-- Light or dark; must run before anything shows -->
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/ui/theme_pref.js') }}"></script>
   {% from 'macros/csp.html' import csp_meta_tag, style_nonce %}
 
   <!-- Meta -->
@@ -123,21 +125,10 @@
     .nav-link-hover {
       transition: all 0.15s;
     }
-    .nav-link-hover:hover,
-    .nav-link-hover:focus {
-      background-color: #d97706 !important;
-      color: #fff !important;
-      font-weight: 500 !important;
-    }
 
     /* Logout button hover/focus states */
     .logout-button {
       transition: all 0.2s;
-    }
-    .logout-button:hover,
-    .logout-button:focus {
-      background-color: #ef4444 !important;
-      color: #fff !important;
     }
 
     /* Responsive reduced motion */
@@ -149,6 +140,9 @@
     }
   </style>
 
+  <!-- Dark mode page background; must come after the styles above -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_page.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -193,6 +187,7 @@
           <span class="hidden sm:inline">
             {{ session.get('user', {}).get('preferred_name') or session.get('user', {}).get('first_name') or 'User' }}
           </span>
+          {% include "components/_theme_toggle.html" %}
           <i class="fas fa-user-circle text-2xl" aria-hidden="true"></i>
         </div>
       </div>
@@ -212,6 +207,7 @@
     </div>
 
     <!-- Main Content Area: Two-Panel Layout -->
+    {% block main %}
     <main class="flex flex-col px-4 sm:px-6 py-6">
 
       <!-- Panels Container: Responsive Flex Layout -->
@@ -238,6 +234,7 @@
         </section>
       </div>
     </main>
+    {% endblock %}
 
     <!-- Modals -->
     {% block modals %}{% endblock %}
@@ -465,23 +462,8 @@
 
   </div>
 
-  <!-- JavaScript: Dark Mode & Drawer Functionality -->
+  <!-- JavaScript: Drawer Functionality -->
   <script nonce="{{ csp_nonce() }}">
-    // Dark mode preference (system preference detection)
-    (function applyTheme() {
-      const root = document.documentElement;
-      const theme = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.classList.toggle('dark', theme === 'dark' || (!theme && prefersDark));
-    })();
-
-    // Update dark mode on system preference change
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!localStorage.getItem('theme')) {
-        document.documentElement.classList.toggle('dark', e.matches);
-      }
-    });
-
     // Drawer functionality
     (function initDrawer() {
       const drawer = document.getElementById('drawer');

@@ -1,0 +1,30 @@
+{% extends "base/resources_base.html" %}
+
+{% block title %}Search Resources | Le Repertoire{% endblock %}
+
+{% block left_panel_content %}
+<h2>Search</h2>
+<p><a class="resource-text-link" href="{{ url_for('navigation.resources') }}">Back to all resources</a></p>
+{% endblock %}
+
+{% block main_panel %}
+<div class="resource-page">
+  {% if not query %}
+  <h2>What are you looking for?</h2>
+  <p>Type a word in the search box, such as "wine" or "first aid".</p>
+  {% elif not results %}
+  <h2>No results for "{{ query }}"</h2>
+  <p>Try a shorter or different word, or choose a category above.</p>
+  {% else %}
+  <h2>{{ results|length }} result{{ 's' if results|length != 1 }} for "{{ query }}"</h2>
+  <div class="resource-grid">
+    {% for page in results %}
+    <a class="resource-result" href="{{ url_for(page.endpoint) }}">
+      <h3>{{ page.title }}</h3>
+      <p>{{ page.category }}</p>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

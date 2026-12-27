@@ -135,7 +135,7 @@
       // Handle 404 gracefully (endpoint not implemented yet)
       if (resp.status === 404) {
         previewEl.innerHTML = `
-          <div class="text-center text-gray-500 py-4">
+          <div class="text-center text-gray-500 dark:text-gray-400 py-4">
             <i class="fas fa-calendar-alt text-2xl mb-2"></i>
             <p class="text-sm">Calendar integration coming soon</p>
           </div>`;
@@ -146,7 +146,7 @@
       const events = (await safeJson(resp)) || [];
       if (!Array.isArray(events) || events.length === 0) {
         previewEl.innerHTML = `
-          <div class="text-center text-gray-500 py-4">
+          <div class="text-center text-gray-500 dark:text-gray-400 py-4">
             <p>No upcoming events</p>
           </div>`;
         return;
@@ -166,7 +166,7 @@
     } catch (err) {
       // Gracefully show unavailable message instead of error
       previewEl.innerHTML = `
-        <div class="text-center text-gray-500 py-4">
+        <div class="text-center text-gray-500 dark:text-gray-400 py-4">
           <p class="text-sm">Calendar unavailable</p>
         </div>`;
     }

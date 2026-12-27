@@ -63,24 +63,10 @@
     font-weight:500;
   }
   .tab-button[aria-selected='true'] {
-    background-color:#f59e0b !important;
+    background-color:#7e22ce !important;
     color:#fff !important;
-    border-color:#f59e0b;
+    border-color:#7e22ce;
   }
-
-  /* Button styling consistency */
-  .btn-cancel {
-    background-color:#ef4444;
-    color:#fff;
-    font-weight:500;
-  }
-  .btn-cancel:hover { background-color:#dc2626; }
-  .btn-save {
-    background-color:#10b981;
-    color:#fff;
-    font-weight:500;
-  }
-  .btn-save:hover { background-color:#059669; }
 
   /* Dark mode adjustments */
   .dark .lr-title { color:#f3f4f6; }
@@ -179,7 +165,7 @@
     <button
       type="button"
       id="openIngredientsModal"
-      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 hover:bg-amber-600 hover:text-white focus:bg-green-600 focus:text-white font-medium py-2 px-4 rounded transition-colors"
+      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 button-main-hover font-medium py-2 px-4 rounded transition-colors"
       aria-label="Add Ingredients"
     >
       <span class="flex items-center">
@@ -189,7 +175,7 @@
     <button
       type="button"
       id="openInstructionsModal"
-      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 hover:bg-amber-600 hover:text-white focus:bg-green-600 focus:text-white font-medium py-2 px-4 rounded transition-colors"
+      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 button-main-hover font-medium py-2 px-4 rounded transition-colors"
       aria-label="Add Instructions"
     >
       <span class="flex items-center">
@@ -199,7 +185,7 @@
     <button
       type="button"
       id="addrecipeImage"
-      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 hover:bg-amber-600 hover:text-white focus:bg-green-600 focus:text-white font-medium py-2 px-4 rounded transition-colors"
+      class="w-full flex items-center justify-center bg-white dark:bg-gray-700 text-slate-600 dark:text-gray-200 button-main-hover font-medium py-2 px-4 rounded transition-colors"
       aria-label="Add Image"
     >
       <span class="flex items-center">
@@ -290,14 +276,14 @@
   <div class="flex gap-4 pt-2">
     <button
       type="button"
-      class="btn-cancel flex-1 rounded-md border-transparent bg-slate-200 text-black hover:border-red-600 hover:bg-red-600 hover:text-white font-medium py-2 transition-colors"
+      class="btn-cancel button-plain flex-1 rounded-md font-medium py-2 transition-colors"
       aria-label="Cancel Recipe"
     >
       CANCEL
     </button>
     <button
       type="button"
-      class="btn-save flex-1 rounded-md border-transparent bg-slate-200 text-black py-2 transition-colors"
+      class="btn-save button-plain flex-1 rounded-md py-2 transition-colors"
       aria-label="Save Recipe"
     >
       SAVE RECIPE

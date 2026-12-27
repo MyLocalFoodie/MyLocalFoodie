@@ -1,0 +1,31 @@
+/* Page background and default text in dark mode, and the switch for it. Loaded after each base template's own styles.
+   Follows the .dark class, like Tailwind's dark: classes, so text and background always change together.
+   :where() keeps these rules as weak as they would be without it, so other styles can still override them. */
+:where(.dark) body, :where(.dark) .app-background { background-color: #111827; }
+.dark .panel { background-color: #1f2937; }
+/* style.css gives every h1 and h2 a near-black colour */
+:where(.dark) h1, :where(.dark) h2 { color: inherit; }
+/* Boxes with no dark version stay white, so their text stays dark, and the browser draws
+   their form fields light to match. :where() lets any text colour class win. */
+:where(.dark .bg-white:not([class*="dark:bg-"])),
+button:where(.dark .bg-white:not([class*="dark:bg-"])) { color: #111827; color-scheme: light; }
+/* style.css makes every form field white, so give the ones with light text a dark background */
+input[type="text"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)), input[type="number"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)),
+input[type="email"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)), input[type="password"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)),
+textarea:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)), select:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)) { background-color: #374151; }
+
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 9999px; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
+.theme-toggle:hover { background-color: rgb(107 114 128 / .2); }
+.theme-toggle:focus-visible { outline: 3px solid #60a5fa; outline-offset: 1px; }
+.dark .theme-toggle .fa-moon, html:not(.dark) .theme-toggle .fa-sun { display: none; }
+
+/* Browsers give every dialog black text, so the menu needs its own */
+.dark #drawer { color: #f3f4f6; }
+
+/* Light / Dark / System default on the settings page. Legend floats so it sits on the same row. */
+.theme-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.theme-choice legend { float: left; margin-right: auto; }
+.theme-choice label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+@media (max-width: 639px) { .theme-choice legend { width: 100%; } }
+.theme-choice input { width: 1.15rem; height: 1.15rem; accent-color: #7e22ce; }
+.dark .theme-choice input { color-scheme: dark; accent-color: #c084fc; }

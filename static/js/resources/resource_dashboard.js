@@ -8,7 +8,6 @@
  *   - Dynamic content loading via AJAX
  *   - Sidebar navigation with dropdown menus
  *   - Accessibility enhancements
- *   - Search functionality
  *   - Loading indicators and error handling
  *   - Support for subcategories with proper navigation
  *
@@ -105,7 +104,6 @@
   document.addEventListener('DOMContentLoaded', function() {
     initSidebar();
     initCarousel();
-    initSearch();
     initNavigation();
     initAccessibility();
     
@@ -121,6 +119,7 @@
     const items = document.querySelectorAll('.carousel-item');
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
     const container = document.querySelector('.carousel-container');
     const indicatorsContainer = document.querySelector('.carousel-indicators');
     
@@ -135,6 +134,7 @@
     const totalItems = items.length;
     let autoSlideInterval;
     let isPaused = false;
+    let isStopped = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     
     // Touch tracking variables
     let startX = 0;
@@ -153,9 +153,8 @@
       for (let i = 0; i < totalItems; i++) {
         const indicator = document.createElement('button');
         indicator.classList.add('indicator');
-        indicator.setAttribute('role', 'tab');
         indicator.setAttribute('aria-label', `Go to slide ${i + 1}`);
-        indicator.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+        indicator.type = 'button';
         indicator.dataset.index = i;
         
         if (i === 0) {
@@ -180,6 +179,7 @@
           // Remove all position classes first
           item.classList.remove('active', 'left', 'right', 'far-left', 'far-right');
           item.setAttribute('aria-hidden', 'true');
+          item.inert = true;
           
           // Calculate relative positions accounting for wrapping
           const diff = (index - currentIndex + totalItems) % totalItems;
@@ -188,6 +188,7 @@
           if (diff === 0) {
             item.classList.add('active');
             item.setAttribute('aria-hidden', 'false');
+            item.inert = false;
           } else if (diff === 1 || diff === -(totalItems-1)) {
             item.classList.add('right');
           } else if (diff === 2 || diff === -(totalItems-2)) {
@@ -203,11 +204,11 @@
         const indicators = document.querySelectorAll('.indicator');
         indicators.forEach((indicator, index) => {
           indicator.classList.toggle('active', index === currentIndex);
-          indicator.setAttribute('aria-selected', index === currentIndex ? 'true' : 'false');
+          indicator.setAttribute('aria-current', index === currentIndex ? 'true' : 'false');
         });
         
-        // Announce to screen readers
-        announceSlide(currentIndex + 1, totalItems);
+        // Announce to screen readers, but not every few seconds while it moves by itself
+        if (isPaused || isStopped) announceSlide(currentIndex + 1, totalItems);
       } catch (error) {
         console.error('Error updating carousel:', error);
       }
@@ -253,7 +254,7 @@
       }
       
       autoSlideInterval = setInterval(() => {
-        if (!isPaused) {
+        if (!isPaused && !isStopped) {
           nextSlide();
         }
       }, 4000); // 4 second interval
@@ -325,7 +326,7 @@
      */
     function handleKeyDown(e) {
       // Only handle keyboard navigation when carousel is in view
-      if (!isElementInViewport(container)) return;
+      if (!isElementInViewport(container) || e.target.closest('input, textarea, select, dialog')) return;
       
       if (e.key === 'ArrowRight') {
         nextSlide();
@@ -366,8 +367,22 @@
       });
     }
     
+    if (pauseBtn) {
+      const showPaused = () => {
+        pauseBtn.setAttribute('aria-label', isStopped ? 'Play' : 'Pause');
+        pauseBtn.firstElementChild.className = `fas ${isStopped ? 'fa-play' : 'fa-pause'}`;
+      };
+      pauseBtn.addEventListener('click', () => {
+        isStopped = !isStopped;
+        showPaused();
+      });
+      showPaused();
+    }
+
     // Set up carousel container event listeners
     if (container) {
+      container.addEventListener('focusin', () => { isPaused = true; });
+      container.addEventListener('focusout', () => { isPaused = false; });
       container.addEventListener('mouseenter', () => {
         isPaused = true;
       });
@@ -628,48 +643,6 @@
   }
 
   /**
-   * Search Functionality
-   */
-  function initSearch() {
-    const searchInput = document.querySelector('input[placeholder="Search resources..."]');
-    if (!searchInput) return;
-    
-    searchInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') {
-        performSearch(this.value.trim());
-      }
-    });
-    
-    function performSearch(query) {
-      if (!query) return;
-      
-      showSpinner();
-      
-      fetch(`/resources/search?q=${encodeURIComponent(query)}`)
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`Search failed with status ${response.status}`);
-          }
-          return response.text();
-        })
-        .then(html => {
-          const mainContent = document.getElementById("main-content") || document.getElementById("rightLower");
-          if (mainContent) {
-            mainContent.innerHTML = html;
-          } else {
-            console.error('Main content element not found.');
-          }
-        })
-        .catch(err => {
-          showErrorMessage(`Search error: ${err.message}`);
-        })
-        .finally(() => {
-          hideSpinner();
-        });
-    }
-  }
-
-  /**
    * Accessibility Enhancements
    */
   function initAccessibility() {
@@ -695,7 +668,7 @@
     function addSkipToContent() {
       const skipLink = document.createElement('a');
       skipLink.href = '#main-content';
-      skipLink.className = 'sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:p-2 focus:bg-indigo-600 focus:text-white';
+      skipLink.className = 'sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:p-2 button-main';
       skipLink.textContent = 'Skip to main content';
       
       document.body.insertBefore(skipLink, document.body.firstChild);
@@ -877,7 +850,7 @@
     if (!errorEl) {
       errorEl = document.createElement('div');
       errorEl.id = 'error-message';
-      errorEl.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-3 rounded shadow-lg z-50 hidden';
+      errorEl.className = 'fixed top-4 right-4 fill-error px-4 py-3 rounded shadow-lg z-50 hidden';
       errorEl.innerHTML = `
         <div class="flex items-center">
           <div class="mr-2">
