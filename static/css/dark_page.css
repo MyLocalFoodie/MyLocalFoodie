@@ -26,5 +26,6 @@ textarea:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([cla
 .theme-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
 .theme-choice legend { float: left; margin-right: auto; }
 .theme-choice label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+@media (max-width: 639px) { .theme-choice legend { width: 100%; } }
 .theme-choice input { width: 1.15rem; height: 1.15rem; accent-color: #7e22ce; }
 .dark .theme-choice input { color-scheme: dark; accent-color: #c084fc; }
