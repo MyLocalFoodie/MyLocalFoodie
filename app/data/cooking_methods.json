@@ -1,0 +1,144 @@
+[
+  {
+    "name": "Baking",
+    "description": "Cooking food in an oven using dry heat, typically for breads, pastries, and casseroles.",
+    "min": 120,
+    "max": 230,
+    "usual": "160-200"
+  },
+  {
+    "name": "Roasting",
+    "description": "Cooking food in an oven or on a spit with dry heat, often for meats and vegetables to develop rich flavours.",
+    "min": 150,
+    "max": 230,
+    "usual": "180-200"
+  },
+  {
+    "name": "Grilling",
+    "description": "Cooking food on a metal grate over an open flame or heat source, imparting a smoky flavour.",
+    "min": 175,
+    "max": 290,
+    "usual": "200-260"
+  },
+  {
+    "name": "Broiling (overhead grill)",
+    "description": "Cooking food under direct, high heat in an oven, often used for quick cooking or browning.",
+    "min": 260,
+    "max": 290,
+    "usual": "260-280"
+  },
+  {
+    "name": "Boiling",
+    "description": "Cooking food in liquid at its boiling point, typically for pasta, vegetables, or stocks.",
+    "min": 100,
+    "max": 100,
+    "usual": "100"
+  },
+  {
+    "name": "Simmering",
+    "description": "Cooking food in liquid just below the boiling point, often for soups, stews, or sauces.",
+    "min": 85,
+    "max": 95,
+    "usual": "90-95"
+  },
+  {
+    "name": "Poaching",
+    "description": "Gently cooking food in liquid at a low temperature, ideal for delicate foods like eggs or fish.",
+    "min": 70,
+    "max": 85,
+    "usual": "75-80"
+  },
+  {
+    "name": "Steaming",
+    "description": "Cooking food with steam from boiling water, preserving nutrients in vegetables and fish.",
+    "min": 100,
+    "max": 100,
+    "usual": "100"
+  },
+  {
+    "name": "Frying (Pan-Frying)",
+    "description": "Cooking food in a small amount of hot oil or fat in a pan, often for meats or vegetables.",
+    "min": 160,
+    "max": 190,
+    "usual": "170-180"
+  },
+  {
+    "name": "Deep-Frying",
+    "description": "Cooking food fully submerged in hot oil, used for crispy textures like fried chicken or fries.",
+    "min": 175,
+    "max": 190,
+    "usual": "180-190"
+  },
+  {
+    "name": "Sautéing",
+    "description": "Quickly cooking food in a small amount of oil or butter over high heat, often for vegetables or meats.",
+    "min": 150,
+    "max": 190,
+    "usual": "160-180"
+  },
+  {
+    "name": "Braising",
+    "description": "Cooking food slowly in a small amount of liquid after searing, ideal for tougher cuts of meat.",
+    "min": 120,
+    "max": 150,
+    "usual": "130-140"
+  },
+  {
+    "name": "Stewing",
+    "description": "Cooking food slowly in a large amount of liquid, typically for hearty dishes like stews.",
+    "min": 85,
+    "max": 95,
+    "usual": "90-95"
+  },
+  {
+    "name": "Sous vide",
+    "description": "Cooking food in a sealed bag in a precisely controlled water bath for consistent results.",
+    "min": 55,
+    "max": 85,
+    "usual": "55-65",
+    "note": "See the safety rules above."
+  },
+  {
+    "name": "Smoking (Hot)",
+    "description": "Cooking food with heat and smoke, often for meats or fish to add flavour.",
+    "min": 80,
+    "max": 120,
+    "usual": "90-110"
+  },
+  {
+    "name": "Smoking (Cold)",
+    "description": "Exposing food to smoke without significant heat, used for curing or flavouring.",
+    "min": 20,
+    "max": 30,
+    "usual": "25-30",
+    "note": "Doesn't cook the food or make it safe."
+  },
+  {
+    "name": "Blanching",
+    "description": "Briefly boiling food and then plunging it into ice water, often for vegetables to preserve colour and texture.",
+    "min": 100,
+    "max": 100,
+    "usual": "100"
+  },
+  {
+    "name": "Caramelising",
+    "description": "Heating sugar or foods with natural sugars to develop a sweet, nutty flavour, often for onions or desserts.",
+    "min": 110,
+    "max": 170,
+    "usual": "150-160"
+  },
+  {
+    "name": "Tempering (Chocolate)",
+    "description": "Heating and cooling chocolate to specific temperatures to achieve a smooth, glossy finish.",
+    "min": 27,
+    "max": 45,
+    "usual": "30-32"
+  },
+  {
+    "name": "Barbecuing",
+    "description": "Cooking food slowly over low, indirect heat, often with smoke, for tender, flavourful results.",
+    "min": 100,
+    "max": 150,
+    "usual": "110-130"
+  }
+]

@@ -63,6 +63,9 @@ def test_every_resource_route_renders(app):
     ("/resources/kitchen/butchery/", "Beef Catalogue"),
     ("/resources/kitchen/butchery/beef", "catalogue-grid"),
     ("/resources/restaurant/wines_dashboard.html", "Sparkling Wines"),
+    ("/resources/kitchen/", "/resources/kitchen/cooking_methods"),
+    ("/resources/kitchen/cooking_methods", "80 to 120°C"),
+    ("/resources/employment/fair_work", "Casual Employment Information Statement"),
     ("/resources/compliance/rsa", "Content coming soon"),
 ])
 def test_resource_page_content(app, path, text):

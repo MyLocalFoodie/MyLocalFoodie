@@ -1,0 +1,45 @@
+{% extends "base/dashboard_base.html" %}
+
+{% block title %}Cooking Methods{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resource_page.css') }}">
+<div class="resource-page">
+  <a href="{{ url_for('resources.resources_kitchen.kitchen_dashboard') }}">Back to Kitchen</a>
+  <h1>Cooking Methods</h1>
+
+  {# From Safe Food Australia, 3rd edition, Appendix 4: poultry, and sous vide foods #}
+  <section class="resource-warning">
+    <h2>Sous vide safety</h2>
+    <p>Food cooked slowly in a vacuum bag can grow dangerous bacteria if it isn't hot enough. Follow these rules whatever the recipe says.</p>
+    <ul>
+      <li>Set the water bath to at least <strong>55°C</strong>, so the surface of the meat reaches at least 54.5°C.</li>
+      <li>Don't let the food spend more than <strong>6 hours</strong> below 54.5°C while it cooks.</li>
+      <li>Cook poultry thoroughly. An inside temperature of <strong>75°C</strong> is the general rule.</li>
+      <li>Don't use minced, tenderised, rolled or reformed meat.</li>
+      <li>Use thin portions, which heat and cool faster.</li>
+      <li>Check the water and the food with an accurate probe thermometer.</li>
+      <li>Serve straight away, or chill quickly in an ice slurry.</li>
+    </ul>
+    <small>From <a href="https://www.foodstandards.gov.au/sites/default/files/publications/SiteAssets/Pages/safefoodaustralia3rd16/Appendix%204%20-%20Foods%20requiring%20special%20care.pdf" target="_blank" rel="noopener">Safe Food Australia, Appendix 4</a>. Your state's food authority may have extra rules.</small>
+  </section>
+
+  <section>
+    <h2>Usual temperatures</h2>
+    <p>These are the temperatures of the oven, oil, water or grill, not the inside of the food.</p>
+    <table>
+      <thead><tr><th scope="col">Method</th><th scope="col">What it is</th><th scope="col">Usual</th><th scope="col">Range</th></tr></thead>
+      <tbody>
+        {% for m in methods %}
+        <tr>
+          <th scope="row">{{ m.name }}</th>
+          <td>{{ m.description }}{% if m.note %} <strong>{{ m.note }}</strong>{% endif %}</td>
+          <td class="resource-number" data-label="Usual">{{ m.usual|replace("-", " to ") }}°C</td>
+          <td class="resource-number" data-label="Range">{{ m.min if m.min == m.max else m.min ~ " to " ~ m.max }}°C</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
