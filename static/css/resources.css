@@ -1,0 +1,113 @@
+/* Resource Centre: one layout for every screen. The top bar, information card and main panel are the
+   same at every width; they sit side by side when there is room and stack when there isn't. */
+.resources {
+  --surface: #fff; --soft: #f3f4f6; --line: #e5e7eb; --field: #6b7280; --text: #111827; --muted: #4b5563; --accent: #7e22ce;
+  display: grid; grid-template: "top" "side" "main" 1fr "about" / minmax(0, 1fr);
+  gap: 1rem; width: 100%; max-width: 100rem; min-height: calc(100dvh - 6.4rem); margin: 0 auto; padding: 1rem; color: var(--text);
+}
+.dark .resources { --surface: #1f2937; --soft: #374151; --line: #4b5563; --field: #9ca3af; --text: #f3f4f6; --muted: #d1d5db; --accent: #d8b4fe; }
+.resources :focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+.resource-card { min-width: 0; border-radius: .75rem; background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.resource-card :is(h1, h2, h3, legend, label) { color: var(--text); }
+.resource-card p { color: var(--muted); }
+.resources a.resource-text-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent); text-decoration: underline; }
+
+/* Top bar: Home and the seven categories fill a 4 x 2 grid on phones, one row on wider screens */
+#rightUpper { grid-area: top; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding: .5rem; }
+#categoryNav { display: contents; }
+.resources a.resource-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 3.5rem; padding: .35rem .1rem; border-radius: .5rem; color: var(--text); font-size: .75rem; font-weight: 500; white-space: nowrap; }
+.resource-tab i { font-size: 1.15rem; }
+.dark .resource-tab:not([aria-current]) i { filter: brightness(1.6); }
+.resources a.resource-tab:hover { background: var(--soft); }
+.resources a.resource-tab[aria-current] { background: #7e22ce; color: #fff; }
+.resource-tab[aria-current] i { color: #fff; }
+.resource-search { position: relative; grid-column: 1 / -1; margin-top: .25rem; }
+.resource-search input[type="search"] { width: 100%; height: 2.75rem; padding: 0 3rem 0 .9rem; border: 1px solid var(--field); border-radius: .5rem; background: var(--surface); color: var(--text); font-size: 1rem; }
+.resource-search input::placeholder { color: var(--muted); opacity: 1; }
+.resource-search button { position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem; color: var(--muted); }
+
+/* Information card */
+#leftPanel { grid-area: side; padding: 1rem; text-align: center; }
+#leftPanel h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+#leftPanel h2 { margin: .1rem 0 .25rem; font-size: 1.5rem; font-weight: 700; }
+#leftPanel:has(.resource-banner) { position: relative; padding: 0; overflow: hidden; }
+.resource-banner { width: 100%; height: 4.5rem; object-fit: cover; }
+.resource-filters ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; }
+.resource-filters label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.resource-filters input { width: 1.15rem; height: 1.15rem; accent-color: #7e22ce; }
+.resource-about { grid-area: about; padding: 1.25rem; line-height: 1.6; }
+.resource-about h2 { margin-bottom: .5rem; font-family: inherit; font-size: 1.05rem; font-weight: 700; }
+.resource-about p + p { margin-top: .75rem; }
+
+/* Main panel */
+#rightLower { grid-area: main; display: flex; flex-direction: column; overflow: hidden; }
+.resource-page { padding: 1.25rem 1rem; }
+.resource-page > h2 { margin-bottom: 1rem; font-size: 1.5rem; font-weight: 700; }
+.resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: .75rem; }
+.resource-result { padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; }
+.resource-result h3 { color: var(--text); font-weight: 600; }
+.resource-result p { margin-top: .25rem; font-size: .9rem; }
+.resources a.resource-result { display: block; color: var(--text); }
+.resources a.resource-result:hover { border-color: var(--accent); background: var(--soft); }
+
+.carousel-container { position: relative; display: flex; flex: 1; flex-direction: column; overflow: hidden; container-type: inline-size; touch-action: pan-y; }
+/* The tiles share one grid cell, so the track is always tall enough for the longest one */
+.carousel-track { display: grid; flex: 1; align-items: center; justify-items: center; padding: 1rem 0; }
+.carousel-item { position: relative; display: grid; grid-area: 1 / 1; width: min(27.5rem, 80cqw); height: 100%; max-height: 32rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: 0 10px 20px rgb(0 0 0 / .12); opacity: 0; transform: scale(.7); transition: transform .5s cubic-bezier(.25, .46, .45, .94), opacity .5s; pointer-events: none; }
+.carousel-item.active { z-index: 20; opacity: 1; transform: none; pointer-events: auto; }
+.carousel-item.left { z-index: 10; opacity: 1; transform: translateX(-45%) scale(.88); }
+.carousel-item.right { z-index: 10; opacity: 1; transform: translateX(45%) scale(.88); }
+.carousel-item.far-left { z-index: 5; opacity: 1; transform: translateX(-85%) scale(.76); }
+.carousel-item.far-right { z-index: 5; opacity: 1; transform: translateX(85%) scale(.76); }
+.tile-content { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.25rem; text-align: center; transition: opacity .5s; }
+.carousel-item:not(.active) .tile-content { opacity: .3; }
+.carousel-item h2 { margin-bottom: .5rem; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.carousel-item p { margin-bottom: 1.25rem; padding: 0; font-size: 1rem; line-height: 1.5; }
+.category-icon { margin-bottom: 1rem; color: var(--category-color); font-size: 2.5rem; }
+.dark .category-icon { color: color-mix(in srgb, var(--category-color) 55%, #fff); }
+.category-border::after { position: absolute; bottom: 0; left: 15%; width: 70%; height: 4px; border-radius: 2px; background: var(--category-color); content: ""; }
+.resource-soon { padding: .75rem 2rem; border: 1px solid var(--field); border-radius: 9999px; color: var(--muted); font-weight: 600; }
+
+/* Always visible, so they work without a mouse */
+.carousel-controls { display: flex; align-items: center; justify-content: center; gap: .25rem; padding: 0 .5rem .75rem; }
+.carousel-btn { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); }
+.carousel-btn:hover { background: var(--soft); }
+.carousel-indicators { display: flex; }
+.indicator { display: grid; place-items: center; width: 1.5rem; height: 2.75rem; }
+.indicator::before { width: .6rem; height: .6rem; border-radius: 50%; background: var(--field); content: ""; opacity: .6; }
+.indicator.active::before { background: var(--accent); opacity: 1; transform: scale(1.3); }
+
+/* On category pages the category is the title */
+#leftPanel:not(:has(.resource-banner)) h1 { color: var(--muted); font-family: inherit; font-size: .85rem; font-weight: 500; }
+
+@media (max-width: 22.4rem) { .resources a.resource-tab { font-size: .66rem; } }
+
+/* On stacked layouts the title sits on the banner to save height */
+@media (max-width: 63.99rem) {
+  #leftPanel:has(.resource-banner)::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .8), rgb(0 0 0 / .35)); content: ""; }
+  #leftPanel:has(.resource-banner) h1 { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; padding: 1.25rem; color: #fff; font-size: 1.75rem; }
+}
+@media (min-width: 40rem) {
+  #rightUpper { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .resources a.resource-tab { font-size: .8rem; }
+  .resource-banner { height: 6.5rem; }
+  .carousel-container { min-height: 32rem; }
+  .carousel-item h2 { font-size: 1.75rem; }
+  .category-icon { font-size: 3.5rem; }
+  .tile-content { padding: 2.5rem; }
+}
+@media (min-width: 64rem) {
+  .resources { grid-template: "top top" "side main" "about main" 1fr / 18rem minmax(0, 1fr); }
+  #leftPanel:has(.resource-banner) h1 { padding: 1.25rem 1rem; }
+  .resource-banner { height: 11rem; }
+  .resource-filters ul { flex-direction: column; }
+  #rightLower:has(.carousel-container) { align-self: start; height: max(30rem, 100dvh - 12rem); }
+  .carousel-container { min-height: 0; }
+}
+@media (min-width: 80rem) {
+  #rightUpper { display: flex; align-items: center; justify-content: space-between; }
+  .resources a.resource-tab { flex-direction: row; gap: .5rem; min-height: 2.75rem; padding: 0 .75rem; font-size: .9rem; }
+  .resource-tab i { font-size: 1rem; }
+  .resource-search { width: 15rem; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .carousel-item, .tile-content { transition: none; } }

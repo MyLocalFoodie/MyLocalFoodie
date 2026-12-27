@@ -28,10 +28,11 @@ from flask import (
     abort,
     current_app,
     render_template,
+    request,
     send_from_directory,
     url_for,
 )
-from jinja2 import TemplateNotFound
+from jinja2 import TemplateNotFound, nodes
 
 # -----------------------------#
 #   Registry metadata fields   #
@@ -145,10 +146,42 @@ def resource_center():
         current_app.logger.error(f"Error in resource center: {str(e)}")
         return render_template("errors/500.html", error=str(e)), 500
 
+def searchable_pages() -> list[dict]:
+    """
+    Every resource page, with the title and text of the tile that links to it.
+    Pages without a tile are named after their URL.
+    """
+    env = current_app.jinja_env
+    tiles = {}
+    for name in env.list_templates(filter_func=lambda n: n.startswith("resources/") and n.endswith("_dashboard.html")):
+        for node in env.parse(env.loader.get_source(env, name)[0]).find_all(nodes.Assign):
+            if getattr(node.target, "name", None) == "tiles":
+                tiles.update({tile["endpoint"]: tile for tile in node.node.as_const() if tile["endpoint"]})
+
+    pages = {}
+    for rule in current_app.url_map.iter_rules():
+        parts = rule.rule.strip("/").split("/")[1:]
+        if (not rule.endpoint.startswith("resources.") or rule.arguments
+                or rule.endpoint in ("resources.resource_center", "resources.search_resources")):
+            continue
+        tile = tiles.get(rule.endpoint, {})
+        names = [part.replace("_", " ").title() for part in parts]
+        pages[rule.endpoint] = {
+            "endpoint": rule.endpoint,
+            "title": tile.get("title") or names[-1],
+            "category": " / ".join(names[:-1]) or "Category",
+            "text": " ".join([tile.get("title", ""), tile.get("text", ""), *names]).lower(),
+        }
+    return sorted(pages.values(), key=lambda page: page["title"])
+
 @resource.route("/search")
 def search_resources():
-    """Search through resources (not implemented yet)."""
-    return render_resource("resources/search_results.html")
+    """Resource pages whose name or description has every word typed, best matches first."""
+    query = request.args.get("q", "").strip()[:100]
+    words = query.lower().split()
+    results = [p for p in searchable_pages() if all(w in p["text"] for w in words)] if words else []
+    results.sort(key=lambda page: not all(w in page["title"].lower() for w in words))
+    return render_template("resources/search_results.html", query=query, results=results)
 
 @resource.route("/government")
 def government():

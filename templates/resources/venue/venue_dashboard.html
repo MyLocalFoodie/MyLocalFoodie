@@ -1,35 +1,13 @@
-{% extends "base/dashboard_base.html" %}
+{# templates/resources/venue/venue_dashboard.html #}
+{% extends "resources/_category_base.html" %}
 
-{% block title %}Venue Resources{% endblock %}
-
-{% block content %}
-<div class="mb-6">
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Venue Resources</h1>
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <a href="{{ url_for('navigation.resources_venue_emergency') }}"
-       class="bg-white dark:bg-gray-800 rounded shadow p-6 hover:shadow-lg transition-shadow">
-      <div class="text-center">
-        <i class="fas fa-first-aid text-3xl text-red-500 mb-3" aria-hidden="true"></i>
-        <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-1">Emergency Procedures</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Access emergency protocols and safety documentation.</p>
-      </div>
-    </a>
-    <a href="{{ url_for('navigation.resources_venue_history') }}"
-       class="bg-white dark:bg-gray-800 rounded shadow p-6 hover:shadow-lg transition-shadow">
-      <div class="text-center">
-        <i class="fas fa-landmark text-3xl text-blue-500 mb-3" aria-hidden="true"></i>
-        <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-1">Venue History</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Learn about the history and heritage of the venue.</p>
-      </div>
-    </a>
-    <a href="{{ url_for('navigation.resources_venue_sequence') }}"
-       class="bg-white dark:bg-gray-800 rounded shadow p-6 hover:shadow-lg transition-shadow">
-      <div class="text-center">
-        <i class="fas fa-list-ol text-3xl text-green-500 mb-3" aria-hidden="true"></i>
-        <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-1">Service Sequence</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Review the standard service sequence and procedures.</p>
-      </div>
-    </a>
-  </div>
-</div>
-{% endblock %}
+{% set page_title = "Venue" %}
+{% set page_summary = "Emergency procedures, venue history and service sequence" %}
+{% set tiles = [
+  {"title": "Emergency Procedures", "icon": "fa-first-aid", "color": "#dc2626", "endpoint": "resources.resources_venue.emergency",
+   "text": "Access emergency protocols and safety documentation."},
+  {"title": "Venue History", "icon": "fa-landmark", "color": "#2563eb", "endpoint": "resources.resources_venue.history",
+   "text": "Learn about the history and heritage of the venue."},
+  {"title": "Service Sequence", "icon": "fa-list-ol", "color": "#047857", "endpoint": "resources.resources_venue.sequence",
+   "text": "Review the standard service sequence and procedures."},
+] %}

@@ -1,40 +1,34 @@
 {% extends "base/resources_base.html" %}
 
-{% block content %}
-<!-- This template directly embeds content from left_panel_content.html and carousel_items.html -->
-<!-- No need to load them dynamically from static files anymore -->
+{% block left_panel_content %}
+<img class="resource-banner" src="https://filedn.eu/lE855A3mjRAJf2IrQIzr3U0/library%20image.png" alt="">
 {% endblock %}
 
-{% block left_panel_content %}
-<div class="text-center">
-  <img
-    src="https://filedn.eu/lE855A3mjRAJf2IrQIzr3U0/library%20image.png"
-    alt="Resource Centre Banner"
-    class="w-full h-60 object-cover mb-4 rounded-t-lg"
-  />
-  <p class="mt-2 text-gray-700 text-lg">
-    <strong>Your Essential Resource for Hospitality Compliance</strong><br>
+{% block about_panel %}
+<section class="resource-card resource-about">
+  <h2>Your Essential Resource for Hospitality Compliance</h2>
+  <p>
     Providing easy access to the key documents and regulations every
     hospitality business needs to stay compliant. From food safety and
     alcohol service laws to staff management policies and health and
     safety standards, this is your one-stop resource for up-to-date
     industry guidelines.
   </p>
-  <p class="mt-2 text-gray-700 text-lg">
+  <p>
     With comprehensive coverage of tax requirements, management
     procedures, and both state and federal regulations, the library
     ensures you're always informed and ready to operate efficiently.
     It empowers you to run your business with confidence anywhere, anytime.
   </p>
-</div>
+</section>
 {% endblock %}
 
 {% block carousel_items %}
 <div class="carousel-item active category-compliance" data-index="0" role="group" aria-roledescription="slide" aria-label="1 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-clipboard-check category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Compliance</h2>
-    <p class="text-gray-600 mb-6 px-4">Access compliance resources including first aid, food safety, occupational health & safety, and responsible service of alcohol documentation.</p>
+    <h2>Compliance</h2>
+    <p>Access compliance resources including first aid, food safety, occupational health & safety, and responsible service of alcohol documentation.</p>
     <a href="{{ url_for('resources.resources_compliance.compliance_dashboard') }}"
        class="resource-link">
       View Resources
@@ -45,8 +39,8 @@
 <div class="carousel-item right category-employment" data-index="1" role="group" aria-roledescription="slide" aria-label="2 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-users category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Employment</h2>
-    <p class="text-gray-600 mb-6 px-4">Access employment resources including payroll information, fair work policies, department-specific job descriptions, and employment forms.</p>
+    <h2>Employment</h2>
+    <p>Access employment resources including payroll information, fair work policies, department-specific job descriptions, and employment forms.</p>
     <a href="{{ url_for('resources.resources_employment.employment_dashboard') }}"
        class="resource-link">
       View Resources
@@ -57,8 +51,8 @@
 <div class="carousel-item far-right category-kitchen" data-index="2" role="group" aria-roledescription="slide" aria-label="3 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-utensils category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Kitchen</h2>
-    <p class="text-gray-600 mb-6 px-4">Access kitchen resources including butchery guides, operational forms, and seasonal produce information to support back-of-house operations.</p>
+    <h2>Kitchen</h2>
+    <p>Access kitchen resources including butchery guides, operational forms, and seasonal produce information to support back-of-house operations.</p>
     <a href="{{ url_for('resources.resources_kitchen.kitchen_dashboard') }}"
        class="resource-link">
       View Resources
@@ -69,8 +63,8 @@
 <div class="carousel-item far-left category-restaurant" data-index="3" role="group" aria-roledescription="slide" aria-label="4 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-glass-martini-alt category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Restaurant</h2>
-    <p class="text-gray-600 mb-6 px-4">Access restaurant resources including guides for spirits, wines, aperitifs, beers, and cocktails to support front-of-house beverage service.</p>
+    <h2>Restaurant</h2>
+    <p>Access restaurant resources including guides for spirits, wines, aperitifs, beers, and cocktails to support front-of-house beverage service.</p>
     <a href="{{ url_for('resources.resources_restaurant.restaurant_dashboard') }}"
        class="resource-link">
       View Resources
@@ -81,8 +75,8 @@
 <div class="carousel-item left category-suppliers" data-index="4" role="group" aria-roledescription="slide" aria-label="5 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-truck category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Suppliers</h2>
-    <p class="text-gray-600 mb-6 px-4">Access supplier information for kitchen and restaurant operations including contact details, ordering procedures, and delivery schedules.</p>
+    <h2>Suppliers</h2>
+    <p>Access supplier information for kitchen and restaurant operations including contact details, ordering procedures, and delivery schedules.</p>
     <a href="{{ url_for('resources.resources_suppliers.suppliers_dashboard') }}"
        class="resource-link">
       View Resources
@@ -93,8 +87,8 @@
 <div class="carousel-item far-right category-venue" data-index="5" role="group" aria-roledescription="slide" aria-label="6 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-building category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Venue</h2>
-    <p class="text-gray-600 mb-6 px-4">Access venue information including emergency procedures, venue history, and service sequence documentation for operational consistency.</p>
+    <h2>Venue</h2>
+    <p>Access venue information including emergency procedures, venue history, and service sequence documentation for operational consistency.</p>
     <a href="{{ url_for('resources.resources_venue.venue_dashboard') }}"
        class="resource-link">
       View Resources
@@ -105,8 +99,8 @@
 <div class="carousel-item far-left category-government" data-index="6" role="group" aria-roledescription="slide" aria-label="7 of 7">
   <div class="tile-content category-border">
     <i class="fas fa-landmark category-icon"></i>
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Government Resources</h2>
-    <p class="text-gray-600 mb-6 px-4">Access government regulations, tax information, and licensing requirements relevant to food service and hospitality operations.</p>
+    <h2>Government Resources</h2>
+    <p>Access government regulations, tax information, and licensing requirements relevant to food service and hospitality operations.</p>
     <a href="{{ url_for('resources.government') }}"
        class="resource-link">
       View Resources

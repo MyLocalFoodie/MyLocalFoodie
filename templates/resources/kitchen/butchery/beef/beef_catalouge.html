@@ -5,24 +5,22 @@
 {% block title %}Beef Catalogue | Le Repertoire{% endblock %}
 
 {% block left_panel_content %}
-<fieldset class="mb-6">
-  <legend class="text-lg font-semibold mb-2">Primals</legend>
+<h2>Beef Catalogue</h2>
+<fieldset class="resource-filters">
+  <legend class="sr-only">Primals</legend>
   <ul>
     {% for value, label in [("CHUCK", "Chuck"), ("RIB", "Rib"), ("SHORTLOIN", "Short Loin")] %}
-    <li>
-      <input class="mr-2" id="primal-{{ value|lower }}" type="checkbox" value="{{ value }}" />
-      <label for="primal-{{ value|lower }}">{{ label }}</label>
-    </li>
+    <li><label><input type="checkbox" value="{{ value }}"> {{ label }}</label></li>
     {% endfor %}
   </ul>
 </fieldset>
-<p><a class="text-indigo-600 hover:underline" href="{{ url_for('resources.resources_kitchen.resources_kitchen_butchery.butchery_dashboard') }}">Back to Butchery</a></p>
+<p><a class="resource-text-link" href="{{ url_for('resources.resources_kitchen.resources_kitchen_butchery.butchery_dashboard') }}">Back to Butchery</a></p>
 {% endblock %}
 
 {% block main_panel %}
-<div class="p-6 overflow-auto">
-  <h2 class="text-2xl font-bold text-gray-800 mb-4">Beef Catalogue</h2>
-  <div id="catalogue-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4" aria-live="polite"></div>
+<div class="resource-page">
+  <h2>Cuts</h2>
+  <div id="catalogue-grid" class="resource-grid" aria-live="polite"></div>
 </div>
 {% endblock %}
 

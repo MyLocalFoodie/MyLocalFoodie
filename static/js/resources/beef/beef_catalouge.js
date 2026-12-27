@@ -40,11 +40,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // Render cards
     data.forEach((item) => {
       const card = document.createElement("div");
-      card.className = "bg-white shadow-md p-4";
+      card.className = "resource-result";
 
       card.innerHTML = `
-        <h3 class="mt-2 font-semibold">${item.name}</h3>
-        <p class="text-gray-500">${item.category}</p>
+        <h3>${item.name}</h3>
+        <p>${item.category}</p>
       `;
 
       catalogueGrid.appendChild(card);
