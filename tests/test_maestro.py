@@ -2,6 +2,7 @@
 import importlib
 import json
 import re
+from pathlib import Path
 from types import SimpleNamespace as NS
 
 import mongoengine
@@ -364,3 +365,12 @@ def test_stopping_an_answer_still_counts_its_cost(claude, flask_app):
         events.close()
     usage = MaestroUsage.objects.get()
     assert 0 < usage.cost < 0.02
+
+
+def test_every_agent_has_an_icon_and_example_questions():
+    root = Path(__file__).resolve().parent.parent
+    page = (root / "templates/chatbot/maestro.html").read_text(encoding="utf-8")
+    script = (root / "static/js/chatbot/maestro/maestro.js").read_text(encoding="utf-8")
+    for path in (root / "app/services/maestro/agents").glob("*.md"):
+        assert f"'{path.stem}': 'fa-" in page, path.stem
+        assert re.search(rf"^    '?{path.stem}'?: \[", script, re.M), path.stem

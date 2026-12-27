@@ -13,6 +13,7 @@
     'operations-pro': ['Write an opening checklist for the kitchen', 'How many staff do I need for 120 covers?', 'How can I speed up table turnover?'],
     'finance-pro': ['What food cost percentage should I aim for?', 'Help me build a weekly budget', 'How do I work out my break-even point?'],
     'hr-pro': ['How do I run a probation review?', 'What should a warning letter include?', 'Write interview questions for a sous chef'],
+    'fair-work': ['Which award covers my café?', 'What breaks are staff entitled to?', 'How much notice do I give when ending a job?'],
     'payroll-pro': ['How do Sunday penalty rates work?', 'What goes into a final pay?', 'When is overtime payable?'],
     'bas-assistant': ['Which purchases have no GST?', 'Set up a BAS worksheet for this quarter', 'What do I need before I start my BAS?'],
     'stocktake-assistant': ['Set up a stocktake sheet for the bar', 'How do I work out stock variance?', 'Help me set par levels for dairy'],
