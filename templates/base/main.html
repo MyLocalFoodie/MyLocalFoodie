@@ -149,6 +149,8 @@
     }
   </style>
 
+  <!-- Dark mode page background; must come after the styles above -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_page.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 

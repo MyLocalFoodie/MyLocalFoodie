@@ -1,0 +1,11 @@
+/* Page background and default text in dark mode. Loaded after each base template's own styles.
+   Uses the media query, like Tailwind's dark: classes, so text and background always change together. */
+@media (prefers-color-scheme: dark) {
+  body, .app-background { background-color: #111827; }
+  .dark .panel { background-color: #1f2937; }
+  /* style.css gives every h1 and h2 a near-black colour */
+  h1, h2 { color: inherit; }
+  /* Boxes with no dark version stay white, so their text stays dark. :where() lets any text colour class win. */
+  :where(.bg-white:not([class*="dark:bg-"])),
+  button:where(.bg-white:not([class*="dark:bg-"])) { color: #111827; }
+}
