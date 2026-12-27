@@ -168,15 +168,18 @@
       event.preventDefault();
       const changed = changes();
       if (!Object.keys(changed).length) { show(message, 'Nothing has changed.'); return; }
+      const sent = inputs.map((input) => input.value);
       button.disabled = true;
       show(message, 'Saving…');
       try {
         const saved = await api(path(), 'PATCH', changed);
         // Update only this section, so unsaved typing in another one isn't lost
         profile = saved;
-        inputs.forEach((input) => { input.value = read(input.name); });
+        // and leave alone anything typed here while it was saving
+        const typedSince = inputs.filter((input, i) => input.value !== sent[i]);
+        inputs.forEach((input) => { if (!typedSince.includes(input)) input.value = read(input.name); });
         content.querySelector('[data-photo]').replaceChildren(photoSection());
-        show(message, 'Saved.');
+        show(message, typedSince.length ? 'Saved. Save again to keep what you typed since.' : 'Saved.');
       } catch (error) {
         show(message, error.message, true);
       } finally {
