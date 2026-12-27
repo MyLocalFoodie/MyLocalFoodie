@@ -23,12 +23,13 @@ from __future__ import annotations
 
 import os
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Dict, Iterable, Optional
 
-import bcrypt
 import mongoengine as me
 from bson import ObjectId
+
+from app.utils.security.passwordManager_utils import PasswordManager
 
 from .base_models import NextOfKin, SecurityStatus  # EmbeddedDocuments
 from .employment_models import (
@@ -39,40 +40,6 @@ from .employment_models import (
 from .workAreas_models import WORK_AREA_TAXONOMY, resolve_work_area_key
 
 logger = logging.getLogger(__name__)
-
-# ----------------------------------------------------
-# Password manager (preserve original import surface)
-# ----------------------------------------------------
-try:
-    from utils.security.password_manager import PasswordManager  # type: ignore
-except Exception:
-    class PasswordManager:
-        """Fallback password manager implementation (secure defaults)."""
-
-        def _validate_password_policy(self, password: str) -> bool:
-            # Example strong policy: 12+ chars, contains upper/lower/digit/special
-            if len(password) < 12:
-                raise ValueError("Password must be at least 12 characters long")
-            return True
-
-        def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-            try:
-                return bcrypt.checkpw(
-                    plain_password.encode("utf-8"), hashed_password.encode("utf-8")
-                )
-            except Exception:
-                return False
-
-        def hash_password(self, password: str) -> tuple[str, bytes]:
-            salt = bcrypt.gensalt()
-            hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
-            return hashed.decode("utf-8"), salt
-
-        def check_password_age(self, last_change: Optional[datetime]) -> bool:
-            if not last_change:
-                return True
-            return (datetime.utcnow() - last_change) > timedelta(days=90)
-
 
 # ----------------------------------------------------
 # Helpers derived from taxonomy

@@ -7,8 +7,8 @@ Authentication & session utilities
 
 Highlights
 ----------
-- Uses PasswordManager (utils.security.passwordManager_utils) for hashing,
-  verification, policy, and optional pepper/rounds config (via env/app config).
+- Uses PasswordManager (app.utils.security.passwordManager_utils) for hashing,
+  verification and the PASSWORD_POLICY_* rules.
 - JWT creation/verification with optional issuer/audience and standard claims.
 - Safe serialization for Flask session (ObjectId-safe).
 - Optional Google OAuth support (auto-stubbed if libs not available).
@@ -45,6 +45,7 @@ from bson import ObjectId
 import jwt
 
 from app.utils.auth import login_lockout
+from app.utils.security.passwordManager_utils import PasswordManager
 
 # -----------------------------------------------------------------------------
 # Optional Google OAuth imports (graceful fallback)
@@ -53,7 +54,7 @@ HAS_GOOGLE_OAUTH = False
 try:
     from google.oauth2 import credentials
     from google.auth.transport.requests import Request
-    from config.google_oauth_config import GoogleOAuthConfig  # type: ignore
+    from app.config.auth.google_oauth_config import GoogleOAuthConfig
 
     # Provide sane defaults if missing
     if not hasattr(GoogleOAuthConfig, "TOKEN_EXPIRY_SECONDS"):
@@ -68,44 +69,10 @@ try:
 except Exception:
     HAS_GOOGLE_OAUTH = False
 
-# -----------------------------------------------------------------------------
-# Local utilities (graceful fallbacks)
-# -----------------------------------------------------------------------------
-try:
-    from utils.security.passwordManager_utils import PasswordManager  # type: ignore
-except Exception:
-    # Ultra-minimal fallback if import ever fails (shouldn't in prod)
-    import bcrypt
 
-    class PasswordManager:  # type: ignore
-        def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-            return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+def log_security_event(event_type: str, user_id: str | None, message: str, success: bool = True) -> None:
+    logger.info(f"[security] {event_type} uid={user_id} success={success} :: {message}")
 
-        def hash_password(self, password: str) -> tuple[str, bytes]:
-            salt = bcrypt.gensalt()
-            hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
-            return hashed.decode("utf-8"), salt
-
-        def _validate_password_policy(self, password: str) -> bool:
-            if len(password) < 12:
-                raise ValueError("Password must be at least 12 characters long")
-            return True
-
-        def check_password_age(self, last_change: datetime) -> bool:
-            return (datetime.utcnow() - last_change) > timedelta(days=90)
-
-try:
-    from utils.security_utils import generate_secure_token  # type: ignore
-except Exception:
-    import secrets
-    def generate_secure_token(length: int = 32) -> str:
-        return secrets.token_hex(length)
-
-try:
-    from utils.logging_utils import log_security_event  # type: ignore
-except Exception:
-    def log_security_event(event_type: str, user_id: str | None, message: str, success: bool = True) -> None:
-        logging.getLogger(__name__).info(f"[security] {event_type} uid={user_id} success={success} :: {message}")
 
 logger = logging.getLogger(__name__)
 
@@ -185,7 +152,7 @@ def sanitize_for_session(obj: Any) -> Any:
 # -----------------------------------------------------------------------------
 def hash_password(password: str) -> str:
     """
-    Hash a password using PasswordManager (honors env pepper/rounds when configured).
+    Hash a password using PasswordManager (applies the PASSWORD_POLICY_* settings).
     Returns a string hash suitable for storage.
     """
     pm = PasswordManager()
