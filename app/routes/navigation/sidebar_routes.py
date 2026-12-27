@@ -9,6 +9,7 @@ Sidebar Navigation Routes
     /menu-development
     /recipes
     /rosters
+    /notes
     /ordering
     /reporting
     /staff
@@ -135,6 +136,15 @@ def allergen_database():
 @sidebar_bp.get("/rosters")
 def rosters():
     return render_template("staff_dashboard/roster/rostering.html")
+
+
+# -----------------------------------------------------------------------------
+# Notes and notice boards
+#   Template: templates/notes/notes.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/notes")
+def notes():
+    return render_template("notes/notes.html")
 
 
 # -----------------------------------------------------------------------------
