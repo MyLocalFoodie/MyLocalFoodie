@@ -27,6 +27,10 @@ function closeModal(modalId) {
 document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('login-form');
 
+  // Bound here because the CSP blocks inline onclick attributes
+  document.getElementById('error-modal-ok')
+    ?.addEventListener('click', () => closeModal('error-modal'));
+
   if (loginForm) {
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
