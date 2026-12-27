@@ -21,6 +21,7 @@ avoid double registration and reuse the same post-registration hook.
 
 from __future__ import annotations
 
+import json
 import os
 from flask import (
     Blueprint,
@@ -217,6 +218,12 @@ def payroll_leave():
 def kitchen_dashboard():
     """Kitchen dashboard showing all kitchen resource categories."""
     return render_resource("resources/kitchen/kitchen_dashboard.html")
+
+@kitchen.route("/cooking_methods")
+def cooking_methods():
+    """Cooking methods and their usual temperatures."""
+    with open(os.path.join(current_app.root_path, "data", "cooking_methods.json"), encoding="utf-8") as file:
+        return render_template("resources/kitchen/cooking_methods.html", methods=json.load(file))
 
 # ------------------------------#
 #    Kitchen - Butchery routes  #

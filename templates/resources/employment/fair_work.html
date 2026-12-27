@@ -1,0 +1,75 @@
+{% extends "base/dashboard_base.html" %}
+
+{% block title %}Fair Work{% endblock %}
+
+{% macro out(text, url) %}<a href="{{ url }}" target="_blank" rel="noopener">{{ text }}</a>{% endmacro %}
+
+{# Links go to the Fair Work Ombudsman's own pages, because rates and forms change every year. Sources for the
+   text: Casual Employment Information Statement (Aug 2024), Your guide to casual employment (Mar 2025), and the
+   Fair Work Act 2009, compilation 67 (Feb 2025), s 61, 87 and 96. #}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resource_page.css') }}">
+<div class="resource-page">
+  <a href="{{ url_for('resources.resources_employment.employment_dashboard') }}">Back to Employment</a>
+  <h1>Fair Work</h1>
+  <p>A short guide to Australian workplace rules. It's general information, not legal advice. Check the linked official pages before you act.</p>
+
+  <section>
+    <h2>Pay and awards</h2>
+    <p>An award sets the minimum pay, penalty rates and conditions for an industry. Rates change from 1 July each year.</p>
+    <ul>
+      <li>{{ out("Hospitality Industry (General) Award, MA000009", "https://awards.fairwork.gov.au/MA000009.html") }}</li>
+      <li>{{ out("Restaurant Industry Award, MA000119", "https://awards.fairwork.gov.au/MA000119.html") }}</li>
+      <li>{{ out("Find your award", "https://www.fairwork.gov.au/awards") }}</li>
+      <li>{{ out("Pay calculator", "https://www.fairwork.gov.au/paycalculator") }} for current rates, penalties and overtime</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What to give new staff</h2>
+    <p>Give these before they start, or as soon as possible after.</p>
+    <ul>
+      <li><strong>Everyone:</strong> {{ out("Fair Work Information Statement", "https://www.fairwork.gov.au/fwis") }}</li>
+      <li><strong>Casuals, as well:</strong> {{ out("Casual Employment Information Statement", "https://www.fairwork.gov.au/ceis") }}</li>
+      <li><strong>Fixed term, as well:</strong> {{ out("Fixed Term Contract Information Statement", "https://www.fairwork.gov.au/ftcis") }}</li>
+    </ul>
+    <p>Give casuals their statement again:</p>
+    <ul>
+      <li><strong>Fewer than 15 employees:</strong> after 12 months.</li>
+      <li><strong>15 or more:</strong> after 6 months, 12 months, and every 12 months after that.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Casuals becoming permanent</h2>
+    <p>A casual who believes they no longer fit the definition of a casual can tell you in writing that they want to become permanent. They can do this after 6 months, or 12 months if you have fewer than 15 employees.</p>
+    <p>You must talk to them about it and answer in writing within <strong>21 days</strong>. You can only say no for certain reasons, which your answer must explain.</p>
+    <ul>
+      <li>{{ out("How the employee choice pathway works", "https://www.fairwork.gov.au/employeechoice") }}</li>
+      <li>{{ out("Official letter templates", "https://www.fairwork.gov.au/templates") }}</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>National Employment Standards</h2>
+    <p>The minimum conditions behind every award and contract. They cover:</p>
+    <ul>
+      <li>Maximum weekly hours, and requests for flexible work</li>
+      <li>4 weeks of paid annual leave a year (5 for some shift workers). Not for casuals.</li>
+      <li>10 days of paid sick and carer's leave a year. Not for casuals.</li>
+      <li>10 days of paid family and domestic violence leave a year, casuals included</li>
+      <li>Parental, compassionate, community service and long service leave</li>
+      <li>{{ out("Public holidays", "https://www.fairwork.gov.au/publicholidays") }}</li>
+      <li>{{ out("Superannuation", "https://www.fairwork.gov.au/super") }}</li>
+      <li>Notice of termination and redundancy pay. Not for casuals.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Contractors</h2>
+    <p>It's illegal to tell someone they're a contractor when they're really an employee. Signs of an employee include working under your direction, using your tools, and not carrying the risk of a loss. Penalties apply for each breach.</p>
+  </section>
+
+  <p><small>Written from official documents dated August 2024 to March 2025.</small></p>
+</div>
+{% endblock %}
