@@ -453,11 +453,8 @@
   </div> {# /app #}
 
   {# --- Scripts: keep original pipeline (no inline carousel init), add drawer scripts --- #}
-  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/domElements.js") ~ '" defer') }}
   {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/resources/resource_dashboard.js") ~ '" defer') }}
   {# unified_sidebar.js intentionally not loaded; drawer replaces sidebar #}
-  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/google/Oauth.js") ~ '" defer') }}
-  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/googleApi/google_api.js") ~ '" defer') }}
 
   {# Dark mode preference + Drawer + Settings dropdown (CSP-safe) #}
   {{ script_nonce("""

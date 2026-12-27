@@ -128,9 +128,7 @@ def _build_filters() -> Dict[str, Any]:
 
     Supported query parameters:
       - search_query (string):
-          matches by 'ingredient' (regex),
-          'symptoms' (regex contains),
-          and $text if indexed (ingredient + symptoms).
+          matches by 'ingredient' or 'symptoms' (regex contains).
       - severity (enum string; case-insensitive; values: Low|Medium|High)
       - symptom (string): fuzzy contains on 'symptoms'
       - allergen_group (string): exact, case-insensitive match on allergen_group
@@ -152,15 +150,18 @@ def _build_filters() -> Dict[str, Any]:
         contains = _safe_regex_contains(search_query)
         or_clauses.append({"ingredient": contains})
         or_clauses.append({"symptoms": contains})
-        # $text will only work if a text index exists; harmless if it doesn't.
-        or_clauses.append({"$text": {"$search": search_query}})
+        # No $text here: MongoDB rejects $text inside $or unless every other
+        # clause is indexed too, which failed the whole search.
 
     if or_clauses:
         filters["$or"] = or_clauses
 
     if severity_filter:
-        # Stored as "Low" | "Medium" | "High"; match case-insensitively
-        filters["severity"] = _safe_regex_exact_ci(severity_filter)
+        # Middle severity is "Medium" in the data and "MODERATE" in the model
+        if severity_filter.lower() in ("medium", "moderate"):
+            filters["severity"] = {"$regex": "^(medium|moderate)$", "$options": "i"}
+        else:
+            filters["severity"] = _safe_regex_exact_ci(severity_filter)
 
     if symptom_filter:
         filters["symptoms"] = _safe_regex_contains(symptom_filter)
@@ -211,7 +212,7 @@ def list_allergens():
     Fetch allergens with optional filters and pagination.
 
     Query Parameters:
-        search_query: str  - fuzzy match on ingredient/symptoms, plus $text if indexed
+        search_query: str  - fuzzy match on ingredient/symptoms
         severity: str      - case-insensitive, e.g., low|medium|high
         symptom: str       - fuzzy contains on symptoms
         allergen_group: str - e.g. "dairy", "tree-nut", "shellfish"
@@ -238,14 +239,7 @@ def list_allergens():
         page, per_page = _parse_pagination(default_per_page=20, max_per_page=100)
         projection = _project_fields()
 
-        # Sorting: prefer text score if $text used; else by ingredient asc
         sort_spec: List = [("ingredient", 1)]
-        if "$or" in filters:
-            for clause in filters["$or"]:
-                if "$text" in clause:
-                    projection["score"] = {"$meta": "textScore"}
-                    sort_spec = [("score", {"$meta": "textScore"})]
-                    break
 
         total = coll.count_documents(filters)
         cursor = (

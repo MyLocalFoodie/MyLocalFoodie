@@ -393,12 +393,13 @@
                 <i class="fas fa-sync-alt fa-spin text-gray-400 mr-2"></i>
                 <span class="text-sm text-gray-500">Loading calendar events...</span>
               </div>
-              <p
+              <button
+                type="button"
+                id="open-daily-cal"
                 class="text-sm text-blue-500 cursor-pointer hover:underline mt-2"
-                onclick="openDailyCalModal()"
               >
                 Click to view the full daily calendar
-              </p>
+              </button>
             </div>
           </div>
 
@@ -447,12 +448,11 @@
     {% block modals %}
     <!-- Daily Calendar Modal -->
     <div id="dailyCalModal"
-         class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-800 bg-opacity-75"
-         onclick="closeModal(event)">
-      <div class="max-w-4xl w-11/12 md:w-3/4 overflow-hidden rounded-lg bg-white shadow-lg"
-           onclick="event.stopPropagation()">
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-800 bg-opacity-75">
+      <div class="max-w-4xl w-11/12 md:w-3/4 overflow-hidden rounded-lg bg-white shadow-lg">
         <div class="flex items-center justify-between border-b p-4">
           <h2 class="text-lg font-semibold">Scheduled For Today</h2>
+          <button type="button" id="close-daily-cal" class="text-2xl leading-none" aria-label="Close daily calendar">&times;</button>
         </div>
         <div class="modal-content p-4">
           <div id="modal-calendar-events" class="max-h-[70vh] w-full overflow-y-auto">
@@ -517,9 +517,9 @@
               </a>
             </li>
 
-            <!-- TOP: Allergen Database (NO ROUTE YET) -->
+            <!-- TOP: Allergen Database -->
             <li class="nav-list-item">
-              <a href="#"
+              <a href="{{ url_for('navigation.allergen_database') }}"
                  class="nav-link-hover flex items-center px-4 py-1.5 gap-3 rounded-md text-sm"
                  aria-label="Allergen Database" title="Allergen Database">
                 <i class="fas fa-exclamation-triangle w-6 text-center text-lg" aria-hidden="true"></i>
@@ -579,28 +579,28 @@
                 role="group"
                 aria-label="Reports submenu">
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.reporting') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Revenue reports" title="Revenue">
                     <span>Revenue</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.reporting') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Labour Cost reports" title="Labour Cost">
                     <span>Labour Cost</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.reporting') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Stock Take reports" title="Stock Take">
                     <span>Stock Take</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.reporting') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="COGS reports" title="COGS">
                     <span>COGS</span>
@@ -640,7 +640,7 @@
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.staff_directory') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Employee Directory" title="Employee Directory">
                     <span>Employee Directory</span>
@@ -694,7 +694,7 @@
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('menu_dev.recipe_generator') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Recipe Generator" title="Recipe Generator">
                     <span>Recipe Generator</span>
@@ -727,42 +727,42 @@
                 role="group"
                 aria-label="Resources submenu">
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.resources_venue') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Venue resources" title="Venue">
                     <span>Venue</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.resources_kitchen') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Kitchen resources" title="Kitchen">
                     <span>Kitchen</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('navigation.resources_bar') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Bar resources" title="Bar">
                     <span>Bar</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('resources.resources_suppliers.suppliers_dashboard') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Suppliers" title="Suppliers">
                     <span>Suppliers</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('resources.resources_compliance.compliance_dashboard') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Compliance resources" title="Compliance">
                     <span>Compliance</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#"
+                  <a href="{{ url_for('resources.resources_employment.employment_dashboard') }}"
                      class="flex items-center px-4 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
                      aria-label="Employment resources" title="Employment">
                     <span>Employment</span>
@@ -1083,21 +1083,32 @@
           if (cal) cal.innerHTML = `<div class='text-center py-6 text-gray-500'>Calendar unavailable in this environment.</div>`;
           const inbox = document.getElementById('email-list');
           if (inbox) inbox.innerHTML = `<div class='text-center py-6 text-gray-500'>Inbox unavailable in this environment.</div>`;
+          const modalCal = document.getElementById('modal-calendar-events');
+          if (modalCal) modalCal.innerHTML = `<div class='text-center py-6 text-gray-500'>Calendar unavailable in this environment.</div>`;
         }
+
+        // Bound here because the CSP blocks inline onclick attributes
+        const dailyCal = document.getElementById('dailyCalModal');
+        document.getElementById('open-daily-cal')?.addEventListener('click', () => window.openDailyCalModal());
+        document.getElementById('close-daily-cal')?.addEventListener('click', () => window.closeDailyCalModal());
+        dailyCal?.addEventListener('click', (e) => { if (e.target === dailyCal) window.closeDailyCalModal(); });
       });
 
       window.openDailyCalModal = function () {
         const modal = document.getElementById('dailyCalModal');
         if (!modal) return;
         modal.classList.remove('hidden');
+        modal.classList.add('flex');
         if (gs && typeof gs.withSuccessHandler === 'function') {
           gs.withSuccessHandler(updateModalCalendar).getDailyCalendarEvents();
         }
       };
 
-      window.closeModal = function (event) {
+      window.closeDailyCalModal = function () {
         const modal = document.getElementById('dailyCalModal');
-        if (event && event.target === modal) modal.classList.add('hidden');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
       };
 
       window.updateCalendar = function (response) {

@@ -83,18 +83,14 @@
                 id="searchInput" 
                 class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Search for allergens (symptoms, ingredients, etc.)" 
-                oninput="searchAllergens()"
             />
 
             <!-- Severity Filter -->
             <select 
                 id="severityFilter" 
                 class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                onchange="searchAllergens()"
             >
                 <option value="">Select Severity</option>
-                <option value="Critical">Critical</option>
-                <option value="Severe">Severe</option>
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
@@ -106,13 +102,13 @@
                 id="symptomFilter" 
                 class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Filter by symptoms"
-                oninput="searchAllergens()"
             />
 
             <!-- Reset Button -->
             <button
+                type="button"
+                id="resetFilters"
                 class="w-full p-3 border border-gray-300 text-gray-700 rounded-lg mt-4 hover:border-2 hover:border-green-700 hover:text-black hover:font-semibold transition-all duration-200 focus:outline-none active:bg-green-600 active:text-white active:font-semibold"
-                onclick="resetSearch()"
             >
                 Reset Filters
             </button>
@@ -134,6 +130,9 @@
         <div id="resultsArea" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 flex-grow">
             <!-- Dynamically injected allergen tiles will go here -->
         </div>
+
+        <!-- Previous / next page -->
+        <nav id="pagination" aria-label="Allergen results pages"></nav>
     </div>
 {% endblock %}
 
@@ -142,7 +141,7 @@
 <div id="allergenModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center z-50">
     <div class="modal-content bg-white p-6 rounded-lg w-full md:w-3/4 lg:w-1/2 xl:w-1/3 h-auto max-h-[90vh] overflow-y-auto relative">
         <!-- Close Button -->
-        <button onclick="closeModal()" 
+        <button type="button" id="closeAllergenModal"
                 class="absolute top-4 right-4 text-2xl font-bold text-gray-500 hover:text-gray-700 focus:outline-none"
                 aria-label="Close modal">
             &times;
@@ -182,70 +181,5 @@
 {{ super() }}
 
 <!-- Include Allergen Search JavaScript -->
-<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/allergen_search.js') }}"></script>
-
-<!-- Additional allergen search functionality -->
-<script nonce="{{ csp_nonce() }}">
-document.addEventListener('DOMContentLoaded', function() {
-    // Initialize allergen search functionality
-    if (typeof initializeAllergenSearch === 'function') {
-        initializeAllergenSearch();
-    }
-    
-    // Add keyboard navigation for modal
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            const modal = document.getElementById('allergenModal');
-            if (modal && !modal.classList.contains('hidden')) {
-                closeModal();
-            }
-        }
-    });
-    
-    // Enhance search input with debouncing
-    let searchTimeout;
-    const searchInput = document.getElementById('searchInput');
-    const originalOnInput = searchInput.oninput;
-    
-    searchInput.oninput = function() {
-        clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => {
-            if (originalOnInput) {
-                originalOnInput.call(this);
-            }
-        }, 300); // 300ms debounce
-    };
-});
-
-// Enhanced modal close function with animation
-function closeModal() {
-    const modal = document.getElementById('allergenModal');
-    const content = modal.querySelector('.modal-content');
-    
-    // Add fade out animation
-    content.style.animation = 'modalFadeOut 0.2s ease-in';
-    
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        content.style.animation = '';
-    }, 200);
-}
-
-// Add fade out animation
-const style = document.createElement('style');
-style.setAttribute('nonce', '{{ csp_nonce() }}');
-style.textContent = `
-    @keyframes modalFadeOut {
-        from {
-            opacity: 1;
-            transform: scale(1);
-        }
-        to {
-            opacity: 0;
-            transform: scale(0.9);
-        }
-    }
-`;
-document.head.appendChild(style);
-</script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/allergens/allergen_search.js') }}"></script>
 {% endblock %}

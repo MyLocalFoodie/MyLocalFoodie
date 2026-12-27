@@ -44,26 +44,7 @@ class TestAllergenListEndpoint:
             assert item["severity"] == "HIGH"
 
     def test_list_filter_by_search_query(self, client, sample_allergens):
-        # The API includes a $text operator in the $or clause which is not
-        # supported by mongomock. We mock the $text filter away for this test.
-        from unittest.mock import patch
-        from app.api.v1.features.allergen_search import bp as allergen_bp_module
-
-        original_build = allergen_bp_module._build_filters
-
-        def _no_text_build():
-            filters = original_build()
-            if "$or" in filters:
-                filters["$or"] = [
-                    clause for clause in filters["$or"]
-                    if "$text" not in clause
-                ]
-                if not filters["$or"]:
-                    del filters["$or"]
-            return filters
-
-        with patch.object(allergen_bp_module, "_build_filters", side_effect=_no_text_build):
-            resp = client.get("/api/v1/allergen-search?search_query=peanut")
+        resp = client.get("/api/v1/allergen-search?search_query=peanut")
         assert resp.status_code == 200
         data = resp.get_json()
         assert data["total"] >= 1
@@ -91,7 +72,7 @@ class TestAllergenListEndpoint:
             assert isinstance(item["_id"], str)
 
     def test_list_img_url_fallback_when_null(self, client, sample_allergens):
-        # Fetch all items (no search_query to avoid $text mongomock issue)
+        # Fetch all items
         resp = client.get("/api/v1/allergen-search")
         assert resp.status_code == 200
         data = resp.get_json()

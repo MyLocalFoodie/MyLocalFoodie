@@ -317,6 +317,9 @@ function bindEvents() {
   UI.symptomFilter()?.addEventListener('input', debounced);
   UI.severityFilter()?.addEventListener('change', () => searchAllergens(1));
 
+  document.getElementById('resetFilters')?.addEventListener('click', resetSearch);
+  document.getElementById('closeAllergenModal')?.addEventListener('click', closeModal);
+
   // Close modal on background click
   UI.modal()?.addEventListener('click', (e) => {
     if (e.target === UI.modal()) closeModal();

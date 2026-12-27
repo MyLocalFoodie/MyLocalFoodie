@@ -67,7 +67,7 @@ curl -s "http://localhost:5000/api/v1/allergens?search_query=peanut&severity=hig
 
 * Safe regex construction prevents ReDoS and injection.
 * Automatically escapes user input with `re.escape`.
-* Text search (`$text`) is attempted when an index exists.
+* Search matches anywhere in the ingredient or symptoms, ignoring case.
 * Default placeholder image URL added if `img_url` is missing.
 
 ---

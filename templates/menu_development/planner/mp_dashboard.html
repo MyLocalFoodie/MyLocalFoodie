@@ -99,13 +99,13 @@
   <div class="tab-navigation mb-6">
     <nav class="flex space-x-1" role="tablist">
       {% for tab in planner_tabs %}
-      <button
+      <a
         class="tab-button {% if tab == active_tab %}active{% endif %}"
         data-tab="{{ tab }}"
         role="tab"
         aria-selected="{% if tab == active_tab %}true{% else %}false{% endif %}"
         aria-controls="tab-{{ tab }}"
-        onclick="location.href='{{ url_for('menu_dev.menu_planner', tab=tab) }}'"
+        href="{{ url_for('menu_dev.menu_planner', tab=tab) }}"
       >
         {% if tab == 'specials' %}
           <i class="fas fa-star mr-2"></i>Specials
@@ -114,7 +114,7 @@
         {% elif tab == 'functions-events' %}
           <i class="fas fa-calendar mr-2"></i>Functions & Events
         {% endif %}
-      </button>
+      </a>
       {% endfor %}
     </nav>
   </div>
