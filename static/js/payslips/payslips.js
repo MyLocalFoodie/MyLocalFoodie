@@ -223,6 +223,9 @@
         balance: el('output', {}),
       };
     });
+    // A salary has no hours on it, so leave is worked out from these
+    const salaryHours = amount({ oninput: () => { salaryHours.dataset.typed = 'yes'; } });
+    const salaryHoursField = field('Ordinary hours in this pay', salaryHours, 'The hours their salary covers, including any paid leave.');
     const fund = inputs({ value: defaults.pension_fund });
     const pension = amount({ required: true, oninput: () => { pension.dataset.typed = 'yes'; } });
     const summary = el('p', { className: 'payslips-summary', role: 'status' });
@@ -236,6 +239,13 @@
       annualField.hidden = payType.value !== 'salary';
       rosterButton.hidden = payType.value === 'salary'; // a salary already covers these hours
       annual.required = payType.value === 'salary';
+      const needsHours = payType.value === 'salary' && canEstimate && leave.length > 0;
+      salaryHoursField.hidden = !needsHours;
+      salaryHours.required = needsHours;
+      if (defaults.full_time && !salaryHours.dataset.typed) {
+        // The standard full-time week is 38 hours
+        salaryHours.value = cents(38 * { weekly: 1, fortnightly: 2, monthly: 52 / 12 }[frequency.value]);
+      }
       earnings.forEach((line) => {
         const byHour = isByHour(line);
         line.amount.readOnly = byHour;
@@ -258,10 +268,11 @@
           return;
         }
       }
-      leave.forEach((l) => {
-        l.balance.textContent = (Number(l.opening.value) + Number(l.accrued.value) - Number(l.taken.value)).toFixed(2);
-      });
       if (canEstimate) estimate(gross);
+      leave.forEach((l) => {
+        l.balance.textContent = l.accrued.value === '' ? ''
+          : (Number(l.opening.value) + Number(l.accrued.value) - Number(l.taken.value)).toFixed(2);
+      });
       summary.textContent = `Gross ${cash(gross)}, net ${cash(gross - tax.value - taken)}`;
     }
 
@@ -269,13 +280,9 @@
     let asked = '';
     let timer;
     function estimate(gross) {
-      const counted = earnings.filter((line) => line.counts.checked);
-      let hours = counted.reduce((sum, line) => sum + Number(line.hours.value), 0);
-      // A salary has no hours on it, so use the standard 38-hour week for full-time staff.
-      // Leave paid on its own line, with hours, is part of that week.
-      if (payType.value === 'salary' && defaults.full_time && (!hours || counted.some((line) => !isByHour(line)))) {
-        hours = Math.max(hours, 38 * { weekly: 1, fortnightly: 2, monthly: 52 / 12 }[frequency.value]);
-      }
+      const bySalary = payType.value === 'salary';
+      const hours = bySalary ? salaryHours.value
+        : earnings.filter((line) => line.counts.checked).reduce((sum, line) => sum + Number(line.hours.value), 0);
       const body = {
         taxable: cents(gross), ordinary_hours: cents(hours), payment_date: paid.value,
         frequency: frequency.value, tax_category: category.value, study_loan: loan.checked,
@@ -283,8 +290,9 @@
       const question = JSON.stringify(body);
       if (question === asked) return;
       asked = question;
-      // Don't leave an amount showing that no longer matches the pay
+      // Don't leave amounts showing that no longer match the pay. The form can't be sent while they're empty.
       if (!tax.dataset.typed) tax.value = '';
+      leave.forEach((l) => { if (!l.accrued.dataset.typed) l.accrued.value = ''; });
       taxHint.textContent = paid.value ? country.tax_note : 'Choose the payment date to work out the tax.';
       clearTimeout(timer);
       timer = setTimeout(async () => {
@@ -295,10 +303,12 @@
           if (paid.value && result.tax === null) {
             taxHint.textContent = "We don't have tax tables for this payment date. Enter the amount yourself.";
           }
-          leave.forEach((l) => { if (!l.accrued.dataset.typed) l.accrued.value = result.leave[l.kind]; });
+          leave.forEach((l) => {
+            if (!l.accrued.dataset.typed && !(bySalary && hours === '')) l.accrued.value = result.leave[l.kind];
+          });
           update();
         } catch (error) {
-          if (question === asked) taxHint.textContent = `Couldn't work out the tax. ${error.message}`;
+          if (question === asked) taxHint.textContent = `Couldn't work out the tax and leave, so enter them yourself. ${error.message}`;
         }
       }, 300);
     }
@@ -415,6 +425,7 @@
           field('Amount', pension, `Suggested at ${Number((country.pension_rate * 100).toFixed(2))}%. Check it before you issue.`))),
       leave.length > 0 && el('fieldset', {}, el('legend', {}, 'Leave, in hours'),
         el('p', { className: 'payslips-message' }, 'The balance before this pay comes from their last payslip here. For their first one, enter what they already had. Pay for leave taken also needs its own line under earnings.'),
+        salaryHoursField,
         leave.map((l) => el('div', { className: 'payslips-line payslips-line--leave' }, el('strong', {}, l.label),
           field('Before this pay', l.opening), field('Accrued', l.accrued), field('Taken', l.taken), field('Balance', l.balance)))),
       summary,
