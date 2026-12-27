@@ -157,7 +157,7 @@ def import_roles(
     if not dry_run:
         try:
             connect(host=mongo_uri)
-            log.info(f"Connected to MongoDB: {mongo_uri}")
+            log.info("Connected to MongoDB")
         except Exception as e:
             return 0, 0, [f"MongoDB connection failed: {e}"]
 
@@ -273,7 +273,6 @@ def main(argv: List[str] = None) -> int:
     if dry_run:
         log.info("DRY RUN MODE - No changes will be made to the database")
 
-    log.info(f"MongoDB URI: {mongo_uri}")
     log.info("Starting import...")
 
     succeeded, failed, errors = import_roles(json_path, mongo_uri, dry_run=dry_run)

@@ -162,7 +162,7 @@ def get_mongo_collection(collection_name: str) -> Tuple[MongoClient, Collection]
     Connect to Mongo and return (client, collection).
     Caller is responsible for closing the client.
     """
-    logger.info("Connecting to MongoDB at %s (db=%s)", MONGODB_URI, MONGODB_DBNAME)
+    logger.info("Connecting to MongoDB (db=%s)", MONGODB_DBNAME)
     client = MongoClient(MONGODB_URI)
     db = client[MONGODB_DBNAME]
     return client, db[collection_name]

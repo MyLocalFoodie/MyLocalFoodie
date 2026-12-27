@@ -110,7 +110,7 @@ if MONGODB_URI:
         _openai_coll = _db[OPENAI_COLLECTION_NAME]
         _voyage_coll = _db[VOYAGE_COLLECTION_NAME]
         logger.info(
-            "maestro_agent: Connected to MongoDB (%s, db=%s)", MONGODB_URI, DB_NAME
+            "maestro_agent: Connected to MongoDB (db=%s)", DB_NAME
         )
     except Exception as exc:  # pragma: no cover - startup guard
         logger.error("maestro_agent: Failed to connect to MongoDB: %s", exc)

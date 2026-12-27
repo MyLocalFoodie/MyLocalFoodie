@@ -30,6 +30,7 @@ LIBRARY = Path(__file__).parent / "library"
 FILES = ROOT / "library_files"  # documents saved by hand. Not kept in git
 PASSAGE_CHARS = 2_800
 BATCH_CHARS = 70_000  # Voyage reads at most 32,000 tokens together, and scans use more tokens than clean text
+UPLOAD_ROWS = 50  # about 1 MB, so a slow connection doesn't reach the database's time limit
 EMBED_PRICE = 0.12  # US dollars per million tokens
 
 Section = Tuple[Tuple[str, ...], str]  # the headings above some text, and the text
@@ -273,7 +274,8 @@ def store(entry: Dict[str, Any], passages: List[Dict[str, Any]], version: str) -
         rows = [{**passage, **details, "document": entry["id"], "position": i, "digest": digest, "embedding": vector}
                 for i, (passage, vector) in enumerate(zip(passages, _embed(passages), strict=True))]
         collection.delete_many({"document": entry["id"], "digest": digest})  # left by a load that was stopped
-        collection.insert_many(rows)
+        for start in range(0, len(rows), UPLOAD_ROWS):
+            collection.insert_many(rows[start:start + UPLOAD_ROWS])
     # Remove the old passages last, so searches never find the document missing. Do it even when nothing changed,
     # in case an earlier load was stopped just before this
     collection.delete_many({"document": entry["id"], "digest": {"$ne": digest}})

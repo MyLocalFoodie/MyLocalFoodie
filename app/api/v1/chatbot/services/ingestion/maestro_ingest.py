@@ -297,7 +297,7 @@ def ingest_maestro_corpus() -> None:
     - Embeds chunks
     - Writes to MongoDB
     """
-    log.info("Connecting to MongoDB at %s", MONGODB_URI)
+    log.info("Connecting to MongoDB")
     mongo_client = MongoClient(MONGODB_URI)
     try:
         db = mongo_client[MAESTRO_DB_NAME]
