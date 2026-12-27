@@ -58,10 +58,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (el) el.classList.add('hidden');
   }
 
-  function _qsa(selector) {
-    return Array.from(document.querySelectorAll(selector));
-  }
-
   // --- Event wiring
   if (openBtn) openBtn.addEventListener('click', openModal);
   if (saveBtn) saveBtn.addEventListener('click', saveIngredients);
@@ -204,7 +200,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if(!resultsList) return;
 
-    resultsList.innerHTML = items.map(p => {
+    resultsList.innerHTML = items.map((p, i) => {
       const sup  = escapeHtml(p.SUPPLIER || '');
       const ing  = escapeHtml(p.name || p.INGREDIENT || '');
       const pu   = escapeHtml(p.PU || '');
@@ -220,15 +216,14 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="text-xs text-gray-500">PU:${pu} | SU:${su} | SUC:${suc} | RU:${ru} | RUC:${ruc}</div>
           </div>
           <button class="shrink-0 px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-700"
-                  data-select='${JSON.stringify(safeProductForDataset(p))}'>Add</button>
+                  data-select="${i}">Add</button>
         </li>`;
     }).join('');
 
     // Wire "Add" buttons
-    _qsa('[data-select]').forEach(btn => {
+    resultsList.querySelectorAll('[data-select]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const product = JSON.parse(btn.getAttribute('data-select'));
-        addProductToCostingsTable(product);
+        addProductToCostingsTable(canonicalProduct(items[btn.dataset.select]));
         hideResults();
       });
     });
@@ -237,8 +232,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function hideResults() { _hide('product-search-results'); }
 
-  function safeProductForDataset(p) {
-    // Keep only canonical schema fields used here; avoid embedding huge objects in data-attrs
+  function canonicalProduct(p) {
+    // Keep only canonical schema fields used here
     return {
       _id: p._id?.$oid || p._id || null,
       name: p.name || '', // PRESERVE full name for preview table
