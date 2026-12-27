@@ -195,11 +195,11 @@
     const deductions = [];
     const earningRows = el('div', {});
     const deductionRows = el('div', {});
-    const start = el('input', { type: 'date', required: true });
-    const end = el('input', { type: 'date', required: true });
+    const start = el('input', { type: 'date', required: true, onchange: () => clearRoster() });
+    const end = el('input', { type: 'date', required: true, onchange: () => clearRoster() });
     const paid = el('input', { type: 'date', required: true });
     const number = inputs({ value: defaults.business_number });
-    const payType = el('select', { onchange: () => update() }, el('option', { value: 'hourly' }, 'Hourly'), el('option', { value: 'salary' }, 'Salary'));
+    const payType = el('select', { onchange: () => { if (payType.value === 'salary') clearRoster(); update(); } }, el('option', { value: 'hourly' }, 'Hourly'), el('option', { value: 'salary' }, 'Salary'));
     payType.value = defaults.pay_type;
     const annual = amount({ value: defaults.annual_rate || '' });
     const annualField = field('Annual salary', annual);
@@ -234,6 +234,7 @@
     /* Only a preview: the server works out the totals that are saved. */
     function update() {
       annualField.hidden = payType.value !== 'salary';
+      rosterButton.hidden = payType.value === 'salary'; // a salary already covers these hours
       annual.required = payType.value === 'salary';
       earnings.forEach((line) => {
         const byHour = isByHour(line);
@@ -301,18 +302,36 @@
       }, 300);
     }
 
+    /* Rostered hours belong to one pay period, so they go when the dates change. */
+    const LOADING = 'Loading the roster...';
+    let rosterRequest = 0;
+    function clearRoster() {
+      rosterRequest += 1; // ignore an answer still on its way
+      const wasLoading = rosterMessage.textContent === LOADING;
+      rosterMessage.textContent = '';
+      const lines = earnings.filter((line) => line.fromRoster);
+      lines.forEach((line) => line.remove());
+      if (!earnings.length) addFirstEarning();
+      if ((lines.length || wasLoading) && payType.value !== 'salary') rosterMessage.textContent = 'The pay period changed. Fill in the hours again.';
+    }
+
+    const rosterButton = el('button', { type: 'button', className: 'payslips-button', onclick: () => fillFromRoster() }, 'Fill in hours from the roster');
     async function fillFromRoster() {
       if (!start.value || !end.value) {
         rosterMessage.textContent = 'Choose the pay period first.';
         return;
       }
-      rosterMessage.textContent = 'Loading the roster...';
+      rosterRequest += 1;
+      const mine = rosterRequest;
+      rosterMessage.textContent = LOADING;
       try {
         const hours = await api(`/employees/${encodeURIComponent(employeeId)}/rostered-hours?${new URLSearchParams({ start: start.value, end: end.value })}`);
+        if (mine !== rosterRequest) return;
         const found = [['Ordinary hours', hours.weekday, defaults.hourly_rate], ['Saturday hours', hours.saturday], ['Sunday hours', hours.sunday]]
           .filter(([, value]) => Number(value) > 0);
-        // Replace lines filled in before, and the empty line the form starts with
-        earnings.filter((line) => line.fromRoster || (found.length && line.isFirst && line.hours.value === '' && (line.rate.value !== '' || line.amount.value === '')))
+        // Replace lines filled in before, and the untouched line the form starts with
+        earnings.filter((line) => line.fromRoster || (found.length && line.isSalary && !isByHour(line) && !line.amount.dataset.typed)
+          || (found.length && line.isFirst && line.hours.value === '' && (line.rate.value !== '' || line.amount.value === '')))
           .forEach((line) => line.remove());
         if (!found.length) {
           if (!earnings.length) addFirstEarning();
@@ -327,7 +346,7 @@
         update();
         rosterMessage.textContent = 'These are rostered hours. Check them against the hours actually worked, enter the weekend rates, and list public holidays separately.';
       } catch (error) {
-        rosterMessage.textContent = error.message;
+        if (mine === rosterRequest) rosterMessage.textContent = error.message;
       }
     }
 
@@ -369,7 +388,7 @@
     }
 
     function addFirstEarning() {
-      if (defaults.pay_type === 'salary') addEarning('Salary').isSalary = true;
+      if (payType.value === 'salary') addEarning('Salary').isSalary = true;
       else addEarning('Ordinary hours', defaults.hourly_rate || '').isFirst = true;
       update();
     }
@@ -382,7 +401,7 @@
         canEstimate && field('How often', frequency)),
       el('fieldset', {}, el('legend', {}, 'Earnings'),
         el('p', { className: 'payslips-message' }, 'Enter hours and a rate, or just an amount. List loadings, penalty rates, allowances and bonuses separately.'),
-        el('button', { type: 'button', className: 'payslips-button', onclick: fillFromRoster }, 'Fill in hours from the roster'), rosterMessage,
+        rosterButton, rosterMessage,
         earningRows, el('button', { type: 'button', className: 'payslips-button', onclick: () => addEarning() }, 'Add earnings')),
       el('fieldset', {}, el('legend', {}, 'Tax and deductions'),
         canEstimate && el('div', { className: 'payslips-fields' }, field('Tax situation', category, 'From their tax file number declaration.')),
