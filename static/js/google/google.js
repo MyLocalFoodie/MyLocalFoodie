@@ -154,8 +154,14 @@
       heading.textContent = `${shortDay(monday)} to ${shortDay(last)}`;
       load(list, async () => {
         const query = `timeMin=${enc(monday.toISOString())}&timeMax=${enc(end.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=250`;
-        const reply = await call(`/calendars/${enc(current.id)}/events?${query}`);
-        const events = (reply.items || []).filter((event) => event.start);
+        const from = `/calendars/${enc(current.id)}/events?${query}`;
+        const events = [];
+        let page = '';
+        do {
+          const reply = await call(from + (page && `&pageToken=${enc(page)}`));
+          events.push(...(reply.items || []).filter((event) => event.start));
+          page = reply.nextPageToken || '';
+        } while (page);
         if (!events.length) return message('Nothing on this week.');
         let day = '';
         return el('ul', { className: 'google-list' }, events.flatMap((event) => {
@@ -306,13 +312,17 @@
   }
 
   /* ----- Gmail: reading only. Replies and changes are made in Gmail itself. ----- */
-  /* DOMParser never runs scripts or loads images, so tracking pictures stay unopened. */
+  /* Every tag is taken out before anything is parsed, so tracking pictures can't load. */
   function plainText(html) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    doc.querySelectorAll('style, script, title').forEach((node) => node.remove());
-    doc.querySelectorAll('br, p, div, tr, li, h1, h2, h3, h4').forEach((node) => node.append('\n'));
-    doc.querySelectorAll('br').forEach((node) => node.replaceWith('\n'));
-    return doc.body.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const untagged = html
+      .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+      .replace(/<(style|script|title)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '')
+      .replace(/<[!?][^<>]*>/g, '')
+      .replace(/<\/?[a-z](?:[^<>=]|=(?:"[^"]*"|'[^']*'|(?=[^"'])))*>/gi,
+        (tag) => (/^<(?:br|\/(?:p|div|tr|li|h[1-6]))\b/i.test(tag) ? '\n' : ''))
+      .replace(/</g, '&lt;');
+    // Only text is left. Parsing it turns codes such as &amp; back into characters.
+    return new DOMParser().parseFromString(untagged, 'text/html').body.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
   function decode(part) {
