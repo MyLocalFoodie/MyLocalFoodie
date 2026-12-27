@@ -1,31 +1,15 @@
-{% extends "base/dashboard_base.html" %}
+{# templates/resources/kitchen/kitchen_dashboard.html #}
+{% extends "resources/_category_base.html" %}
 
-{% block title %}Kitchen Resources{% endblock %}
-
-{% block content %}
-<div class="mb-6">
-  <div class="flex items-center mb-4">
-    <a href="{{ url_for('navigation.resources') }}" class="text-blue-600 hover:text-blue-800 mr-2">
-      <i class="fas fa-arrow-left" aria-hidden="true"></i> Resources
-    </a>
-  </div>
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Kitchen Resources</h1>
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    {% for title, text, icon, view in [
-      ("Cooking Methods", "Usual temperatures for each method, and sous vide safety.", "fa-temperature-high", "cooking_methods"),
-      ("Butchery", "Beef, lamb, pork, poultry and game guides.", "fa-drumstick-bite", "resources_kitchen_butchery.butchery_dashboard"),
-      ("Forms", "Temperature logs, cleaning schedules, prep sheets and more.", "fa-clipboard-list", "resources_kitchen_forms.forms_dashboard"),
-      ("Seasonal Produce", "What's in season through the year.", "fa-seedling", "resources_kitchen_produce.produce_dashboard"),
-    ] %}
-    <a href="{{ url_for('resources.resources_kitchen.' ~ view) }}"
-       class="bg-white dark:bg-gray-800 rounded shadow p-6 hover:shadow-lg transition-shadow">
-      <div class="text-center">
-        <i class="fas {{ icon }} text-3xl text-green-500 mb-3" aria-hidden="true"></i>
-        <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-1">{{ title }}</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{{ text }}</p>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-</div>
-{% endblock %}
+{% set page_title = "Kitchen" %}
+{% set page_summary = "Cooking methods, butchery guides, forms and seasonal produce" %}
+{% set tiles = [
+  {"title": "Cooking Methods", "icon": "fa-temperature-high", "color": "#b91c1c", "endpoint": "resources.resources_kitchen.cooking_methods",
+   "text": "Usual temperatures for each method, and sous vide safety."},
+  {"title": "Butchery", "icon": "fa-drumstick-bite", "color": "#92400e", "endpoint": "resources.resources_kitchen.resources_kitchen_butchery.butchery_dashboard",
+   "text": "Beef, lamb, pork, poultry and game guides."},
+  {"title": "Forms", "icon": "fa-clipboard-list", "color": "#2563eb", "endpoint": "resources.resources_kitchen.resources_kitchen_forms.forms_dashboard",
+   "text": "Temperature logs, cleaning schedules, prep sheets and more."},
+  {"title": "Seasonal Produce", "icon": "fa-seedling", "color": "#047857", "endpoint": "resources.resources_kitchen.resources_kitchen_produce.produce_dashboard",
+   "text": "What's in season through the year."},
+] %}

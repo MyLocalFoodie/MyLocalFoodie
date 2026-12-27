@@ -207,6 +207,7 @@
     </div>
 
     <!-- Main Content Area: Two-Panel Layout -->
+    {% block main %}
     <main class="flex flex-col px-4 sm:px-6 py-6">
 
       <!-- Panels Container: Responsive Flex Layout -->
@@ -233,6 +234,7 @@
         </section>
       </div>
     </main>
+    {% endblock %}
 
     <!-- Modals -->
     {% block modals %}{% endblock %}

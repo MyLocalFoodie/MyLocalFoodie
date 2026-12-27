@@ -5,7 +5,20 @@
   const root = document.getElementById('maestro-app');
   if (!root) return;
   const $ = (id) => document.getElementById(`maestro-${id}`);
-  const [agent, messages, status, input, chats] = ['agent', 'messages', 'status', 'input', 'chats'].map($);
+  const [agent, messages, status, input, chats, side] = ['agent', 'messages', 'status', 'input', 'chats', 'side'].map($);
+  const narrow = window.matchMedia('(max-width: 63.99rem)'); // same width as maestro.css
+  const EXAMPLES = {
+    general: ['What should I check before opening for the day?', 'How do I handle a complaint about slow service?', 'Help me plan a quiet Tuesday night'],
+    'cuisine-pro': ['Cost a mushroom risotto for 40 people', 'What can I use instead of crème fraîche?', 'How long can cooked rice stay in the fridge?'],
+    'operations-pro': ['Write an opening checklist for the kitchen', 'How many staff do I need for 120 covers?', 'How can I speed up table turnover?'],
+    'finance-pro': ['What food cost percentage should I aim for?', 'Help me build a weekly budget', 'How do I work out my break-even point?'],
+    'hr-pro': ['How do I run a probation review?', 'What should a warning letter include?', 'Write interview questions for a sous chef'],
+    'payroll-pro': ['How do Sunday penalty rates work?', 'What goes into a final pay?', 'When is overtime payable?'],
+    'bas-assistant': ['Which purchases have no GST?', 'Set up a BAS worksheet for this quarter', 'What do I need before I start my BAS?'],
+    'stocktake-assistant': ['Set up a stocktake sheet for the bar', 'How do I work out stock variance?', 'Help me set par levels for dairy'],
+    'report-generator': ['Turn my weekly sales into a report', 'Compare this month with last month', 'Write a summary for the owners'],
+    'template-editor': ['Draft a casual employment offer letter', 'Write a uniform policy', 'Make a leave request form'],
+  };
   const OPEN_CHAT = 'maestro_chat';
   let chatId = null;
   let request = null; // the answer or chat being loaded; starting another cancels it
@@ -36,12 +49,32 @@
     throw error;
   }
 
+  function icon(name) {
+    const node = el('i', { className: `fas ${name}` });
+    node.setAttribute('aria-hidden', 'true');
+    return node;
+  }
+
   const agentOption = (id) => [...agent.options].find((option) => option.value === id) || agent.options[0];
 
   function showAgent() {
     const option = agent.selectedOptions[0];
-    $('name').textContent = option.textContent;
+    $('avatar').replaceChildren(icon(option.dataset.icon));
     $('summary').textContent = option.dataset.summary;
+    input.placeholder = `Message ${option.textContent}…`;
+    if (messages.querySelector('.maestro-empty')) showEmpty();
+  }
+
+  // On narrow screens the chat list slides over the chat, which can't be used until it closes
+  function showSide(open) {
+    const over = open && narrow.matches;
+    const wasOpen = side.classList.contains('is-open');
+    side.classList.toggle('is-open', over);
+    $('scrim').hidden = !over;
+    $('main').inert = over;
+    $('side-open').setAttribute('aria-expanded', String(over));
+    if (over) $('side-close').focus();
+    else if (wasOpen && narrow.matches) $('side-open').focus();
   }
 
   function remember(id) {
@@ -53,7 +86,35 @@
   }
 
   function showEmpty() {
-    messages.replaceChildren(el('p', { className: 'maestro-hint' }, 'Ask a question to start.'));
+    const current = agent.selectedOptions[0];
+    const examples = (EXAMPLES[agent.value] || []).map((text) => el('button', {
+      type: 'button',
+      onclick() { input.value = text; fitInput(); input.focus(); },
+    }, text, icon('fa-arrow-right')));
+    const choices = [...agent.options].map((option) => {
+      const button = el('button', {
+        type: 'button',
+        onclick() {
+          agent.value = option.value;
+          showAgent();
+          messages.querySelector('[aria-pressed="true"]').focus();
+        },
+      }, icon(option.dataset.icon), option.textContent);
+      button.setAttribute('aria-pressed', String(option === current));
+      button.title = option.dataset.summary;
+      return button;
+    });
+    messages.replaceChildren(el('div', { className: 'maestro-empty' },
+      el('h2', {}, 'What can I help with?'),
+      el('h3', {}, 'Who do you want to ask?'), el('div', { className: 'maestro-agents' }, ...choices),
+      examples.length && el('h3', {}, `Try asking ${current.textContent}`),
+      examples.length && el('div', { className: 'maestro-examples' }, ...examples)));
+    messages.scrollTop = 0;
+  }
+
+  function fitInput() {
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight}px`;
   }
 
   function showError(error) {
@@ -69,14 +130,30 @@
       return { node };
     }
     const body = el('div', { className: 'maestro-text' });
+    const from = agentOption(agentId);
+    const avatar = el('span', { className: 'maestro-avatar' }, icon(from.dataset.icon));
+    let raw = '';
+    const copy = el('button', {
+      type: 'button',
+      className: 'maestro-copy',
+      async onclick() {
+        try {
+          await navigator.clipboard.writeText(raw);
+          copy.textContent = 'Copied';
+        } catch (_) {
+          copy.textContent = "Couldn't copy";
+        }
+        setTimeout(() => { copy.textContent = 'Copy answer'; }, 2000);
+      },
+    }, 'Copy answer');
     const node = el('article', { className: 'maestro-message maestro-message--assistant' },
-      el('strong', {}, agentOption(agentId).textContent), body);
+      avatar, el('strong', {}, from.textContent), body, copy);
     const message = {
       node,
-      setText(value) { body.replaceChildren(...window.maestroMarkdown(value)); },
+      setText(value) { raw = value; body.replaceChildren(...window.maestroMarkdown(value)); },
       setSources(list) {
         if (!list || !list.length) return;
-        node.append(el('div', { className: 'maestro-sources' }, 'Sources', el('ul', {},
+        copy.before(el('div', { className: 'maestro-sources' }, 'Sources', el('ul', {},
           ...list.filter((s) => /^https?:/.test(s.url)).map((s) => el('li', {},
             el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title))))));
       },
@@ -128,6 +205,7 @@
     let frame = 0;
     let done = false;
     input.value = '';
+    fitInput();
     messages.scrollTop = messages.scrollHeight;
 
     const draw = () => {
@@ -168,6 +246,7 @@
       if (mine.signal.aborted) return; // they opened another chat
       if (!answer) question.node.remove();
       if (!input.value) input.value = text;
+      fitInput();
       loadChats(); // they may have just reached a limit
       showError(error instanceof TypeError
         ? new Error('The connection dropped before the answer finished. Please try again.') : error);
@@ -179,6 +258,7 @@
   }
 
   async function openChat(id) {
+    showSide(false);
     const mine = begin('Opening chat…');
     try {
       const chat = await (await api(`/chats/${encodeURIComponent(id)}`, { signal: mine.signal })).json();
@@ -203,6 +283,7 @@
     if (request) request.abort();
     finish(request);
     remember(null);
+    showSide(false);
     showEmpty();
     markOpen();
     input.focus();
@@ -237,23 +318,31 @@
       $('manage').hidden = !data.access.can_manage;
       showAccess(data.access);
       chats.replaceChildren(...data.chats.map((chat) => {
-        const remove = el('button', { type: 'button', onclick: () => deleteChat(chat) }, '✕');
+        const remove = el('button', { type: 'button', onclick: () => deleteChat(chat) }, icon('fa-trash-alt'));
         remove.setAttribute('aria-label', `Delete ${chat.title}`);
         const item = el('li', {},
           el('button', { type: 'button', title: chat.title, onclick: () => openChat(chat.id) }, chat.title), remove);
         item.dataset.id = chat.id;
         return item;
       }));
-      if (!data.chats.length) chats.append(el('li', { className: 'maestro-hint' }, 'No chats yet.'));
+      if (!data.chats.length) chats.append(el('li', {}, 'No chats yet.'));
       else markOpen();
     } catch (error) {
-      chats.replaceChildren(el('li', { className: 'maestro-hint' }, "Couldn't load your chats."));
+      chats.replaceChildren(el('li', {}, "Couldn't load your chats."));
       if (error.status === 403) showAccess({ allowed: false, message: error.message });
     }
   }
 
   agent.addEventListener('change', showAgent);
-  $('new').addEventListener('click', newChat);
+  root.querySelectorAll('[data-new-chat]').forEach((button) => button.addEventListener('click', newChat));
+  $('side-open').addEventListener('click', () => showSide(true));
+  $('side-close').addEventListener('click', () => showSide(false));
+  $('scrim').addEventListener('click', () => showSide(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && side.classList.contains('is-open')) showSide(false);
+  });
+  narrow.addEventListener('change', () => showSide(false));
+  input.addEventListener('input', fitInput);
   $('form').addEventListener('submit', (event) => { event.preventDefault(); send(); });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {

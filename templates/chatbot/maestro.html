@@ -6,45 +6,66 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/maestro.css') }}">
 {% endblock %}
 
-{% block panels_container_class %}items-start{% endblock %}
+{% set icons = {
+  'general': 'fa-comments', 'cuisine-pro': 'fa-utensils', 'operations-pro': 'fa-clipboard-list',
+  'finance-pro': 'fa-chart-line', 'hr-pro': 'fa-user-friends', 'payroll-pro': 'fa-money-check-alt',
+  'bas-assistant': 'fa-file-invoice-dollar', 'stocktake-assistant': 'fa-boxes',
+  'report-generator': 'fa-chart-bar', 'template-editor': 'fa-file-signature',
+} %}
 
-{% block left_panel %}
-  <div class="maestro-side">
-    <h2>Maestro</h2>
-    <label for="maestro-agent">Who do you want to ask?</label>
-    <select id="maestro-agent">
-      {% for group in agents|map(attribute='group')|unique %}
-        <optgroup label="{{ group }}">
-          {% for agent in agents|selectattr('group', 'equalto', group) %}
-            <option value="{{ agent.id }}" data-summary="{{ agent.summary }}"{% if agent.id == 'general' %} selected{% endif %}>{{ agent.icon }} {{ agent.name }}</option>
-          {% endfor %}
-        </optgroup>
-      {% endfor %}
-    </select>
-    <p id="maestro-summary" class="maestro-hint"></p>
-    <h3>Your recent chats</h3>
+{% block main %}
+<main id="maestro-app" class="maestro-page" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}">
+  <h1 class="sr-only">Maestro</h1>
+
+  {# Beside the chat on wide screens; slides in over it on narrower ones #}
+  <aside id="maestro-side" class="maestro-side" aria-label="Your chats">
+    <div class="maestro-side-top">
+      <h2>Your chats</h2>
+      <button type="button" id="maestro-side-close" class="maestro-icon maestro-narrow" aria-label="Close your chats"><i class="fas fa-times" aria-hidden="true"></i></button>
+    </div>
+    <button type="button" class="maestro-new" data-new-chat><i class="fas fa-plus" aria-hidden="true"></i> New chat</button>
     <ul id="maestro-chats" class="maestro-chats"></ul>
-    <p class="maestro-hint">Only you can see your chats. You can switch agents without starting again.</p>
-    <p id="maestro-manage" class="maestro-hint" hidden><a href="{{ url_for('navigation.maestro_access') }}">Manage access and spending</a></p>
-  </div>
-{% endblock %}
+    <div class="maestro-side-foot">
+      <p id="maestro-manage" hidden><a href="{{ url_for('navigation.maestro_access') }}"><i class="fas fa-cog" aria-hidden="true"></i> Manage access and spending</a></p>
+      <p>Only you can see your chats.</p>
+    </div>
+  </aside>
+  <div id="maestro-scrim" class="maestro-scrim" hidden></div>
 
-{% block right_panel %}
-  <div id="maestro-app" class="maestro" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}">
+  <section id="maestro-main" class="maestro" aria-label="Chat">
     <header>
-      <h1 id="maestro-name"></h1>
-      <button type="button" id="maestro-new">New chat</button>
+      <button type="button" id="maestro-side-open" class="maestro-icon maestro-narrow" aria-label="Your chats" aria-expanded="false" aria-controls="maestro-side"><i class="fas fa-history" aria-hidden="true"></i></button>
+      <span id="maestro-avatar" class="maestro-avatar" aria-hidden="true"></span>
+      <div class="maestro-who">
+        <label for="maestro-agent" class="sr-only">Who do you want to ask?</label>
+        <select id="maestro-agent">
+          {% for group in agents|map(attribute='group')|unique %}
+          <optgroup label="{{ group }}">
+            {% for agent in agents|selectattr('group', 'equalto', group) %}
+            <option value="{{ agent.id }}" data-summary="{{ agent.summary }}" data-icon="{{ icons.get(agent.id, 'fa-comments') }}"{% if agent.id == 'general' %} selected{% endif %}>{{ agent.name }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        <p id="maestro-summary"></p>
+      </div>
+      <button type="button" class="maestro-icon maestro-narrow" data-new-chat aria-label="New chat"><i class="fas fa-edit" aria-hidden="true"></i></button>
     </header>
+
     <div id="maestro-messages" class="maestro-messages" role="log" aria-label="Messages" tabindex="0"></div>
-    <p id="maestro-status" class="maestro-hint" role="status"></p>
-    <p id="maestro-blocked" class="maestro-blocked" role="status"></p>
-    <form id="maestro-form">
-      <label for="maestro-input" class="sr-only">Message</label>
-      <textarea id="maestro-input" rows="2" maxlength="20000" placeholder="Type a message…"></textarea>
-      <button type="submit" id="maestro-send">Send</button>
-    </form>
-    <p class="maestro-hint">Maestro can make mistakes, so check anything important. Leave out tax file numbers, bank details and medical details.</p>
-  </div>
+
+    <div class="maestro-foot">
+      <p id="maestro-status" class="maestro-status" role="status"></p>
+      <p id="maestro-blocked" class="maestro-blocked" role="status"></p>
+      <form id="maestro-form">
+        <label for="maestro-input" class="sr-only">Message</label>
+        <textarea id="maestro-input" rows="1" maxlength="20000"></textarea>
+        <button type="submit" id="maestro-send" aria-label="Send"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+      </form>
+      <p class="maestro-hint">Maestro can make mistakes, so check anything important. Leave out tax file numbers, bank details and medical details.</p>
+    </div>
+  </section>
+</main>
 {% endblock %}
 
 {% block extra_scripts %}
