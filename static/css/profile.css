@@ -1,0 +1,21 @@
+.profile { --line: #d1d5db; --surface: #fff; --muted: #4b5563; --ink: #111827; max-width: 52rem; margin-bottom: 2rem; color: var(--ink); }
+.dark .profile { --line: #4b5563; --surface: #1f2937; --muted: #d1d5db; --ink: #f3f4f6; }
+.profile-section { margin: 0 0 1rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); }
+.profile-section h2 { margin: 0 0 0.75rem; font-size: 1.15rem; font-weight: 700; }
+.profile-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+.profile-photo img, .profile-photo > span { display: grid; place-items: center; width: 7.5rem; height: 7.5rem; border-radius: 50%; object-fit: cover; background: #7e22ce; color: #fff; font-size: 2.25rem; font-weight: 700; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.9rem; margin: 0; }
+.profile-grid > * { min-width: 0; overflow-wrap: anywhere; }
+.profile-grid dt, .profile-grid label { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.profile-grid dd { margin: 0; }
+.profile-grid input, .profile-grid select { display: block; width: 100%; min-height: 2.75rem; margin-top: 0.2rem; padding: 0.4rem 0.6rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-size: 1rem; font-weight: 400; }
+.profile-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.profile-button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); color: var(--ink); cursor: pointer; }
+.profile-button:hover { border-color: #7e22ce; }
+.profile-button:disabled { opacity: 0.6; cursor: wait; }
+.profile-button--main { border-color: #7e22ce; background: #7e22ce; color: #fff; }
+.profile :focus-visible { outline: 3px solid #a855f7; outline-offset: 1px; }
+.profile-message { margin: 0.75rem 0; color: var(--muted); }
+.profile-message:empty { display: none; }
+.profile-message a { text-decoration: underline; }
+.profile-message--error { padding: 0.6rem 0.9rem; border-radius: 0.375rem; background: #fef2f2; color: #991b1b; }

@@ -1,47 +1,16 @@
 {% extends "base/dashboard_base.html" %}
 
-{% block title %}User Profile{% endblock %}
+{% block title %}{{ "Edit profile" if payroll_id else "My profile" }}{% endblock %}
 
 {% block content %}
-<div class="mb-6">
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">User Profile</h1>
-  <div class="bg-white dark:bg-gray-800 rounded shadow p-6">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div>
-        <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Personal Information</h2>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400">Display Name</label>
-            <p class="text-gray-800 dark:text-gray-100">
-              {{ session.get('user', {}).get('preferred_name') or session.get('user', {}).get('first_name') or 'Not set' }}
-            </p>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
-            <p class="text-gray-800 dark:text-gray-100">
-              {{ session.get('user', {}).get('email') or 'Not set' }}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div>
-        <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Account Details</h2>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400">Role</label>
-            <p class="text-gray-800 dark:text-gray-100">
-              {{ session.get('user', {}).get('role') or 'Not set' }}
-            </p>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400">Venue</label>
-            <p class="text-gray-800 dark:text-gray-100">
-              {{ session.get('user', {}).get('venue_name') or 'Not assigned' }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<div id="profile" class="profile" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}"
+     data-payroll-id="{{ payroll_id or 'me' }}">
+  {% if payroll_id %}
+  <p class="mb-4"><a class="text-blue-600 hover:text-blue-800" href="{{ url_for('staff_directory.employee_profile', employee_id=payroll_id) }}">Back to profile</a></p>
+  {% endif %}
+  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">{{ "Edit profile" if payroll_id else "My profile" }}</h1>
+  <div data-content></div>
 </div>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/profiles/profile.js') }}" defer></script>
 {% endblock %}

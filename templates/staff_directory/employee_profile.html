@@ -33,6 +33,12 @@
 </a>
 <h1 class="text-2xl font-bold mt-4 text-gray-800 dark:text-gray-100">{{ display_name }}</h1>
 <p class="mb-6 text-gray-500 dark:text-gray-400">{{ employee.role_name }}</p>
+{% if profile.photo %}
+<img class="mb-6 rounded" src="{{ url_for('feature_profiles.get_photo', payroll_id=employee.payroll_id, v=profile.photo) }}" alt="{{ display_name }}" width="120" height="120">
+{% endif %}
+{% if profile.can_edit_contact %}
+<p class="mb-6"><a class="text-blue-600 hover:text-blue-800" href="{{ url_for('staff_directory.edit_employee_profile', employee_id=employee.payroll_id) }}">Edit details</a></p>
+{% endif %}
 
 {{ section("Personal", [
   ("Name", (employee.first_name or "") ~ " " ~ (employee.last_name or "")),
