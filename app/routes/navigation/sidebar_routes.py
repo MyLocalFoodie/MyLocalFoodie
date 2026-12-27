@@ -10,6 +10,7 @@ Sidebar Navigation Routes
     /recipes
     /rosters
     /notes
+    /google
     /payslips
     /payslips/<payslip_id>
     /ordering
@@ -35,6 +36,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, current_app
 from werkzeug.routing import BuildError
 
+from app.config.auth.google_oauth_config import GoogleOAuthConfig
 from app.models.business_entities.workAreas_models import WORK_AREA_TAXONOMY
 
 # -----------------------------------------------------------------------------
@@ -147,6 +149,18 @@ def rosters():
 @sidebar_bp.get("/notes")
 def notes():
     return render_template("notes/notes.html")
+
+
+# -----------------------------------------------------------------------------
+# Google Calendar, Tasks and Gmail
+#   Template: templates/google/google.html
+#   The browser talks to Google directly, so there are no API routes here.
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/google")
+def google():
+    # "https://www.googleapis.com/auth/gmail.readonly" -> "gmail"
+    scopes = {s.rsplit("/", 1)[1].split(".")[0]: s for s in GoogleOAuthConfig.GOOGLE_API_SCOPES}
+    return render_template("google/google.html", client_id=GoogleOAuthConfig.GOOGLE_CLIENT_ID, scopes=scopes)
 
 
 # -----------------------------------------------------------------------------

@@ -1,0 +1,35 @@
+.google { --line: #d1d5db; --surface: #fff; --muted: #4b5563; --ink: #111827; margin-bottom: 2rem; color: var(--ink); }
+.dark .google { --line: #4b5563; --surface: #1f2937; --muted: #d1d5db; --ink: #f3f4f6; }
+.google-note { max-width: 44rem; margin: 0 0 1rem; color: var(--muted); }
+.google-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); align-items: start; gap: 1rem; }
+.google-panel { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); }
+.google-panel h2 { margin: 0 0 0.75rem; font-size: 1.2rem; font-weight: 700; }
+.google-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-bottom: 0.75rem; }
+.google-list { margin: 0; padding: 0; list-style: none; }
+.google-list > li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.google-list > li.google-day { padding-top: 1rem; border: 0; font-weight: 700; }
+.google-main { flex: 1; min-width: 0; }
+.google-main small { display: block; color: var(--muted); font-size: 0.85rem; }
+.google-open { width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.google-open:hover { text-decoration: underline; }
+.google-unread { font-weight: 700; }
+.google-list input[type="checkbox"] { flex: none; width: 1.4rem; height: 1.4rem; }
+.google-done { color: var(--muted); text-decoration: line-through; }
+.google-button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--surface); color: var(--ink); cursor: pointer; }
+.google-button[hidden] { display: none; }
+.google-button:hover { border-color: #7e22ce; }
+.google-button:disabled { opacity: 0.6; cursor: wait; }
+.google-button--main { border-color: #7e22ce; background: #7e22ce; color: #fff; }
+.google-button--danger { margin-right: auto; color: #b91c1c; }
+.dark .google-button--danger { color: #fca5a5; }
+.google-field { flex: 1 1 9rem; min-width: 0; font-size: 0.875rem; font-weight: 600; }
+.google-field input, .google-field select, .google-field textarea { display: block; width: 100%; min-height: 2.75rem; margin-top: 0.2rem; padding: 0.4rem; border: 1px solid #9ca3af; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-size: 1rem; font-weight: 400; }
+.google :focus-visible { outline: 3px solid #a855f7; outline-offset: 1px; }
+.google-message { margin: 0 0 0.75rem; color: var(--muted); }
+.google-message:empty { display: none; }
+.google-message--error { padding: 0.6rem 0.9rem; border-radius: 0.375rem; background: #fef2f2; color: #991b1b; }
+.google-dialog { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; padding: 1.25rem; overflow-y: auto; border: 0; border-radius: 0.5rem; background: var(--surface); color: var(--ink); overflow-wrap: anywhere; }
+.google-dialog h3 { margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 700; }
+.google-dialog pre { margin: 1rem 0; font-family: inherit; white-space: pre-wrap; }
+.google-dialog .google-field { display: block; margin-top: 0.75rem; }
+.google-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
