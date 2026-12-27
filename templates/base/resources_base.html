@@ -60,15 +60,8 @@
 
     .carousel-indicators{ display:flex; justify-content:center; margin-top:20px; position:absolute; bottom:20px; width:100%; z-index:30;}
     .indicator{ width:10px; height:10px; border-radius:50%; background-color:rgba(156,163,175,.5); margin:0 5px; cursor:pointer; transition:background-color .3s ease, transform .2s ease;}
-    .indicator.active{ background-color:#4F46E5; transform:scale(1.2);}
+    .indicator.active{ background-color:#7e22ce; transform:scale(1.2);}
 
-    .category-compliance { --category-color:#dc2626; }
-    .category-employment { --category-color:#2563eb; }
-    .category-kitchen    { --category-color:#059669; }
-    .category-restaurant { --category-color:#7c3aed; }
-    .category-suppliers  { --category-color:#d97706; }
-    .category-venue      { --category-color:#0891b2; }
-    .category-government { --category-color:#475569; }
 
     /* style.css makes every link inherit its colour; these are buttons */
     .carousel-item a, .topbar > a { color:#fff; }
@@ -128,9 +121,7 @@
     .nav-list { list-style: none; padding: 0; margin: 0; }
     .nav-list-item { margin-bottom: 0.25rem; }
     .nav-link-hover { transition: all 0.15s; }
-    .nav-link-hover:hover, .nav-link-hover:focus { background-color: #d97706 !important; color: #fff !important; font-weight: 500 !important; }
     .logout-button { transition: all 0.2s; }
-    .logout-button:hover, .logout-button:focus { background-color: #ef4444 !important; color: #fff !important; }
 
     @media (prefers-reduced-motion: reduce){
       .drawer-panel, .dropdown-menu { transition: none !important; }
@@ -145,6 +136,7 @@
 
   <!-- Dark mode page background; must come after the styles above -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_page.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-gray-100 min-h-screen text-gray-900 dark:text-gray-100">
@@ -393,7 +385,7 @@
             <div class="topbar items-center gap-3 overflow-hidden">
               <!-- Left: Home button -->
               <a href="{{ url_for('navigation.resources') }}"
-                 class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-1 rounded-md transition-colors">
+                 class="shrink-0 button-main font-semibold px-4 py-1 rounded-md transition-colors">
                 Resource Center Home
               </a>
 

@@ -18,7 +18,8 @@
   padding: .55rem 1rem; border: 1px solid var(--line); border-radius: .5rem;
   background: var(--surface); color: var(--text); font-weight: 500;
 }
-.maestro button#maestro-send { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.maestro button#maestro-send { background: #7e22ce; border-color: #7e22ce; color: #fff; }
+.maestro button#maestro-send:hover { background: #6b21a8; }
 .maestro button:disabled { opacity: .55; }
 .maestro :focus-visible, .maestro-side :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

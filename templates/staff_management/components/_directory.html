@@ -15,7 +15,7 @@
   <div class="mb-4">
     <button
       id="onboarding-button"
-      class="text-gray-500 uppercase text-xs mb-2 hover:text-amber-600 transition"
+      class="text-gray-500 uppercase text-xs mb-2 hover:underline transition"
     >
       Onboarding
     </button>
@@ -89,7 +89,7 @@
         <span class="text-gray-500">Hello, {'preffered_name'}</span>
       </div>
     </div>
-    <button class="bg-transparent border border-amber-600 text-black px-4 py-2 rounded hover:bg-green-600 hover:border-transparent hover:text-white">
+    <button class="button-plain px-4 py-2 rounded">
       Add People
     </button>
   </div>
@@ -104,7 +104,7 @@
      <div class="flex flex-col md:flex-row items-center justify-between mb-4">
       <div class="flex items-center mb-4 md:mb-0">
        <input class="border border-gray-300 rounded-md p-2 mr-2" placeholder="Search" type="text"/>
-       <button class="bg-purple-600 text-white px-4 py-2 rounded-md">
+       <button class="button-main px-4 py-2 rounded-md">
         Search
        </button>
       </div>
@@ -320,18 +320,18 @@
   }
   .option:hover,
   .option:active {
-    color: #D97706; /* text-amber-600 */
+    color: #7e22ce;
   }
   .tab-option.active {
-    color: #D97706; /* text-amber-600 */
+    color: #7e22ce;
   }
   .tab-option:hover,
   .tab-option:active {
     font-weight: 600; /* font-semibold */
-    color: #D97706;  /* text-amber-600 */
+    color: #7e22ce;
     text-decoration: underline;
     text-underline-offset: 4px;
-    text-decoration-color: #D97706; /* decoration-amber-600 */
+    text-decoration-color: #7e22ce;
   }
 </style>
 {% endblock extra_scripts %}

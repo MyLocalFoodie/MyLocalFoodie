@@ -4,7 +4,7 @@
 
 {% set instructions_footer %}
   <button type="button" class="px-4 py-2 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50" data-modal-close>Close</button>
-  <button id="saveInstructionsButton" type="button" class="px-4 py-2 rounded-md bg-amber-600 text-white hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50">Save Instructions</button>
+  <button id="saveInstructionsButton" type="button" class="px-4 py-2 rounded-md button-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500">Save Instructions</button>
 {% endset %}
 
 {% call modal('instructionsModal', title='Add Instructions', size='2xl', footer_html=instructions_footer) %}

@@ -18,3 +18,14 @@ textarea:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([cla
 .theme-toggle:hover { background-color: rgb(107 114 128 / .2); }
 .theme-toggle:focus-visible { outline: 3px solid #60a5fa; outline-offset: 1px; }
 .dark .theme-toggle .fa-moon, html:not(.dark) .theme-toggle .fa-sun { display: none; }
+
+/* Browsers give every dialog black text, so the menu needs its own */
+.dark #drawer { color: #f3f4f6; }
+
+/* Light / Dark / System default on the settings page. Legend floats so it sits on the same row. */
+.theme-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.theme-choice legend { float: left; margin-right: auto; }
+.theme-choice label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+@media (max-width: 639px) { .theme-choice legend { width: 100%; } }
+.theme-choice input { width: 1.15rem; height: 1.15rem; accent-color: #7e22ce; }
+.dark .theme-choice input { color-scheme: dark; accent-color: #c084fc; }

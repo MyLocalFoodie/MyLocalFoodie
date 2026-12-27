@@ -9,6 +9,18 @@
     try { return localStorage.getItem('theme') || choice; } catch (_) { return choice; }
   }
 
+  // 'light', 'dark', or 'system' to clear the saved choice and follow the device
+  function choose(theme) {
+    choice = null;
+    try {
+      if (theme === 'system') localStorage.removeItem('theme');
+      else localStorage.setItem('theme', theme);
+    } catch (_) {
+      choice = theme === 'system' ? null : theme; // lasts until the page is left
+    }
+    apply();
+  }
+
   function apply() {
     const theme = saved();
     const dark = theme === 'dark' || (theme !== 'light' && device.matches);
@@ -20,6 +32,9 @@
       button.setAttribute('aria-pressed', String(dark));
       button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
     });
+    // The Light / Dark / System default choice on the settings page
+    const selected = theme === 'light' || theme === 'dark' ? theme : 'system';
+    document.querySelectorAll('[data-theme-choice]').forEach((radio) => { radio.checked = radio.value === selected; });
   }
 
   apply();
@@ -28,8 +43,9 @@
   document.addEventListener('DOMContentLoaded', apply);
   document.addEventListener('click', (event) => {
     if (!event.target.closest('[data-theme-toggle]')) return;
-    choice = root.classList.contains('dark') ? 'light' : 'dark';
-    try { localStorage.setItem('theme', choice); } catch (_) { /* lasts until the page is left */ }
-    apply();
+    choose(root.classList.contains('dark') ? 'light' : 'dark');
+  });
+  document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-theme-choice]')) choose(event.target.value);
   });
 })();

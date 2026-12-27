@@ -156,8 +156,8 @@
 
     if (!save || !title || !desc) return;
 
-    const enabledClasses  = 'btn-save flex-1 rounded-md border-green-600 bg-green-600 text-white py-2 transition-colors font-medium';
-    const disabledClasses = 'btn-save flex-1 rounded-md border-transparent bg-slate-200 text-black py-2 transition-colors';
+    const enabledClasses  = 'btn-save button-main flex-1 rounded-md border py-2 transition-colors font-medium';
+    const disabledClasses = 'btn-save button-plain flex-1 rounded-md py-2 transition-colors';
 
     function updateSaveButton() {
       const isValid = !!(title.value.trim() && desc.value.trim());

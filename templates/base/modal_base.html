@@ -33,7 +33,7 @@
       {% if footer_html is not none %}
         {{ footer_html | safe }}
       {% else %}
-        <button type="button" class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50" data-modal-close>{{ close_label }}</button>
+        <button type="button" class="inline-flex items-center justify-center rounded-lg button-main px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50" data-modal-close>{{ close_label }}</button>
         <button type="button" class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50">Secondary action</button>
       {% endif %}
     </div>

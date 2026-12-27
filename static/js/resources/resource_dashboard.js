@@ -695,7 +695,7 @@
     function addSkipToContent() {
       const skipLink = document.createElement('a');
       skipLink.href = '#main-content';
-      skipLink.className = 'sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:p-2 focus:bg-indigo-600 focus:text-white';
+      skipLink.className = 'sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:p-2 button-main';
       skipLink.textContent = 'Skip to main content';
       
       document.body.insertBefore(skipLink, document.body.firstChild);
@@ -877,7 +877,7 @@
     if (!errorEl) {
       errorEl = document.createElement('div');
       errorEl.id = 'error-message';
-      errorEl.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-3 rounded shadow-lg z-50 hidden';
+      errorEl.className = 'fixed top-4 right-4 fill-error px-4 py-3 rounded shadow-lg z-50 hidden';
       errorEl.innerHTML = `
         <div class="flex items-center">
           <div class="mr-2">

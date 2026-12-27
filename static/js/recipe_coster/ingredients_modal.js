@@ -215,7 +215,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="text-sm text-blue-800 truncate">${sup}</div>
             <div class="text-xs text-gray-500">PU:${pu} | SU:${su} | SUC:${suc} | RU:${ru} | RUC:${ruc}</div>
           </div>
-          <button class="shrink-0 px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-700"
+          <button class="shrink-0 px-3 py-1 rounded button-main"
                   data-select="${i}">Add</button>
         </li>`;
     }).join('');
