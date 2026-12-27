@@ -44,6 +44,14 @@ def test_every_agent_has_an_icon_and_example_questions():
         assert re.search(rf"^    '?{agent}'?: \[", script, re.M), agent
 
 
+def test_agents_are_picked_from_one_search_box():
+    page = (ROOT / "templates/chatbot/maestro.html").read_text(encoding="utf-8")
+    box = re.search(r'<input[^>]*id="maestro-find"[^>]*>', page).group(0)
+    assert 'role="combobox"' in box and 'aria-controls="maestro-options"' in box
+    assert 'id="maestro-options" class="maestro-options" role="listbox"' in page
+    assert "maestro-agents" not in (ROOT / "static/js/chatbot/maestro/maestro.js").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("path, current", [("/resources/", "Home"), ("/resources/restaurant/wines/", "Restaurant")])
 def test_resource_bar_marks_where_you_are(client, path, current):
     tabs = re.findall(r'<a class="resource-tab"[^>]*?( aria-current="\w+")?>.*?<span>(\w+)</span>', _page(client, path), re.S)

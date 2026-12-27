@@ -37,8 +37,11 @@
       <button type="button" id="maestro-side-open" class="maestro-icon maestro-narrow" aria-label="Your chats" aria-expanded="false" aria-controls="maestro-side"><i class="fas fa-history" aria-hidden="true"></i></button>
       <span id="maestro-avatar" class="maestro-avatar" aria-hidden="true"></span>
       <div class="maestro-who">
-        <label for="maestro-agent" class="sr-only">Who do you want to ask?</label>
-        <select id="maestro-agent">
+        <label for="maestro-find" class="sr-only">Who do you want to ask? Type to search</label>
+        <input type="text" id="maestro-find" placeholder="Type to find an agent" role="combobox" aria-expanded="false" aria-controls="maestro-options" aria-autocomplete="list" aria-describedby="maestro-summary" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        {# Holds the choice. People use the search box above it #}
+        <select id="maestro-agent" aria-label="Agent" hidden>
           {% for group in agents|map(attribute='group')|unique %}
           <optgroup label="{{ group }}">
             {% for agent in agents|selectattr('group', 'equalto', group) %}
@@ -48,6 +51,8 @@
           {% endfor %}
         </select>
         <p id="maestro-summary"></p>
+        <div id="maestro-options" class="maestro-options" role="listbox" aria-label="Agents" hidden></div>
+        <p id="maestro-found" class="sr-only" role="status"></p>
       </div>
       <button type="button" class="maestro-icon maestro-narrow" data-new-chat aria-label="New chat"><i class="fas fa-edit" aria-hidden="true"></i></button>
     </header>

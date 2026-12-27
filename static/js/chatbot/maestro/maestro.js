@@ -5,7 +5,7 @@
   const root = document.getElementById('maestro-app');
   if (!root) return;
   const $ = (id) => document.getElementById(`maestro-${id}`);
-  const [agent, messages, status, input, chats, side] = ['agent', 'messages', 'status', 'input', 'chats', 'side'].map($);
+  const [agent, find, options, messages, status, input, chats, side] = ['agent', 'find', 'options', 'messages', 'status', 'input', 'chats', 'side'].map($);
   const narrow = window.matchMedia('(max-width: 63.99rem)'); // same width as maestro.css
   const EXAMPLES = {
     general: ['What should I check before opening for the day?', 'How do I handle a complaint about slow service?', 'Help me plan a quiet Tuesday night'],
@@ -61,8 +61,79 @@
     const option = agent.selectedOptions[0];
     $('avatar').replaceChildren(icon(option.dataset.icon));
     $('summary').textContent = option.dataset.summary;
+    find.value = option.textContent;
     input.placeholder = `Message ${option.textContent}…`;
     if (messages.querySelector('.maestro-empty')) showEmpty();
+  }
+
+  // The agent search box: shows everyone when opened, then narrows as you type
+  function openAgents(query = '') {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = [...agent.options].filter((option) => {
+      const text = `${option.textContent} ${option.dataset.summary}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+    const named = (option) => option.textContent.toLowerCase().includes(query.trim().toLowerCase());
+    matches.sort((a, b) => named(b) - named(a)); // names before descriptions
+    options.replaceChildren(...matches.map((option) => {
+      const row = el('div', { id: `maestro-option-${option.value}`, onclick: () => chooseAgent(option.value) },
+        el('strong', {}, option.textContent), el('span', {}, option.dataset.summary));
+      row.setAttribute('role', 'option');
+      row.dataset.id = option.value;
+      return row;
+    }));
+    if (!matches.length) options.append(el('p', {}, 'No agent matches. Maestro can answer general questions.'));
+    options.hidden = false;
+    find.setAttribute('aria-expanded', 'true');
+    $('found').textContent = query ? `${matches.length} found` : '';
+    const rows = [...options.querySelectorAll('[role="option"]')];
+    markAgent(query ? rows[0] : rows.find((row) => row.dataset.id === agent.value));
+  }
+
+  function markAgent(row) {
+    options.querySelectorAll('[role="option"]').forEach((other) => other.setAttribute('aria-selected', String(other === row)));
+    if (row) {
+      find.setAttribute('aria-activedescendant', row.id);
+      row.scrollIntoView({ block: 'nearest' });
+    } else find.removeAttribute('aria-activedescendant');
+  }
+
+  function closeAgents() {
+    options.hidden = true;
+    find.setAttribute('aria-expanded', 'false');
+    find.removeAttribute('aria-activedescendant');
+    $('found').textContent = '';
+    find.value = agent.selectedOptions[0].textContent;
+  }
+
+  function chooseAgent(id) {
+    agent.value = id;
+    showAgent();
+    closeAgents();
+    // Put a keyboard user in the message box. On a phone that would bring up the keyboard over the examples
+    if (window.matchMedia('(hover: hover)').matches) input.focus();
+    else find.blur();
+  }
+
+  function agentKeys(event) {
+    if (event.isComposing) return;
+    const open = !options.hidden;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) { find.value = ''; openAgents(); return; }
+      const rows = [...options.querySelectorAll('[role="option"]')];
+      const at = rows.findIndex((row) => row.getAttribute('aria-selected') === 'true');
+      const next = event.key === 'ArrowDown' ? at + 1 : Math.max(at, 0) - 1;
+      if (rows.length) markAgent(rows[(next + rows.length) % rows.length]);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const row = options.querySelector('[aria-selected="true"]');
+      if (!open) { find.value = ''; openAgents(); }
+      else if (row) chooseAgent(row.dataset.id);
+    } else if (event.key === 'Escape' && open) {
+      closeAgents();
+      find.select();
+    }
   }
 
   // On narrow screens the chat list slides over the chat, which can't be used until it closes
@@ -91,22 +162,8 @@
       type: 'button',
       onclick() { input.value = text; fitInput(); input.focus(); },
     }, text, icon('fa-arrow-right')));
-    const choices = [...agent.options].map((option) => {
-      const button = el('button', {
-        type: 'button',
-        onclick() {
-          agent.value = option.value;
-          showAgent();
-          messages.querySelector('[aria-pressed="true"]').focus();
-        },
-      }, icon(option.dataset.icon), option.textContent);
-      button.setAttribute('aria-pressed', String(option === current));
-      button.title = option.dataset.summary;
-      return button;
-    });
     messages.replaceChildren(el('div', { className: 'maestro-empty' },
       el('h2', {}, 'What can I help with?'),
-      el('h3', {}, 'Who do you want to ask?'), el('div', { className: 'maestro-agents' }, ...choices),
       examples.length && el('h3', {}, `Try asking ${current.textContent}`),
       examples.length && el('div', { className: 'maestro-examples' }, ...examples)));
     messages.scrollTop = 0;
@@ -333,7 +390,11 @@
     }
   }
 
-  agent.addEventListener('change', showAgent);
+  find.addEventListener('click', () => { if (options.hidden) { find.value = ''; openAgents(); } });
+  find.addEventListener('input', () => openAgents(find.value));
+  find.addEventListener('keydown', agentKeys);
+  find.addEventListener('blur', closeAgents);
+  options.addEventListener('mousedown', (event) => event.preventDefault()); // keeps the box focused until the click
   root.querySelectorAll('[data-new-chat]').forEach((button) => button.addEventListener('click', newChat));
   $('side-open').addEventListener('click', () => showSide(true));
   $('side-close').addEventListener('click', () => showSide(false));

@@ -45,9 +45,21 @@
 
 /* The chat. Everything lines up on one centred column. */
 .maestro { --gutter: max(1rem, (100% - 48rem) / 2); display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.maestro > header [data-new-chat] { margin-left: auto; }
 .maestro > header { display: flex; align-items: center; gap: .75rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
-.maestro-who { flex: 1; min-width: 0; }
-.maestro-who select { max-width: 100%; margin-left: -.25rem; padding: 0 1.75rem 0 0; border: 0; border-radius: .25rem; background-color: var(--surface); color: var(--text); font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.maestro-who { position: relative; flex: 1; min-width: 0; max-width: 26rem; }
+.maestro-page #maestro-find { width: 100%; box-shadow: none; height: 1.75rem; padding: 0 1.75rem 0 0; border: 0; border-radius: .25rem; background: transparent; color: var(--text); font-size: 1.05rem; font-weight: 700; text-overflow: ellipsis; cursor: pointer; }
+.maestro-page #maestro-find[aria-expanded="true"] { cursor: text; }
+.maestro-page #maestro-find::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+.maestro-who > i { position: absolute; top: .5rem; right: .4rem; color: var(--muted); font-size: .8rem; pointer-events: none; }
+.maestro-options { position: absolute; top: calc(100% + .7rem); left: 0; z-index: 5; width: min(26rem, 100%); max-height: min(26rem, 55dvh); padding: .35rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); box-shadow: 0 .75rem 2rem rgb(0 0 0 / .25); }
+.maestro-options[hidden] { display: none; }
+.maestro-options [role="option"] { display: flex; flex-direction: column; justify-content: center; min-height: 3rem; padding: .35rem .75rem; border-radius: .5rem; cursor: pointer; }
+.maestro-options strong { font-size: .95rem; font-weight: 600; }
+.maestro-options span { color: var(--muted); font-size: .8rem; }
+.maestro-options [role="option"]:hover { background: var(--soft); }
+.maestro-options [aria-selected="true"] { background: var(--tint); }
+.maestro-options p { padding: .75rem; white-space: normal; }
 .maestro-who p { overflow: hidden; color: var(--muted); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
 .maestro-messages { flex: 1; min-height: 0; padding: 1.5rem var(--gutter); overflow-y: auto; }
 .maestro-messages:focus-visible { outline-offset: -3px; }
@@ -61,11 +73,7 @@
 .maestro-examples { display: grid; gap: .5rem; }
 .maestro-examples button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: .75rem; text-align: left; }
 .maestro-examples i { color: var(--accent); font-size: .8rem; }
-.maestro-agents { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: .5rem; }
-.maestro-agents button { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: .75rem; font-size: .9rem; line-height: 1.2; text-align: left; }
-.maestro-agents i { flex: none; width: 1.25rem; color: var(--accent); text-align: center; }
-.maestro-examples button:hover, .maestro-agents button:hover { border-color: var(--accent); background: var(--soft); }
-.maestro-agents [aria-pressed="true"] { border-color: var(--accent); background: var(--tint); font-weight: 600; }
+.maestro-examples button:hover { border-color: var(--accent); background: var(--soft); }
 
 /* Messages */
 .maestro-message { margin-bottom: 1.75rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -125,6 +133,7 @@
 }
 @media (max-width: 40rem) {
   .maestro > header { gap: .4rem; padding: .4rem .5rem; }
+  .maestro-options { left: -3.15rem; width: calc(100% + 6.3rem); }
   .maestro-messages { padding-block: 1rem; }
   .maestro-message--assistant > :nth-child(n + 3) { grid-column: 1 / -1; }
 }
