@@ -227,7 +227,8 @@
     const pension = amount({ required: true, oninput: () => { pension.dataset.typed = 'yes'; } });
     const summary = el('p', { className: 'payslips-summary', role: 'status' });
 
-    const lineTotal = (line) => (line.hours.value !== '' || line.rate.value !== ''
+    const isByHour = (line) => line.hours.value !== '' || line.rate.value !== '';
+    const lineTotal = (line) => (isByHour(line)
       ? cents(line.hours.value * line.rate.value) : cents(line.amount.value));
 
     /* Only a preview: the server works out the totals that are saved. */
@@ -235,7 +236,7 @@
       annualField.hidden = payType.value !== 'salary';
       annual.required = payType.value === 'salary';
       earnings.forEach((line) => {
-        const byHour = line.hours.value !== '' || line.rate.value !== '';
+        const byHour = isByHour(line);
         line.amount.readOnly = byHour;
         line.hours.required = byHour;
         line.rate.required = byHour;
@@ -248,7 +249,7 @@
         pension.value = cents(base * country.pension_rate).toFixed(2);
       }
       const salaryLine = earnings.find((line) => line.isSalary);
-      if (salaryLine && payType.value === 'salary' && !salaryLine.amount.dataset.typed && annual.value) {
+      if (salaryLine && payType.value === 'salary' && !isByHour(salaryLine) && !salaryLine.amount.dataset.typed && annual.value) {
         const periods = { weekly: 52, fortnightly: 26, monthly: 12 }[frequency.value];
         if (periods && salaryLine.amount.value !== cents(annual.value / periods).toFixed(2)) {
           salaryLine.amount.value = cents(annual.value / periods).toFixed(2);
@@ -310,13 +311,14 @@
         const hours = await api(`/employees/${encodeURIComponent(employeeId)}/rostered-hours?${new URLSearchParams({ start: start.value, end: end.value })}`);
         const found = [['Ordinary hours', hours.weekday, defaults.hourly_rate], ['Saturday hours', hours.saturday], ['Sunday hours', hours.sunday]]
           .filter(([, value]) => Number(value) > 0);
+        // Replace lines filled in before, and the empty line the form starts with
+        earnings.filter((line) => line.fromRoster || (found.length && line.isFirst && line.hours.value === '' && (line.rate.value !== '' || line.amount.value === '')))
+          .forEach((line) => line.remove());
         if (!found.length) {
+          if (!earnings.length) addFirstEarning();
           rosterMessage.textContent = 'No published shifts in this pay period.';
           return;
         }
-        // Replace lines filled in before, and the empty line the form starts with
-        earnings.filter((line) => line.fromRoster || (line.isFirst && line.hours.value === '' && (line.rate.value !== '' || line.amount.value === '')))
-          .forEach((line) => line.remove());
         found.forEach(([label, value, rate]) => {
           const line = addEarning(label, rate || '');
           line.hours.value = value;
@@ -366,8 +368,12 @@
       ]);
     }
 
-    if (defaults.pay_type === 'salary') addEarning('Salary').isSalary = true;
-    else addEarning('Ordinary hours', defaults.hourly_rate || '').isFirst = true;
+    function addFirstEarning() {
+      if (defaults.pay_type === 'salary') addEarning('Salary').isSalary = true;
+      else addEarning('Ordinary hours', defaults.hourly_rate || '').isFirst = true;
+      update();
+    }
+    addFirstEarning();
 
     openDialog(`New payslip for ${name}`, 'Issue payslip', [
       el('div', { className: 'payslips-fields' }, field('Pay period from', start), field('To', end), field('Payment date', paid)),
