@@ -271,9 +271,10 @@
     function estimate(gross) {
       const counted = earnings.filter((line) => line.counts.checked);
       let hours = counted.reduce((sum, line) => sum + Number(line.hours.value), 0);
-      // A salary has no hours on it, so use the standard 38-hour week for full-time staff
-      if (!hours && payType.value === 'salary' && defaults.full_time) {
-        hours = 38 * { weekly: 1, fortnightly: 2, monthly: 52 / 12 }[frequency.value];
+      // A salary has no hours on it, so use the standard 38-hour week for full-time staff.
+      // Leave paid on its own line, with hours, is part of that week.
+      if (payType.value === 'salary' && defaults.full_time && (!hours || counted.some((line) => !isByHour(line)))) {
+        hours = Math.max(hours, 38 * { weekly: 1, fortnightly: 2, monthly: 52 / 12 }[frequency.value]);
       }
       const body = {
         taxable: cents(gross), ordinary_hours: cents(hours), payment_date: paid.value,
