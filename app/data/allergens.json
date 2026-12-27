@@ -1,0 +1,4020 @@
+[
+ {
+  "ingredient": "Almond",
+  "slug": "almond",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Prunus dulcis",
+   "Sweet almond"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Almond allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localized swelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway, breathing, and circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Possible cross-reactivity with birch pollen (Bet v 1 family) and related stone fruits.",
+   "rawVsCooked": "Allergenicity generally unchanged between raw and roasted almonds due to heat-stable proteins.",
+   "crossReactivity": "May cross-react with other tree nuts including hazelnut, walnut, pecan, pistachio, and cashew.",
+   "processedFoods": "Found in baked goods, confectionery, nut butters, marzipan, nut milks, flours, and many processed foods.",
+   "heatResistance": "Heat-stable proteins; roasting and cooking do not significantly reduce allergenicity."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Apple",
+  "slug": "apple",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Malus domestica"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth or lips",
+   "Mild swelling of lips, tongue, or throat",
+   "Localized hives around mouth",
+   "Throat irritation",
+   "Mild abdominal discomfort",
+   "Sneezing or nasal itch",
+   "Watery or itchy eyes"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Apple allergy is commonly associated with Oral Allergy Syndrome (OAS), typically causing mild and localized symptoms.",
+    "Reactions usually occur immediately after ingestion of raw apple.",
+    "Systemic reactions are rare but can occur in sensitized individuals."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized swelling of lips or tongue",
+     "Throat irritation",
+     "Mild nausea",
+     "Localized hives around the mouth"
+    ],
+    "moderate": [
+     "Generalized hives (rare)",
+     "Worsening oral swelling",
+     "Abdominal cramping or discomfort",
+     "Nausea and vomiting",
+     "Tightness in throat without airway compromise",
+     "Mild wheeze in highly sensitized individuals"
+    ],
+    "severe": [
+     "Systemic reaction or anaphylaxis (very rare)",
+     "Difficulty breathing or noisy breathing (rare)",
+     "Widespread swelling affecting tongue or throat (rare)",
+     "Hypotension or collapse (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Rinse mouth with water and avoid further exposure",
+      "Administer non-sedating antihistamine if needed",
+      "Monitor for escalation, especially if throat tightness develops"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If symptoms worsen or throat involvement begins, seek medical evaluation",
+      "Individuals with prior anaphylaxis to apple should follow their prescribed action plan"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) if systemic symptoms or breathing difficulty occur",
+      "Call emergency services",
+      "Lay flat or sit upright if breathing is difficult",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if no improvement and second device available"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Strong association with birch pollen (Bet v 1, PR-10 proteins), grass pollen, and ragweed pollen—common in Oral Allergy Syndrome.",
+   "rawVsCooked": "Cooking or baking usually denatures allergenic proteins, reducing or eliminating reactions.",
+   "crossReactivity": "Common cross-reactivity with pear, peach, apricot, cherry, plum, hazelnut, almond, and birch pollen.",
+   "processedFoods": "Reactions uncommon with cooked apple, applesauce, apple pie, or pasteurized apple juice.",
+   "heatResistance": "Heat-labile allergens; allergenicity often reduced or eliminated by cooking."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Banana",
+  "slug": "banana",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Musa species"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth or lips",
+   "Mild swelling of lips, tongue, or throat",
+   "Throat irritation",
+   "Localized hives around the mouth or face",
+   "Abdominal discomfort or cramping",
+   "Nausea or vomiting",
+   "In sensitized individuals, generalized hives or wheeze may occur",
+   "Very rarely, signs of anaphylaxis in latex–fruit syndrome"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Banana allergy is commonly associated with Oral Allergy Syndrome and latex–fruit syndrome.",
+    "Most reactions are mild and localized to the mouth, lips, and throat after ingestion of raw banana.",
+    "Systemic reactions and anaphylaxis are rare but can occur, particularly in individuals with latex allergy or high sensitization."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized swelling of lips or tongue",
+     "Throat irritation or scratchiness",
+     "Mild nausea",
+     "Localized hives around the mouth or face"
+    ],
+    "moderate": [
+     "Generalized hives or rash",
+     "Abdominal cramping and pain",
+     "Nausea and vomiting",
+     "Diarrhea",
+     "Swelling of lips, face, or eyelids",
+     "Mild wheeze or cough in sensitized individuals",
+     "Sensation of tightness in throat without clear airway compromise"
+    ],
+    "severe": [
+     "Systemic reaction or anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Wheeze with respiratory distress",
+     "Marked swelling of tongue or throat",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating banana and remove any remaining food from the mouth.",
+      "Administer a non-sedating antihistamine if needed for itching or hives.",
+      "Monitor for escalation of symptoms, especially development of throat tightness or breathing difficulty."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek medical evaluation if symptoms persist, worsen, or if there is any concern for progression.",
+      "Individuals with a history of severe reactions or latex allergy should follow their personalized action plan."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) if there are signs of systemic reaction or breathing difficulty.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR; observe for at least 4 hours after the last adrenaline (epinephrine) dose."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "May be associated with Oral Allergy Syndrome, but more commonly with latex–fruit syndrome rather than classic birch pollen allergy.",
+   "rawVsCooked": "Some individuals tolerate cooked or processed banana better than raw, but heat stability varies.",
+   "crossReactivity": "Frequently cross-reactive with latex; may also cross-react with avocado, kiwi, chestnut, and other fruits involved in latex–fruit syndrome.",
+   "processedFoods": "Banana may appear in smoothies, baked goods, baby foods, desserts, flavoured milks, confectionery, and fruit blends.",
+   "heatResistance": "Contains both heat-labile and relatively stable allergens; cooking may reduce but does not always eliminate allergenicity."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Barley",
+  "slug": "barley",
+  "allergen_group": "grain",
+  "category": [
+   "Grains",
+   "Gluten"
+  ],
+  "aliases": [
+   "Hordeum vulgare",
+   "Barley malt"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth",
+   "Hives or redness around the mouth or face",
+   "Abdominal discomfort or cramping",
+   "Nausea or vomiting",
+   "Diarrhea",
+   "Nasal congestion or sneezing after exposure",
+   "Wheezing or cough when inhaling barley flour (baker's asthma)",
+   "Rarely, systemic allergic reactions or anaphylaxis in sensitized individuals"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Barley allergy commonly causes mild to moderate symptoms, including oral itching, gastrointestinal discomfort, and respiratory symptoms.",
+    "Occupational inhalation (such as baker’s asthma) may lead to respiratory reactions.",
+    "Systemic reactions and anaphylaxis can occur but are rare compared to higher-risk allergens."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in the mouth",
+     "Localized hives or redness on the face or around the mouth",
+     "Mild abdominal discomfort",
+     "Sneezing or nasal itching",
+     "Mild cough after flour inhalation"
+    ],
+    "moderate": [
+     "Generalized hives",
+     "Vomiting or persistent nausea",
+     "Abdominal cramping and diarrhea",
+     "Wheezing or coughing after ingestion or inhalation",
+     "Swelling of lips, face, or eyelids",
+     "Tightness in throat without airway obstruction"
+    ],
+    "severe": [
+     "Systemic allergic reaction or anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing with respiratory distress",
+     "Significant swelling of tongue or throat",
+     "Hypotension with dizziness or faintness",
+     "Loss of consciousness (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Avoid further barley exposure.",
+      "Administer non-sedating antihistamine if needed for mild hives or itching.",
+      "Monitor for escalating symptoms for at least 2 hours."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "Seek medical evaluation if symptoms worsen, especially respiratory symptoms or repeated vomiting.",
+      "Individuals with known severe grain allergies should follow their personalized action plan."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) if systemic symptoms or breathing difficulty occur.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR if required; observe for at least 4 hours after last adrenaline (epinephrine) dose."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Possible cross-reactivity with grass pollens, which may contribute to oral allergy symptoms.",
+   "rawVsCooked": "Barley proteins are generally heat-stable; cooking does not eliminate allergenicity.",
+   "crossReactivity": "May cross-react with wheat, rye, oats, and grass pollens due to related cereal proteins.",
+   "processedFoods": "Found in breads, pasta, cereals, baked goods, malt products, beer, soups, sauces, and many processed foods.",
+   "heatResistance": "Contains heat-stable hordein proteins; allergenicity often persists after cooking or baking."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Bee Pollen",
+  "slug": "bee-pollen",
+  "allergen_group": "bee-product",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Bee-collected pollen",
+   "Honey pollen"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Wheezing or asthma flare",
+   "Swelling of tongue or throat",
+   "Tightness in throat or chest",
+   "Generalized hives or flushing",
+   "Itching or tingling in mouth",
+   "Nasal congestion, sneezing, or runny nose after ingestion",
+   "Vomiting",
+   "Abdominal pain or cramping",
+   "Diarrhea",
+   "Hypotension, dizziness, or collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Bee pollen allergy can cause reactions ranging from mild oral or nasal symptoms to severe systemic anaphylaxis.",
+    "Reactions often occur rapidly after ingestion, especially in individuals with pre-existing pollen allergy or asthma.",
+    "Because bee pollen contains a mixture of multiple plant pollens, the risk of severe reaction and cross-reactivity is significant."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Mild swelling of lips or eyelids",
+     "Localized hives or redness on the skin",
+     "Sneezing, nasal itching, or runny nose shortly after ingestion",
+     "Mild nausea or abdominal discomfort"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Persistent nausea or vomiting",
+     "Abdominal cramping and diarrhea",
+     "Tightness in throat without obvious airway obstruction",
+     "Coughing, wheezing, or shortness of breath in individuals with asthma",
+     "Dizziness or feeling faint without frank collapse"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheeze with respiratory distress",
+     "Swelling of tongue or marked swelling of throat",
+     "Difficulty swallowing or speaking due to throat swelling",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop taking bee pollen and avoid further exposure.",
+      "Administer a non-sedating antihistamine if needed for mild skin or nasal symptoms.",
+      "Monitor for at least 2 hours for any progression, especially in individuals with known pollen allergy or asthma."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Use prescribed reliever inhaler (bronchodilator) if wheezing occurs and the person has asthma.",
+      "Seek urgent medical evaluation if symptoms persist, worsen, or involve breathing difficulty or repeated vomiting.",
+      "Individuals with a history of anaphylaxis to bee products or pollens should follow their personalized action plan."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) at the first sign of anaphylaxis or breathing difficulty.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow the person to sit with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last dose of adrenaline (epinephrine) due to risk of biphasic reaction."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Strongly associated with existing pollen allergy (hay fever); reactions are more likely and often more severe in individuals sensitized to weed, grass, or tree pollens.",
+   "rawVsCooked": "Bee pollen is typically consumed raw or minimally processed; heating may reduce some allergenicity but does not reliably make it safe.",
+   "crossReactivity": "May cross-react with multiple airborne pollens (e.g., ragweed, grasses, trees) and other bee products such as honey, propolis, and royal jelly.",
+   "processedFoods": "Commonly found in dietary supplements, smoothie or acai bowls, granola, cereals, health bars, and as a topping in cafes or health food venues.",
+   "heatResistance": "Contains a mixture of pollen proteins, some of which are heat-labile and others relatively heat-stable; allergenicity can persist despite processing."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Beef",
+  "slug": "beef",
+  "allergen_group": "meat",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Bovine meat",
+   "Cow’s meat"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Itching or tingling in mouth after eating beef",
+   "Hives or generalized rash",
+   "Swelling of lips, face, or eyelids",
+   "Abdominal pain or cramping",
+   "Nausea or vomiting",
+   "Diarrhea",
+   "Wheezing or shortness of breath",
+   "Tightness in chest or throat",
+   "Dizziness or feeling faint",
+   "In alpha-gal syndrome, delayed anaphylaxis several hours after eating beef",
+   "Hypotension or collapse in severe cases"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Beef allergy can cause immediate IgE-mediated reactions or delayed reactions in the context of alpha-gal syndrome.",
+    "Symptoms range from mild urticaria or gastrointestinal upset to severe systemic anaphylaxis.",
+    "Anaphylaxis is more likely in individuals with alpha-gal sensitivity or a history of severe reactions to mammalian meat."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips after eating beef",
+     "Localized hives or redness on the skin",
+     "Mild swelling of lips or eyelids",
+     "Mild abdominal discomfort or nausea",
+     "Itchy skin without other systemic symptoms"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Abdominal cramping, vomiting, or diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Tightness in throat or chest without obvious airway obstruction",
+     "Mild wheeze or cough",
+     "Dizziness or light-headedness that resolves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis, including delayed anaphylaxis several hours after eating beef (alpha-gal syndrome)",
+     "Difficulty breathing or noisy breathing",
+     "Wheeze with respiratory distress",
+     "Significant swelling of tongue or throat",
+     "Difficulty swallowing or speaking",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating beef and avoid further intake.",
+      "Administer a non-sedating antihistamine if needed for itching or hives.",
+      "Monitor for at least 2–4 hours, especially in individuals known or suspected to have alpha-gal syndrome due to the potential for delayed reactions."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek urgent medical evaluation if symptoms progress, particularly if there is involvement of breathing, throat tightness, or repeated vomiting.",
+      "Individuals with a known diagnosis of beef allergy or alpha-gal syndrome should follow their personalized action plan and carry adrenaline (epinephrine) if prescribed."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) at the first sign of anaphylaxis, including delayed severe reactions several hours after beef ingestion.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last dose of adrenaline (epinephrine) due to risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Not typically pollen-related; delayed reactions to beef are often due to sensitivity to alpha-gal (galactose-α-1,3-galactose) after certain tick bites.",
+   "rawVsCooked": "Both cooked and undercooked beef can trigger reactions; severity is not reliably reduced by cooking.",
+   "crossReactivity": "May cross-react with other mammalian meats (e.g., lamb, pork, venison) and, in alpha-gal syndrome, with gelatin-containing products.",
+   "processedFoods": "Found in fresh beef cuts, minced meat, sausages, burgers, stews, stocks, gravies, meat pies, and processed foods containing beef extracts or gelatin.",
+   "heatResistance": "Beef proteins and alpha-gal epitopes are generally heat-stable; cooking does not reliably remove allergenic risk."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Brazil Nut",
+  "slug": "brazil-nut",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Bertholletia excelsa"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Rapid onset itching or tingling in mouth after eating Brazil nut or mixed nuts",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue or lips",
+   "Tightness in throat or chest",
+   "Generalized hives or flushing",
+   "Vomiting",
+   "Abdominal pain or cramping",
+   "Wheezing or shortness of breath",
+   "Hypotension, dizziness, or fainting"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Brazil nut allergy is a high-risk tree nut allergy that can cause rapid-onset reactions, including life-threatening anaphylaxis.",
+    "Even small amounts, including traces in mixed nut products or confectionery, may trigger severe reactions in sensitized individuals.",
+    "Reactions may involve skin, gastrointestinal, respiratory, and cardiovascular systems."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips after eating Brazil nut or mixed nuts",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localized swelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across the body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient or improving when lying down)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating Brazil nuts and avoid further exposure, including mixed nuts or foods that may contain traces.",
+      "Administer a non-sedating antihistamine if needed for skin or mild oral symptoms.",
+      "Monitor for escalation for at least 2 hours, especially if symptoms are progressing or the person has a history of severe reactions."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek urgent medical evaluation if symptoms worsen, involve breathing, or repeated vomiting occurs.",
+      "Individuals with a known Brazil nut or tree nut allergy should follow their personalized action plan and carry adrenaline (epinephrine) if prescribed."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) at the first sign of anaphylaxis or significant breathing or throat involvement.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last adrenaline (epinephrine) dose due to the risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Not typically driven by pollen-related Oral Allergy Syndrome; reactions are primarily due to nut storage proteins.",
+   "rawVsCooked": "Both raw and roasted Brazil nuts can cause severe reactions; cooking does not reliably reduce allergenicity.",
+   "crossReactivity": "May cross-react with other tree nuts such as walnut, cashew, pecan, and hazelnut; individuals allergic to one tree nut may react to others.",
+   "processedFoods": "Found in mixed nuts, nut bars, confectionery, chocolates, desserts, nut butters and pastes, baking mixes, and some plant-based products.",
+   "heatResistance": "Contains heat-stable storage proteins; roasting and cooking do not significantly reduce allergenic potential."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Buckwheat",
+  "slug": "buckwheat",
+  "allergen_group": "grain",
+  "category": [
+   "Grains",
+   "Gluten"
+  ],
+  "aliases": [
+   "Fagopyrum esculentum",
+   "Soba (buckwheat noodles)"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Itching or tingling in mouth or lips after eating buckwheat or soba noodles",
+   "Generalized hives or flushing",
+   "Swelling of lips, face, or tongue",
+   "Vomiting or abdominal pain",
+   "Diarrhea",
+   "Wheezing or shortness of breath",
+   "Tightness in throat or chest",
+   "Severe allergic reactions including anaphylaxis after ingestion or inhalation of buckwheat flour",
+   "Hypotension, dizziness, or collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Buckwheat allergy is a high-risk grain allergy associated with severe, rapid-onset reactions including anaphylaxis.",
+    "Inhalation of buckwheat flour dust, ingestion of soba noodles, or exposure to trace amounts can trigger serious reactions in sensitized individuals.",
+    "Severe reactions are well-documented in school lunch settings, restaurants, and bakeries."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized hives or small patches of redness",
+     "Mild swelling of lips or eyelids",
+     "Sneezing or nasal itching after exposure to buckwheat flour",
+     "Mild abdominal discomfort"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Persistent nausea or vomiting",
+     "Abdominal pain or cramping",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Coughing, wheezing, or shortness of breath (inhaled buckwheat flour)",
+     "Tightness in throat without airway obstruction",
+     "Dizziness or light-headedness that resolves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis following ingestion or inhalation of buckwheat or buckwheat flour",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing with respiratory distress",
+     "Marked swelling of tongue or throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (rare but documented)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating buckwheat-containing foods and avoid further exposure.",
+      "Administer a non-sedating antihistamine for mild skin or oral symptoms.",
+      "Monitor for symptom progression for at least 2 hours, especially after accidental exposure to buckwheat flour."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Use prescribed reliever inhaler if wheezing occurs and the person has asthma.",
+      "Seek urgent medical evaluation if symptoms persist or worsen.",
+      "Individuals with a known buckwheat allergy should avoid all buckwheat-containing products, including soba noodles, flours, cereals, and gluten-free blends."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) at the first sign of anaphylaxis or significant breathing difficulty.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow the person to sit with legs extended; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the final adrenaline (epinephrine) dose due to the risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Buckwheat allergy may co-occur with sensitization to related plant pollens; symptoms can be more severe in individuals with underlying asthma or allergic rhinitis.",
+   "rawVsCooked": "Allergenicity generally persists after cooking; buckwheat is frequently consumed cooked in soba noodles, pancakes, and porridges.",
+   "crossReactivity": "Possible cross-reactivity with quinoa, amaranth, and other pseudo-cereals; some individuals show seed-related cross-reactivity.",
+   "processedFoods": "Found in soba noodles, flours, pancake mixes, gluten-free products, cereals, crackers, baked goods, energy bars, dumpling wrappers, and some desserts.",
+   "heatResistance": "Contains relatively heat-stable proteins; cooking does not reliably reduce allergenicity, and inhalation of flour dust poses high risk."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Cashew",
+  "slug": "cashew",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Anacardium occidentale"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Rapid onset itching or tingling in mouth after consuming cashew or cashew-containing foods",
+   "Generalized hives or flushing",
+   "Swelling of lips, face, or tongue",
+   "Vomiting or persistent nausea",
+   "Abdominal cramping or pain",
+   "Wheezing or shortness of breath",
+   "Tightness in throat or chest",
+   "Severe allergic reaction including anaphylaxis",
+   "Hypotension, dizziness, or collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Cashew allergy is a high-risk tree nut allergy commonly associated with rapid-onset anaphylaxis, even from very small amounts.",
+    "Cashew contains potent storage proteins that can trigger severe systemic reactions, especially in children.",
+    "Cross-reactivity with pistachio is strong, and individuals allergic to cashew often react severely upon exposure."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in lips or mouth after ingestion",
+     "Localized hives or redness around mouth or face",
+     "Mild swelling of lips or eyelids",
+     "Mild abdominal discomfort",
+     "Itchy skin without other systemic symptoms"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Vomiting or repeated nausea",
+     "Abdominal cramping and diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice or difficulty speaking",
+     "Coughing, wheezing, or mild shortness of breath",
+     "Dizziness that improves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis (rapid onset, often involving respiratory or cardiovascular symptoms)",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing or respiratory distress",
+     "Significant swelling of tongue or throat",
+     "Difficulty swallowing or speaking due to throat swelling",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (rare but documented)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating cashew-containing foods and avoid further exposure, including mixed nuts and manufactured products with cross-contact risk.",
+      "Administer a non-sedating antihistamine for mild oral or skin symptoms.",
+      "Monitor for escalation for at least 2 hours, as reactions to cashew may progress rapidly."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek urgent medical evaluation if symptoms progress or involve breathing difficulty or repeated vomiting.",
+      "Individuals with a known cashew allergy should follow their prescribed action plan and carry adrenaline (epinephrine) at all times."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) at the first sign of anaphylaxis or respiratory involvement.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last adrenaline (epinephrine) dose due to the risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Not commonly pollen-related; reactions are due to potent cashew storage proteins.",
+   "rawVsCooked": "Both raw and roasted cashews can cause severe reactions; cooking does not reduce allergenicity.",
+   "crossReactivity": "Strong cross-reactivity with pistachio due to shared Anacardiaceae family proteins; may also cross-react with other tree nuts.",
+   "processedFoods": "Found in nut mixes, vegan cheeses, cream sauces, curries, desserts, confectionery, raw vegan cakes, nut butters, and dairy alternatives.",
+   "heatResistance": "Cashew allergens are heat-stable; roasting or cooking does not significantly reduce allergenic potential."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Celery",
+  "slug": "celery",
+  "allergen_group": "vegetable",
+  "category": [
+   "Vegetables"
+  ],
+  "aliases": [
+   "Apium graveolens",
+   "Celeriac (root celery)"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Itching or tingling in mouth after eating raw celery or celeriac",
+   "Generalized hives or flushing",
+   "Swelling of lips, face, or tongue",
+   "Vomiting or abdominal pain",
+   "Diarrhea",
+   "Wheezing or shortness of breath",
+   "Tightness in throat or chest",
+   "Severe allergic reaction including anaphylaxis",
+   "Hypotension, dizziness, or collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Celery allergy, particularly in Europe, is a high-risk allergen capable of causing severe systemic reactions and anaphylaxis.",
+    "Celery contains potent heat-stable proteins, meaning reactions can occur even after cooking or processing.",
+    "Individuals sensitized to birch or mugwort pollen may experience stronger or more severe reactions due to cross-reactivity."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips after eating celery or celeriac",
+     "Localized hives or redness around the mouth or face",
+     "Mild swelling of lips or eyelids",
+     "Sneezing or nasal itching",
+     "Mild abdominal discomfort"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Vomiting, nausea, or abdominal pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice or difficulty speaking",
+     "Coughing, wheezing, or mild shortness of breath",
+     "Dizziness that improves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing or respiratory distress",
+     "Marked swelling of tongue or throat",
+     "Difficulty swallowing or speaking due to throat swelling",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating celery-containing foods and avoid further exposure.",
+      "Administer a non-sedating antihistamine for mild oral or skin symptoms.",
+      "Monitor for escalation for at least 2 hours, as celery reactions may progress quickly."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek urgent medical evaluation if symptoms progress, especially with breathing issues or repeated vomiting.",
+      "Individuals with known celery allergy should follow their personalized action plan and avoid raw and cooked celery in all forms."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately at the first sign of anaphylaxis or airway involvement.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; avoid standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve when a second dose is available.",
+      "Monitor airway, breathing, and circulation; be prepared to provide basic life support if needed.",
+      "Observe in a medical facility for at least 4 hours after symptoms improve due to risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Strong cross-reactivity with birch and mugwort pollens (birch–mugwort–celery–spice syndrome), increasing risk of severe reactions.",
+   "rawVsCooked": "Celery allergens are heat-stable; cooked celery and processed celery (soups, stocks, seasonings) can still cause severe reactions.",
+   "crossReactivity": "Cross-reactive with carrot, parsley, coriander, fennel, dill, anise, and other Apiaceae family foods.",
+   "processedFoods": "Found in soups, broths, bouillon powders, seasoning mixes, ready-meals, sauces, salads, vegetable juices, spice blends, and processed meats.",
+   "heatResistance": "Contains multiple heat-stable allergenic proteins (e.g., Api g 1, Api g 4, Api g 5), so cooking does not reliably reduce allergenicity."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Chicken",
+  "slug": "chicken",
+  "allergen_group": "poultry",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Poultry",
+   "Chicken meat"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth after eating chicken",
+   "Hives or rash on the skin",
+   "Swelling of lips, face, or eyelids",
+   "Abdominal pain or cramping",
+   "Nausea or vomiting",
+   "Diarrhea",
+   "Wheezing or shortness of breath in sensitized individuals",
+   "Rarely, severe systemic reaction or anaphylaxis"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Chicken allergy is uncommon but can cause IgE-mediated reactions, ranging from mild skin or gastrointestinal symptoms to, rarely, systemic anaphylaxis.",
+    "Reactions may occur in the context of primary poultry meat allergy or bird–egg syndrome, where there is cross-reactivity between bird proteins and egg.",
+    "Most reactions are moderate; severe reactions are rare but must be recognized and treated promptly."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips after eating chicken",
+     "Localized hives or redness on the skin",
+     "Mild swelling of lips or eyelids",
+     "Mild abdominal discomfort or nausea",
+     "Itchy skin without other systemic symptoms"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Abdominal cramping, vomiting, or diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Mild wheeze or cough in sensitized individuals",
+     "Tightness in throat or chest without obvious airway obstruction",
+     "Dizziness or light-headedness that improves when lying down"
+    ],
+    "severe": [
+     "Systemic allergic reaction or anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing with respiratory distress",
+     "Marked swelling of tongue or throat",
+     "Difficulty swallowing or speaking",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating chicken and avoid further exposure.",
+      "Administer a non-sedating antihistamine if needed for mild skin or oral symptoms.",
+      "Monitor for escalation for at least 2 hours, especially in individuals with a history of food allergy or asthma."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek medical evaluation if symptoms worsen, persist, or involve breathing difficulty or repeated vomiting.",
+      "Individuals with known chicken or poultry allergy should follow their personalized action plan."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh) if there are signs of anaphylaxis, such as breathing difficulty, throat swelling, or collapse.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last adrenaline (epinephrine) dose due to the risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Chicken allergy is more often associated with bird–egg syndrome and sensitization to bird proteins rather than pollen-driven oral allergy.",
+   "rawVsCooked": "Both cooked and undercooked chicken can cause reactions; some individuals may react more strongly to lightly cooked or processed forms.",
+   "crossReactivity": "May cross-react with other poultry meats (such as turkey) and with egg or bird feather allergens in bird–egg syndrome.",
+   "processedFoods": "Present in fresh chicken, processed meats (sausages, nuggets, deli meats), stocks, soups, gravies, marinades, and many ready-made meals.",
+   "heatResistance": "Allergenic proteins in chicken are partly heat-stable; cooking does not reliably eliminate allergenicity in sensitized individuals."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Coconut",
+  "slug": "coconut",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Cocos nucifera",
+   "Cocoanut (archaic)",
+   "Drupe fruit"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth after consuming coconut or coconut-based products",
+   "Hives or localized skin rash",
+   "Swelling of lips, face, or eyelids",
+   "Abdominal discomfort, nausea, or vomiting",
+   "Diarrhea following ingestion of coconut milk or cream",
+   "Mild wheezing or coughing in sensitized individuals",
+   "Rarely, severe systemic reactions including anaphylaxis"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Coconut allergy is uncommon and typically causes mild to moderate symptoms involving the skin or gastrointestinal tract.",
+    "Severe reactions such as anaphylaxis are rare but have been reported, particularly following ingestion of concentrated coconut products.",
+    "Coconut is botanically a drupe, and cross-reactivity with tree nuts is low, despite regulatory classification as a tree nut in some regions."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized hives or small skin patches of redness",
+     "Mild swelling of lips or eyelids",
+     "Mild abdominal discomfort",
+     "Itchy skin without systemic symptoms"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea, vomiting, or abdominal cramping",
+     "Diarrhea, particularly after coconut milk or cream",
+     "Swelling of lips, face, or eyes",
+     "Mild wheeze or cough in sensitized individuals",
+     "Dizziness that resolves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing or respiratory distress",
+     "Significant swelling of tongue or throat",
+     "Difficulty swallowing or speaking",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating coconut-containing foods and avoid further exposure.",
+      "Use a non-sedating antihistamine for mild skin or oral symptoms.",
+      "Monitor for escalation for at least 2 hours."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek medical review if symptoms persist or worsen, especially with breathing symptoms or repeated vomiting.",
+      "Individuals with known coconut allergy should check ingredient labels carefully, particularly for coconut milk, cream, oils, and cosmetic products."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately at the first sign of anaphylaxis or significant breathing difficulty.",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended; avoid standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve when a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared to provide basic life support if needed.",
+      "Observe in a medical facility for at least 4 hours after improvement due to risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Not typically pollen-driven; reactions occur due to coconut proteins in food or topical products.",
+   "rawVsCooked": "Some individuals tolerate cooked coconut but react to raw or minimally processed forms; allergenicity varies by preparation.",
+   "crossReactivity": "Weak cross-reactivity with tree nuts; some cases suggest potential latex–fruit syndrome involvement.",
+   "processedFoods": "Found in coconut milk, cream, yogurt, oils, desserts, pastries, confectionery, curries, plant-based dairy alternatives, shampoos, lotions, and soaps.",
+   "heatResistance": "Coconut allergens show partial heat stability; cooking may reduce but does not eliminate allergenic potential."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Crustacean Shellfish",
+  "slug": "crustacean-shellfish",
+  "allergen_group": "seafood",
+  "category": [
+   "Shellfish"
+  ],
+  "aliases": [
+   "Shrimp",
+   "Prawn",
+   "Crab",
+   "Lobster",
+   "Crayfish"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives or flushing",
+   "Vomiting",
+   "Abdominal pain or cramping",
+   "Wheezing or respiratory distress",
+   "Hypotension or dizziness"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Crustacean shellfish allergy is one of the most common causes of severe food-induced anaphylaxis worldwide.",
+    "Tropomyosin, the major crustacean allergen, is highly heat-stable and remains allergenic after cooking or processing.",
+    "Reactions are often triggered not only by ingestion but also by exposure to cooking vapours during steaming, frying, or boiling.",
+    "The allergy is typically lifelong and reactions can be severe even at very low exposure levels."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized hives or limited rash",
+     "Mild swelling of lips or eyelids",
+     "Mild nausea without vomiting",
+     "Itchy or watery eyes after vapour exposure"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea, vomiting, or abdominal cramping",
+     "Diarrhea",
+     "Swelling of lips, face, or eyelids",
+     "Persistent cough after vapour exposure",
+     "Hoarse voice or mild throat tightness",
+     "Mild wheezing or chest tightness",
+     "Lightheadedness that improves when lying flat"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing or respiratory distress",
+     "Sudden persistent cough",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Avoid further exposure immediately, especially to cooking vapours.",
+      "Administer a non-sedating antihistamine for mild skin or oral symptoms.",
+      "Monitor closely for 2 hours due to risk of rapid escalation."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "If symptoms include coughing, wheezing, throat tightness, or repeated vomiting: administer adrenaline (epinephrine) immediately.",
+      "Seek urgent medical evaluation if symptoms continue or escalate.",
+      "Monitor very closely, as crustacean allergy can progress rapidly."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services immediately.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended — do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours due to biphasic reaction risk."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Reactions occur with both raw and cooked crustaceans. Cooking does not reduce allergenicity due to heat-stable tropomyosin.",
+   "crossReactivity": "Strong cross-reactivity between crustaceans (shrimp, prawn, crab, lobster, crayfish). Minimal cross-reactivity with finfish or molluscs.",
+   "processedFoods": "Present in shrimp paste, prawn crackers, seafood seasoning powders, bouillons, surimi blends, fried rice, curries, kimchi variants, dumplings, and many Asian sauces.",
+   "heatResistance": "Crustacean allergens are highly heat-stable; boiling, steaming, frying, or grilling does not reduce allergenicity."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Egg",
+  "slug": "egg-chicken-egg",
+  "allergen_group": "egg",
+  "category": [
+   "Eggs"
+  ],
+  "aliases": [
+   "Hen's egg",
+   "Egg white",
+   "Egg albumen",
+   "Ovalbumin",
+   "Ovomucoid",
+   "Egg yolk",
+   "Whole egg",
+   "Dried egg"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives or welts",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension in severe reactions"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Egg allergy is one of the most common and clinically significant food allergies, particularly in infants and young children.",
+    "Egg white proteins such as ovalbumin and ovomucoid are major triggers and can provoke severe systemic reactions including anaphylaxis.",
+    "Reactions range from mild oral symptoms to rapid-onset respiratory or cardiovascular compromise.",
+    "Tolerance of baked egg does not reduce the baseline severity classification, as individuals who tolerate baked egg may still experience severe reactions to raw or lightly cooked egg."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling around the mouth or lips",
+     "Localized hives or a small patchy rash",
+     "Mild swelling of lips or eyelids",
+     "Eczema flare after exposure",
+     "Mild gastrointestinal discomfort without vomiting"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea or vomiting",
+     "Abdominal cramping or pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice or throat tightness without breathing compromise",
+     "Mild wheeze or cough",
+     "Nasal congestion or runny nose",
+     "Dizziness that resolves when lying flat"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest",
+     "Severe pallor and floppiness in infants"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine for skin symptoms.",
+      "Monitor for escalation for at least 2 hours.",
+      "Avoid exertion or standing if feeling lightheaded.",
+      "Seek medical review if symptoms progress or multiple body systems become involved."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "If throat symptoms, breathing changes, or repeated vomiting occur, administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist, escalate, or involve respiratory or cardiovascular systems.",
+      "Monitor closely for rapid progression to severe symptoms."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services immediately.",
+      "Lay the individual flat; if breathing is difficult, allow sitting with legs outstretched.",
+      "Do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared to initiate CPR if needed.",
+      "Observe in a medical setting for at least 4 hours after the last adrenaline (epinephrine) dose due to risk of biphasic reaction."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Egg white proteins such as ovomucoid are relatively heat-stable; raw and lightly cooked egg pose higher allergenic risk. Some individuals may tolerate baked egg due to protein denaturation within a wheat matrix, but baked-egg tolerance must only be assessed under medical supervision.",
+   "crossReactivity": "Cross-reactivity may occur between eggs of different bird species (e.g., chicken, duck, quail). Most individuals allergic to chicken eggs are also reactive to other bird eggs. No significant cross-reactivity with chicken meat for most individuals.",
+   "processedFoods": "Common in baked goods, pasta, mayonnaise, custards, sauces, dressings, desserts, meringue, marshmallows, ice cream, processed meats, and many packaged foods. Hidden sources include albumin, globulin, livetin, lysozyme, ovalbumin, ovomucoid, ovovitellin, and dried egg.",
+   "heatResistance": "Ovomucoid is highly heat-stable and responsible for many severe reactions. Ovalbumin is less heat-stable. Extensive heating in baked products may reduce allergenicity for some—but not all—individuals."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Fish",
+  "slug": "fish",
+  "allergen_group": "fish",
+  "category": [
+   "Fish"
+  ],
+  "aliases": [
+   "Finfish",
+   "Ichthyic protein",
+   "Common allergenic species: salmon, tuna, cod, snapper, barramundi"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of lips, tongue, or throat",
+   "Tightness in throat",
+   "Generalized hives or flushing",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing or respiratory distress",
+   "Hypotension, dizziness, or collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Fish allergy is a major cause of severe food-induced allergic reactions across all age groups.",
+    "Vapour exposure while cooking (steaming, frying, grilling) can provoke respiratory symptoms or anaphylaxis in sensitized individuals.",
+    "Fish allergens (notably parvalbumins) are highly heat-stable and remain allergenic after cooking.",
+    "Cross-reactivity between finfish species is high, meaning most affected individuals must avoid all finfish."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips after ingestion",
+     "Localized hives or small patches of redness",
+     "Mild swelling of lips or eyelids",
+     "Mild nausea without vomiting",
+     "Itchy eyes or mild nasal symptoms after exposure to fish vapour"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itch",
+     "Nausea, vomiting, or abdominal cramping",
+     "Diarrhea following ingestion",
+     "Swelling of lips, face, or eyes",
+     "Persistent coughing after vapour exposure",
+     "Hoarse voice or early throat tightness",
+     "Mild wheezing, chest tightness, or difficulty breathing",
+     "Dizziness that resolves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Respiratory distress or severe wheezing",
+     "Difficulty breathing or noisy breathing after even trace exposure",
+     "Sudden persistent cough or chest tightness",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Avoid further exposure and remove the fish product from the environment.",
+      "Administer a non-sedating antihistamine for mild skin or oral symptoms.",
+      "Monitor for progression for at least 2 hours.",
+      "If symptoms appeared after inhaling steam or vapour, move to fresh air and observe closely."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "Seek urgent medical review if symptoms include wheezing, persistent cough, repeated vomiting, or throat discomfort.",
+      "If any respiratory or multi-system symptoms develop, administer adrenaline (epinephrine) immediately.",
+      "Monitor closely for rapid escalation, especially in vapour-triggered reactions."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services immediately.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended. Do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR if required.",
+      "Observe in a medical facility for at least 4 hours after improvement due to biphasic reaction risk."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Allergic reactions occur from both raw and cooked fish. Cooking does not reduce allergenicity as fish allergens (parvalbumins) are heat-stable.",
+   "crossReactivity": "High cross-reactivity among finfish species. Individuals may tolerate shellfish but react strongly to finfish.",
+   "processedFoods": "Present in fish sauce, anchovy paste, surimi, seafood stocks, Caesar dressing, Worcestershire sauce, Asian condiments, imitation crab, and processed foods containing fish protein.",
+   "heatResistance": "Fish allergens are highly heat-stable. Cooking methods such as frying, grilling, steaming, or boiling do not significantly reduce allergenicity."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Gelatin",
+  "slug": "gelatin",
+  "allergen_group": "animal-product",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Animal collagen protein",
+   "Food gelatin (E441)",
+   "Bovine gelatin",
+   "Porcine gelatin"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis (may be immediate or delayed depending on sensitization pathway)",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue or lips",
+   "Tightness in throat",
+   "Generalized hives or flushing",
+   "Vomiting",
+   "Abdominal pain or cramping",
+   "Wheezing or chest tightness",
+   "Hypotension or dizziness"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Gelatin allergy is uncommon but associated with disproportionately severe reactions, particularly in children ingesting gelatin-containing foods and in individuals receiving gelatin-containing vaccines.",
+    "Gelatin derived from both bovine and porcine sources can trigger anaphylaxis.",
+    "Individuals with alpha-gal syndrome or mammalian meat allergy may also react to gelatin products, including medical products.",
+    "Reactions may occur via ingestion, injected forms (vaccines), or in some cases via gelatin-containing capsule medications."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth after eating gelatin-containing foods",
+     "Localized hives or small patches of rash",
+     "Mild swelling of lips or eyelids",
+     "Mild abdominal discomfort",
+     "Itchy or watery eyes"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea, vomiting, or abdominal cramping",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Persistent cough or throat tightness",
+     "Mild wheezing or chest tightness",
+     "Dizziness that resolves when lying down",
+     "Flushing or warmth after gelatin-containing injections or vaccines"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing or respiratory distress",
+     "Sudden persistent cough",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop exposure to gelatin-containing foods or products.",
+      "Administer a non-sedating antihistamine for mild skin or oral symptoms.",
+      "Monitor for escalation for at least 2 hours."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "If any respiratory symptoms or repeated vomiting occur, administer adrenaline (epinephrine) immediately.",
+      "Seek urgent medical review if symptoms persist or escalate.",
+      "Be especially cautious if symptoms occur after a gelatin-containing vaccine."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services immediately.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended. Do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if no improvement and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours due to biphasic reaction risk."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Gelatin is generally heat-stable; heating does not significantly reduce allergenicity.",
+   "crossReactivity": "Cross-reactive between bovine and porcine gelatin; individuals with alpha-gal syndrome may also react to gelatin-containing foods or injectable products.",
+   "processedFoods": "Common in marshmallows, gummy lollies, jelly desserts, yoghurt, ice cream, capsules, processed meats, and some pharmaceutical products.",
+   "heatResistance": "Gelatin proteins remain allergenic after cooking or pasteurization; heat does not reliably denature allergenic components."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Hazelnut",
+  "slug": "hazelnut",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Filbert",
+   "Cobnut",
+   "Corylus avellana"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue or lips",
+   "Tightness in throat",
+   "Generalized hives or flushing",
+   "Vomiting",
+   "Abdominal pain or cramping",
+   "Wheezing or chest tightness",
+   "Hypotension or dizziness"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Hazelnut allergy is a major tree nut allergy associated with both pollen-related reactions and true systemic nut allergy.",
+    "Primary hazelnut allergy involves heat-stable storage proteins (Cor a 9, Cor a 14) that can trigger severe systemic reactions including anaphylaxis.",
+    "Pollen-related hazelnut reactions (Cor a 1) tend to cause mild oral allergy syndrome but do not eliminate the risk of severe reactions in susceptible individuals.",
+    "Hazelnut allergens are common in baked goods, confectionery, and processed foods, and cross-contact risk is high."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips (common in birch-pollen related hazelnut allergy)",
+     "Localized hives or small rash patches",
+     "Mild swelling of lips or eyelids",
+     "Mild nausea without vomiting",
+     "Itchy throat or ears",
+     "Symptoms that improve after consuming cooked hazelnut products in pollen-related cases"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea, vomiting, or abdominal cramping",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice or early throat tightness",
+     "Mild wheeze or cough",
+     "Dizziness that resolves when lying down",
+     "Persistent discomfort after ingestion of roasted or processed hazelnut"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Severe wheezing or respiratory distress",
+     "Sudden persistent cough",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop ingestion immediately and avoid further exposure.",
+      "Administer a non-sedating antihistamine for mild oral or skin symptoms.",
+      "Monitor for escalation for at least 2 hours, as some hazelnut reactions progress rapidly."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "If symptoms involve breathing changes, throat tightness, or repeated vomiting: administer adrenaline (epinephrine) immediately.",
+      "Seek urgent medical evaluation if symptoms persist or worsen.",
+      "Monitor closely, as hazelnut storage proteins often cause sudden escalation."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs extended. Do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if no improvement and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours due to biphasic reaction risk."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Hazelnut is linked to birch pollen allergy (Cor a 1); symptoms often include mouth and throat itching. Heat-labile protein means cooked hazelnut may be tolerated in PFS cases.",
+   "rawVsCooked": "Primary nut-allergy proteins (Cor a 9, Cor a 14) are heat-stable. Pollen-related hazelnut reactions (Cor a 1) may improve or resolve when hazelnut is roasted or baked.",
+   "crossReactivity": "Strong cross-reactivity with other tree nuts (walnut, almond, Brazil nut). Birch pollen cross-reactivity via Cor a 1 is common. Partial cross-reactivity with peanut may occur.",
+   "processedFoods": "Common in chocolate spreads, praline, nougat, biscuits, cakes, cereals, nut butters, pastry fillings, ice creams, and many processed foods.",
+   "heatResistance": "Heat-stable storage proteins remain allergenic after roasting or cooking; pollen-related proteins are heat-labile."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, EAACI Tree Nut Allergy Position Paper, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Kiwifruit",
+  "slug": "kiwifruit",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Chinese gooseberry",
+   "Actinidia deliciosa"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Itching or tingling in mouth or lips after eating kiwifruit",
+   "Swelling of lips, tongue, or face",
+   "Generalized hives or flushing",
+   "Abdominal pain or cramping",
+   "Nausea or vomiting",
+   "Diarrhea",
+   "Wheezing or shortness of breath",
+   "Tightness in throat",
+   "Severe allergic reaction including anaphylaxis with hypotension or collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Kiwifruit allergy is a significant cause of food-related allergic reactions, especially in children and young adults.",
+    "Reactions may range from mild oral allergy syndrome related to pollen sensitisation to severe systemic anaphylaxis.",
+    "Kiwifruit contains multiple allergenic proteins, some of which are heat-labile and others more stable, so both raw and processed forms can trigger reactions in sensitised individuals."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth, lips, or throat after eating fresh kiwifruit",
+     "Mild localized hives around the mouth or face",
+     "Mild lip or eyelid swelling",
+     "Mild nausea without vomiting",
+     "Itchy ears or palate (common in pollen-related oral allergy syndrome)"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice or sensation of throat tightness",
+     "Mild wheeze or cough",
+     "Dizziness that improves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Marked swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop eating kiwifruit or kiwifruit-containing foods immediately.",
+      "Administer a non-sedating antihistamine for mild oral or skin symptoms.",
+      "Monitor for escalation for at least 2 hours, especially in individuals with a history of food allergy."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "If throat tightness, breathing difficulty, or repeated vomiting occurs: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or progress.",
+      "Monitor closely, as kiwifruit reactions can progress rapidly in sensitised individuals."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last adrenaline (epinephrine) dose due to risk of biphasic reactions."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Kiwifruit allergy is often associated with sensitisation to birch and grass pollens and may present as oral allergy syndrome in some individuals.",
+   "rawVsCooked": "Some kiwifruit allergens are heat-labile, so cooked kiwifruit may be better tolerated in pollen-related cases; however, severe systemic allergy can still occur and cooked forms are not universally safe.",
+   "crossReactivity": "Cross-reactivity has been reported with latex and other plant foods such as banana, avocado, and chestnut as part of latex–fruit syndrome, and with some other fruits in individuals with pollen-related food allergy.",
+   "processedFoods": "Kiwifruit may be present in fruit salads, smoothies, juices, desserts, yoghurts, jams, sauces, confectionery, and flavourings in processed foods.",
+   "heatResistance": "Several kiwifruit allergens are at least partially heat-labile, but others may remain allergenic after processing; heating does not eliminate risk for all patients."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Lamb/Mutton",
+  "slug": "lamb-mutton",
+  "allergen_group": "meat",
+  "category": [
+   "Meat",
+   "Other"
+  ],
+  "aliases": [
+   "Ovine meat",
+   "Sheep meat",
+   "Mutton",
+   "Lamb"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Itching or tingling in mouth or throat",
+   "Swelling of lips, face, or tongue",
+   "Generalized hives or flushing",
+   "Nausea or vomiting",
+   "Abdominal cramping or pain",
+   "Diarrhea",
+   "Wheezing or shortness of breath",
+   "Tightness in throat",
+   "Hypotension or faintness",
+   "Severe allergic reaction including anaphylaxis"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Lamb/Mutton allergy is uncommon but can produce clinically significant reactions when present.",
+    "Reactions may involve sensitisation to mammalian serum albumins (e.g., ovine serum albumin), heat-stable proteins, or—less commonly—galactose-α-1,3-galactose (alpha-gal) in delayed-onset red-meat allergy.",
+    "When systemic reactions occur, they can be severe and include anaphylaxis."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Mouth or lip itching after ingestion",
+     "Mild localized hives or rash",
+     "Itching around face or chin",
+     "Mild swelling of lips or eyelids",
+     "Mild nausea without vomiting",
+     "Itching of ears or throat"
+    ],
+    "moderate": [
+     "Generalized hives or widespread itching",
+     "Nausea with vomiting",
+     "Abdominal cramping or pain",
+     "Diarrhea",
+     "Swelling of lips, eyes, or face",
+     "Hoarse voice or sensation of throat tightness",
+     "Mild wheeze or cough",
+     "Dizziness that improves when lying down"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Marked swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Stop consumption of lamb/mutton immediately.",
+      "Administer a non-sedating antihistamine for mild skin or oral symptoms.",
+      "Monitor for escalation for at least 2 hours, particularly in individuals with a history of food allergy."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer a non-sedating antihistamine.",
+      "If throat tightness, voice changes, breathing difficulty, or repeated vomiting occur: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or worsen.",
+      "Monitor closely, as meat allergies can sometimes progress rapidly."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, allow sitting with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after last adrenaline (epinephrine) dose."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Some lamb allergens (notably serum albumins) are heat-labile and may degrade with prolonged cooking; however, heat-stable proteins can still trigger reactions in sensitised individuals. Tolerance to well-cooked meat does not eliminate risk.",
+   "crossReactivity": "Possible cross-reactivity with beef, pork, venison, and other mammalian meats (due to shared serum albumins). Alpha-gal sensitivity may cause delayed-onset reactions to lamb/mutton. Individuals with cat–pork syndrome may cross-react with mammalian meats.",
+   "processedFoods": "May appear in sausages, kebabs, mince blends, broths, gravies, stews, soups, gelatin-containing products, and mixed meat dishes.",
+   "heatResistance": "Some allergens are heat-sensitive (serum albumins), while others may remain allergenic even after cooking; heat does not universally reduce risk."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Lupin",
+  "slug": "lupin-lupine-legume",
+  "allergen_group": "legume",
+  "category": [
+   "Legumes"
+  ],
+  "aliases": [
+   "Lupine bean",
+   "Lupinus albus",
+   "Lupini",
+   "Lupin flour",
+   "Lupine seed"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Hives or welts",
+   "Swelling of lips or face",
+   "Difficulty breathing",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Lupin allergy is increasingly recognised as lupin flour becomes more common in foods.",
+    "Lupin can cause severe reactions, including anaphylaxis, particularly in individuals with peanut allergy due to cross-reactivity.",
+    "Reactions range from mild localized symptoms to rapid-onset systemic anaphylaxis.",
+    "Risk is amplified by under-recognition and hidden use in gluten-free and specialty products."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness",
+     "Cardiovascular collapse"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin or mild oral symptoms.",
+      "Monitor for escalation for at least 2 hours.",
+      "Be vigilant as cross-reactivity with peanut may increase severity.",
+      "Seek medical review if symptoms progress."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or progress.",
+      "Monitor closely for progression to severe symptoms."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, circulation; be prepared for CPR.",
+      "Observe at least 4 hours after last adrenaline (epinephrine) dose."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Lupin proteins are heat-stable and remain allergenic after cooking and baking. Processing into flour does not reduce allergenicity.",
+   "crossReactivity": "Significant cross-reactivity with peanut (a substantial proportion of peanut-allergic individuals may react to lupin). Some cross-reactivity with other legumes may occur. Individuals with peanut allergy should be cautious with lupin.",
+   "processedFoods": "Found in lupin flour used in bread, pasta, baked goods, gluten-free products, meat substitutes, and some snack foods. May be present in pizza bases, pancakes, waffles, and pastries. Labels should be checked carefully, especially for gluten-free or high-protein products.",
+   "heatResistance": "Lupin allergens are heat-stable and resistant to cooking, baking, and food processing. Flour processing does not eliminate allergenicity."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Macadamia Nut",
+  "slug": "macadamia-nut",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Macadamia ternifolia",
+   "Queensland nut",
+   "Bush nut",
+   "Maroochi nut"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Macadamia nut allergy can cause reactions ranging from mild symptoms to rapid-onset systemic anaphylaxis.",
+    "Macadamia allergens include heat-stable storage proteins that remain potent after roasting or cooking.",
+    "Accidental exposure is common due to macadamias being widely used in confectionery, baked goods, milks, and plant-based products."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localized swelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for mild skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway, breathing, circulation; be prepared for CPR",
+      "Observe ≥4 hours after last adrenaline (epinephrine) use"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Macadamia allergens are heat-stable; roasting and processing do not significantly reduce allergenicity.",
+   "crossReactivity": "Cross-reactivity with other tree nuts is possible but generally limited; co-sensitisation is more common than true cross-reactivity.",
+   "processedFoods": "Found in cookies, chocolates, pralines, nut mixes, granola, vegan cheeses, nut milks, spreads, and high-fat baked goods.",
+   "heatResistance": "Contains heat-stable storage proteins (including 11S globulin-like allergens) that maintain potency after roasting or baking."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Mango",
+  "slug": "mango",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Mangifera indica"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Oral itching or tingling",
+   "Localized lip or mouth swelling",
+   "Contact dermatitis (from mango peel or sap)",
+   "Hives",
+   "Abdominal discomfort",
+   "Nausea",
+   "Vomiting (less common)",
+   "Rare: wheezing or systemic reaction"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Mango allergy is most commonly associated with Oral Allergy Syndrome (OAS) due to cross-reactivity with birch or mugwort pollen.",
+    "Severe systemic reactions are rare but documented, particularly from mango peel or sap exposure.",
+    "The allergenic proteins inside the pulp are generally heat-labile and lose potency after cooking."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized hives around mouth or face",
+     "Mild lip or eyelid swelling",
+     "Contact rash on skin exposed to mango peel or sap",
+     "Mild nausea"
+    ],
+    "moderate": [
+     "Generalized hives",
+     "Persistent nausea or vomiting",
+     "Abdominal cramping",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Hypotension or faintness",
+     "Loss of consciousness",
+     "Cardiac arrest (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine for itching or hives",
+      "Rinse mouth to remove residual allergen if symptoms began orally",
+      "Monitor for escalation for at least 1–2 hours",
+      "Avoid mango peel/sap exposure, which is a common trigger"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "Seek medical assessment if symptoms persist or worsen",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway, breathing, circulation; prepare for CPR if needed",
+      "Observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Strongly associated with birch pollen and mugwort pollen cross-reactivity (Oral Allergy Syndrome).",
+   "rawVsCooked": "Mango allergens are heat-labile; cooking significantly reduces allergenicity for many individuals.",
+   "crossReactivity": "Cross-reactivity may occur with cashew, pistachio, and urushiol-containing plants (e.g., poison ivy) due to structural similarities in peel compounds.",
+   "processedFoods": "Mango pulp in smoothies, desserts, yogurts, ice creams, chutneys, and dried mango. Cooked mango products typically have reduced allergenicity.",
+   "heatResistance": "Allergenic proteins in mango flesh are generally heat-labile. Mango peel contains urushiol-like compounds that remain allergenic."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Milk",
+  "slug": "milk-cow-dairy",
+  "allergen_group": "dairy",
+  "category": [
+   "Dairy"
+  ],
+  "aliases": [
+   "Dairy",
+   "Cow's milk",
+   "Milk protein",
+   "Casein",
+   "Whey",
+   "Lactalbumin",
+   "Lactoglobulin",
+   "Milk solids"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Hives or welts",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Milk allergy is one of the most common food allergies in infants and young children, and can persist into adulthood.",
+    "Systemic reactions are possible and can include anaphylaxis with respiratory and/or cardiovascular involvement.",
+    "The primary allergens are casein and whey proteins; both can trigger severe reactions in sensitised individuals.",
+    "Lactose-free products are NOT safe for milk protein allergy, as they still contain casein and whey."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching around mouth",
+     "Localized hives or welts on skin",
+     "Mild tingling or itching of lips",
+     "Mild facial flushing"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips or face",
+     "Hoarse voice",
+     "Mild wheeze or cough"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest",
+     "Severe pallor or floppiness in infants"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms.",
+      "Monitor for escalation for at least 2 hours.",
+      "Avoid standing or exertion if feeling faint.",
+      "Seek medical review if symptoms progress."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or progress.",
+      "Monitor closely for progression to severe symptoms, particularly in young children."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, circulation; be prepared for CPR.",
+      "Observe at least 4 hours after last adrenaline (epinephrine) dose."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Cooking does not reliably eliminate milk allergens; both raw and cooked milk products commonly trigger reactions in allergic individuals.",
+   "crossReactivity": "High cross-reactivity between cow's milk and milk from other mammals (goat, sheep, buffalo). Some individuals may tolerate extensively heated (baked) milk in foods, but this should only be tested under specialist medical supervision.",
+   "processedFoods": "Found in dairy products, cheese, yoghurt, butter, ice cream, cream sauces, baked goods, chocolate, processed meats, salad dressings, and many packaged foods. Hidden sources include casein, whey, lactalbumin, lactoglobulin, and curds.",
+   "heatResistance": "Milk proteins (especially casein and some whey fractions) are relatively heat-stable and often remain allergenic after cooking, baking, or pasteurisation. Some individuals may develop tolerance to extensively heated milk products, but this does not alter the overall severity classification."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Molluscan Shellfish",
+  "slug": "molluscan-shellfish",
+  "allergen_group": "seafood",
+  "category": [
+   "Shellfish",
+   "Fish"
+  ],
+  "aliases": [
+   "Clams",
+   "Mussels",
+   "Oysters",
+   "Scallops",
+   "Squid (calamari)",
+   "Snail (escargot)",
+   "Abalone"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Molluscan shellfish allergy (clams, mussels, oysters, scallops, squid, octopus, snail, abalone) can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and the body systems involved.",
+    "Anaphylaxis is well documented and requires immediate emergency treatment.",
+    "Allergens are often heat-stable and remain active after cooking, grilling, steaming, or frying."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth after eating shellfish",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localized swelling at contact site (e.g. around mouth or where shellfish touched skin)"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin or mild oral symptoms.",
+      "Monitor for escalation for at least 2 hours, as shellfish reactions can progress rapidly.",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or progress."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe ≥4 hours after last adrenaline (epinephrine) in a medical facility."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Molluscan shellfish are commonly eaten cooked (steamed, grilled, fried), but allergens are often heat-stable; both raw and cooked forms can trigger reactions.",
+   "crossReactivity": "Cross-reactivity is common between different molluscs (e.g., clams, mussels, oysters, scallops, squid, octopus) and may also occur with crustacean shellfish in some individuals. Cross-reactivity with finfish is limited.",
+   "processedFoods": "Molluscs may be present in seafood stews, chowders, paella, bouillabaisse, pasta dishes, pizza toppings, sauces, seafood stocks, and mixed seafood products. They can also appear in flavourings, broths, and some Asian and Mediterranean dishes.",
+   "heatResistance": "Key shellfish allergens (such as tropomyosin and other muscle proteins) are typically heat-stable and remain allergenic after cooking, steaming, grilling, or frying."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Mustard",
+  "slug": "mustard",
+  "allergen_group": "seed",
+  "category": [
+   "Spices"
+  ],
+  "aliases": [
+   "Mustard seed",
+   "Sinapis alba",
+   "Brassica (brown mustard)"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Mustard allergy is a major allergen in the EU and increasingly recognized globally, with reactions ranging from mild to severe.",
+    "Mustard proteins (primarily Sin a 1, Sin a 2, Bra j 1) can trigger rapid-onset systemic reactions.",
+    "Mustard is often hidden in processed foods, increasing accidental exposure risk.",
+    "Anaphylaxis is well documented and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localized swelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms.",
+      "Monitor for escalation for at least 2 hours.",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or progress."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, circulation; be prepared for CPR.",
+      "Observe ≥4 hours after last adrenaline (epinephrine)."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Possible cross-reactivity with mugwort pollen (mugwort–mustard syndrome). Individuals with mugwort allergy may react more strongly to mustard.",
+   "rawVsCooked": "Mustard allergens are heat-stable; cooking does not reliably reduce allergenicity. Both raw mustard seed and cooked forms (mustard paste, sauces) can trigger reactions.",
+   "crossReactivity": "Cross-reactivity may occur with other Brassicaceae family members (e.g., cabbage, broccoli, rapeseed/canola), though clinical relevance varies. Stronger cross-reactivity observed with rapeseed (canola) proteins Bra j 1 / Bra j 2.",
+   "processedFoods": "Mustard is widely used in condiments, dressings, marinades, spice mixes, curry powders, sausages, processed meats, pickles, vinaigrettes, chutneys, mayonnaise, and many packaged foods. Hidden sources include mustard flour, mustard powder, and mustard seed oil.",
+   "heatResistance": "Mustard allergens (especially Sin a 1, a heat-stable 2S albumin) remain allergenic after cooking, baking, or industrial food processing."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, EFSA Mustard Allergen Dossier, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Oats",
+  "slug": "oats",
+  "allergen_group": "grain",
+  "category": [
+   "Grains"
+  ],
+  "aliases": [
+   "Avena sativa",
+   "Oatmeal",
+   "Oat flour",
+   "Oat protein"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Hives or welts",
+   "Itching or irritation around mouth",
+   "Facial swelling",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing (rare)",
+   "Anaphylaxis (rare)"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Oat allergy is uncommon but clinically recognized, with reactions ranging from mild to moderate severity.",
+    "Most reactions involve skin or gastrointestinal symptoms; respiratory reactions and anaphylaxis are rare but documented.",
+    "Accidental exposure often occurs through processed foods where oats may not be expected.",
+    "Cross-contamination with wheat or gluten-containing grains is common and may complicate diagnosis."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in the mouth",
+     "Localized hives or mild rash",
+     "Mild lip or cheek swelling",
+     "Mild gastrointestinal discomfort",
+     "Contact dermatitis from skin exposure"
+    ],
+    "moderate": [
+     "Generalized hives",
+     "Vomiting or persistent nausea",
+     "Abdominal cramping and diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Mild wheezing or coughing",
+     "Worsening eczema after ingestion"
+    ],
+    "severe": [
+     "Anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Persistent cough with respiratory distress",
+     "Swelling of tongue or throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with dizziness or faintness",
+     "Loss of consciousness",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin or mild oral symptoms.",
+      "Monitor for escalation for at least 2 hours.",
+      "Seek medical review if symptoms progress."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "If respiratory involvement is suspected, administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist or progress.",
+      "Monitor closely for progression to severe symptoms."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs extended; avoid standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if there is no improvement and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe ≥4 hours after last adrenaline (epinephrine) dose."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Oats may trigger oral allergy syndrome in individuals sensitized to grass pollens.",
+   "rawVsCooked": "Heat denaturation reduces allergenicity for some individuals, but oat protein remains reactive for those with true IgE-mediated allergy.",
+   "crossReactivity": "Possible cross-reactivity with wheat, barley, rye, and other cereal grains, though clinical cross-reactivity is variable. High cross-reactivity with grass pollens is documented.",
+   "processedFoods": "Common in cereals, granola, oat milk, muesli, baked goods, breads, energy bars, meat extenders, infant cereals, and gluten-free products (when purity protocols apply).",
+   "heatResistance": "Oat proteins show partial heat stability; cooking does not eliminate allergenicity. Oat avenin can remain allergenic after baking or boiling."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, EAACI Grain Allergy Position Paper, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Orange",
+  "slug": "orange",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Citrus sinensis",
+   "Sweet orange"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth",
+   "Localized hives around mouth or face",
+   "Mild lip or facial swelling",
+   "Contact rash where juice or peel contacts skin",
+   "Abdominal discomfort",
+   "Nausea",
+   "Vomiting (less common)",
+   "Rare: wheezing or systemic reaction",
+   "Very rare: anaphylaxis"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Orange allergy is uncommon and more often presents as Oral Allergy Syndrome (OAS) or contact reactions than as systemic anaphylaxis.",
+    "Reactions typically involve itching in the mouth, lips, or throat, or localized skin reactions from juice or peel exposure.",
+    "Systemic reactions and anaphylaxis are rare but recognised in sensitised individuals.",
+    "Most orange allergens are heat-labile and may be partially reduced by cooking or processing."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips after eating orange or drinking orange juice",
+     "Localized hives or small welts around the mouth or face",
+     "Mild lip or eyelid swelling",
+     "Mild nausea",
+     "Contact rash or irritation where orange juice or peel touches the skin"
+    ],
+    "moderate": [
+     "Generalized hives across the body",
+     "Persistent nausea or vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis (rare)",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest (extremely rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for mild skin or oral symptoms.",
+      "Rinse mouth and skin to remove residual orange juice or pulp.",
+      "Monitor for escalation for at least 1–2 hours.",
+      "Seek medical review if symptoms progress or recur."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "Seek urgent medical assessment if symptoms persist or worsen.",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately and call emergency services.",
+      "Monitor closely for progression to severe symptoms."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe at least 4 hours after the last adrenaline (epinephrine) dose in a medical facility."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Orange allergy is often associated with Oral Allergy Syndrome in individuals sensitised to certain pollens (e.g. grass or birch), leading to itching or mild swelling in the mouth and throat.",
+   "rawVsCooked": "Orange allergens are generally heat-labile; cooking (e.g. marmalade, sauces, baked goods) may reduce allergenicity for some individuals, but this is not reliable for all.",
+   "crossReactivity": "Possible cross-reactivity with other citrus fruits (e.g. lemon, lime, grapefruit, mandarin) and with certain pollens in Oral Allergy Syndrome.",
+   "processedFoods": "Found in fresh fruit, juices, smoothies, soft drinks, flavoured waters, confectionery, desserts, marmalades, jams, salad dressings, sauces, and as natural flavouring in many processed foods.",
+   "heatResistance": "Most orange allergens are heat-labile; processing and cooking can reduce their activity, but residual allergenicity may persist in some products."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Peach",
+  "slug": "peach",
+  "allergen_group": "fruit",
+  "category": [
+   "Fruits"
+  ],
+  "aliases": [
+   "Prunus persica",
+   "Stone fruit (peach)"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Itching or tingling in mouth",
+   "Mild lip, tongue, or facial swelling",
+   "Hives around mouth or contact areas",
+   "Oral Allergy Syndrome symptoms",
+   "Nausea or mild abdominal discomfort",
+   "Rare: vomiting",
+   "Rare: wheezing or respiratory symptoms",
+   "Very rare: anaphylaxis (typically LTP-mediated)"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Peach allergy most commonly presents as Oral Allergy Syndrome (OAS), driven by heat-labile PR-10 proteins cross-reacting with birch and other pollens.",
+    "Typical reactions are mild and involve itching or mild swelling in the mouth, lips, or face.",
+    "Systemic reactions and anaphylaxis are uncommon and occur mainly in individuals sensitized to lipid transfer proteins (LTPs), which are heat-stable.",
+    "Peach peel contains higher LTP concentrations and may provoke stronger reactions than peeled fruit."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Itching or tingling in mouth or lips",
+     "Localized hives or welts around the mouth or face",
+     "Mild lip or eyelid swelling",
+     "Mild nausea",
+     "Contact rash when peach juice or peel touches the skin",
+     "Itchy throat without breathing difficulty"
+    ],
+    "moderate": [
+     "Generalized hives across the body",
+     "Persistent nausea or vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Moderate facial or eyelid swelling",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Lightheadedness or dizziness"
+    ],
+    "severe": [
+     "Anaphylaxis (rare, usually LTP-mediated)",
+     "Difficulty breathing or noisy breathing",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiovascular compromise (very rare)"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for itching or skin symptoms",
+      "Rinse mouth to remove residual fruit proteins",
+      "Monitor for escalation for at least 1–2 hours",
+      "Seek medical review if symptoms progress or new symptoms appear"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat tightness, voice changes, or breathing symptoms appear: administer adrenaline (epinephrine) immediately",
+      "Seek urgent medical assessment if symptoms persist or worsen",
+      "Monitor closely for progression to severe symptoms"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if symptoms do not improve",
+      "Monitor airway, breathing, and circulation; be prepared for CPR",
+      "Remain under medical observation for at least 4 hours after last adrenaline (epinephrine) dose"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "pollenRelatedAllergy": "Strongly associated with birch, grass, and ragweed pollen allergies. PR-10 proteins cause OAS reactions.",
+   "rawVsCooked": "Heat-labile allergens (PR-10) are often destroyed by cooking; cooked peach is usually tolerated. LTP allergens are heat-stable.",
+   "crossReactivity": "Cross-reactivity with other Rosaceae fruits (apple, apricot, plum, cherry, nectarine). Strong cross-reactivity in LTP-sensitized individuals.",
+   "processedFoods": "Found in fresh fruit, juices, jams, yogurts, smoothies, desserts, baked goods, fruit purees, and natural flavorings.",
+   "heatResistance": "PR-10 allergens are heat-labile; LTPs remain allergenic after cooking, baking, or processing."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, EU LTP syndrome literature, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Peanut",
+  "slug": "peanut-groundnut-legume",
+  "allergen_group": "peanut",
+  "category": [
+   "Peanuts",
+   "Legumes"
+  ],
+  "aliases": [
+   "Groundnut",
+   "Goober pea",
+   "Arachis hypogaea",
+   "Monkey nut",
+   "Earthnut",
+   "Pinda",
+   "Cacahuete"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Hives or welts",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension",
+   "Collapse"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Peanut allergy is one of the most common and severe food allergies worldwide.",
+    "Systemic reactions and anaphylaxis are frequent and can occur with trace exposure.",
+    "Reactions can be triggered by ingestion and, in some sensitised individuals, by inhalation of peanut dust or aerosolised protein and by skin contact.",
+    "Peanut allergy often persists throughout life and is associated with a high risk of recurrent anaphylaxis in those with a previous severe reaction."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin at contact site",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Itchy eyes or nose without breathing difficulty"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness or lightheadedness (transient)",
+     "Sense of impending doom without objective hypotension"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest",
+     "Severe cardiovascular compromise"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin or mild oral symptoms.",
+      "Monitor for escalation for at least 2 hours.",
+      "Ensure adrenaline (epinephrine) auto-injector is immediately available.",
+      "Seek medical review if symptoms progress or new symptoms develop."
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine.",
+      "If throat symptoms, voice changes, chest tightness, or breathing symptoms appear: administer adrenaline (epinephrine) immediately.",
+      "Contact emergency services if symptoms persist, worsen, or involve more than one organ system.",
+      "Monitor closely for progression to severe symptoms."
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh).",
+      "Call emergency services.",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking.",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if there is no improvement and a second device is available.",
+      "Monitor airway, breathing, and circulation; be prepared for CPR.",
+      "Observe in a medical facility for at least 4 hours after the last adrenaline (epinephrine) dose (longer if biphasic reaction is suspected)."
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Peanut proteins are heat-stable and remain highly allergenic whether raw, roasted, or cooked. Roasting may increase allergenicity in some cases by altering protein structure.",
+   "crossReactivity": "Despite being a legume, clinical cross-reactivity with other legumes (soy, peas, lentils, beans) is limited and many patients tolerate other legumes. Co-allergy with tree nuts is common but usually reflects co-sensitisation rather than true botanical cross-reactivity. Significant cross-reactivity may occur with lupin in some individuals.",
+   "processedFoods": "Found in peanut butter, satay and other nut sauces, baked goods, confectionery, chocolates, cereals, snack bars, ice cream, Asian and African cuisines, vegetarian products, and many processed foods. Hidden sources include groundnut oil (if not highly refined), arachis oil, mixed nuts, coated snacks, sauces, spice mixes, and foods processed on shared equipment.",
+   "heatResistance": "Peanut allergens are extremely heat-stable and resistant to cooking, roasting, and food processing. Heating does not reliably reduce allergenicity and may increase it. Highly refined peanut oil contains minimal protein and is usually tolerated, but cold-pressed, expeller-pressed, or unrefined oils can contain sufficient protein to trigger reactions."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Pecan",
+  "slug": "pecan",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Carya illinoinensis",
+   "Pecan nut"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Pecan allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "crossReactivity": "May cross-react with other tree nuts",
+   "processedFoods": "Found in baked goods, confectionery, nut butters, and many processed foods",
+   "heatResistance": "Heat-stable proteins; roasting and cooking do not reduce allergenicity"
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Pine Nut",
+  "slug": "pine-nut",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Pignoli",
+   "Pinon",
+   "Pine kernel",
+   "Pinoli",
+   "Pine seed"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Pine Nut allergy can cause reactions ranging from mild to severe.",
+    "Although less common than other nut allergies, reactions may be severe and systemic.",
+    "Anaphylaxis is possible and requires immediate emergency treatment.",
+    "Pine Nut allergy is often unexpected because pine nuts are botanically seeds, but clinically they behave similarly to other tree nuts."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localized swelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Pine Nut allergens are generally heat-stable. Light roasting does not eliminate allergenicity; extended high-heat roasting may reduce but does not remove risk.",
+   "crossReactivity": "Not strongly cross-reactive with most tree nuts, but co-allergy is common. Occasional cross-reactivity with peanut has been reported due to similar storage proteins.",
+   "processedFoods": "Common in pesto, baked goods, pastries, granola, salads, stuffing mixes, snack blends, and gourmet dishes.",
+   "heatResistance": "Moderately heat-stable; remains allergenic after typical culinary preparation."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, peer-reviewed case reports, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Pistachio",
+  "slug": "pistachio",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Pistacia vera"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Pistachio allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "crossReactivity": "May cross-react with other tree nuts",
+   "processedFoods": "Found in baked goods, confectionery, nut butters, and many processed foods",
+   "heatResistance": "Heat-stable proteins; roasting and cooking do not reduce allergenicity"
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Pork",
+  "slug": "pork",
+  "allergen_group": "meat",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Porcine meat",
+   "Swine flesh"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Pork allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {},
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Propolis",
+  "slug": "propolis",
+  "allergen_group": "bee-product",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Bee glue",
+   "Bee propolis resin"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Propolis allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {},
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Royal Jelly",
+  "slug": "royal-jelly",
+  "allergen_group": "bee-product",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Bee royal jelly",
+   "Bee milk"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Royal Jelly allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {},
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Rye",
+  "slug": "rye",
+  "allergen_group": "grain",
+  "category": [
+   "Grains",
+   "Gluten"
+  ],
+  "aliases": [
+   "Secale cereale",
+   "Rye grain"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Rye allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "processedFoods": "Found in breads, pasta, baked goods, cereals, and many processed foods",
+   "heatResistance": "Proteins relatively heat-stable"
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Sesame",
+  "slug": "sesame",
+  "allergen_group": "seed",
+  "category": [
+   "Spices"
+  ],
+  "aliases": [
+   "Sesamum indicum",
+   "Benne seed",
+   "Til"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Sesame allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {},
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Soy (Soybeans)",
+  "slug": "soy-soybean-legume",
+  "allergen_group": "legume",
+  "category": [
+   "Legumes"
+  ],
+  "aliases": [
+   "Soya",
+   "Glycine max",
+   "Edamame",
+   "Soybean",
+   "Soja"
+  ],
+  "reactionType": "Direct",
+  "severity": "MODERATE",
+  "symptoms": [
+   "Nausea",
+   "Vomiting",
+   "Abdominal pain",
+   "Diarrhea",
+   "Hives or welts",
+   "Itching",
+   "Wheezing"
+  ],
+  "severityMatrix": {
+   "severityLevel": "MODERATE",
+   "symptomDescription": [
+    "Soy allergy is common in infants and young children, often outgrown by school age.",
+    "Systemic reactions are less frequent than with peanut but still possible.",
+    "Most reactions involve gastrointestinal and skin symptoms.",
+    "Severe reactions can occur but are less common."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip swelling",
+     "Mild nausea",
+     "Mild skin rash"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips or face",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Nasal congestion"
+    ],
+    "severe": [
+     "Anaphylaxis (rare but possible)",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing",
+     "Hypotension with persistent dizziness",
+     "Loss of consciousness"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint",
+      "Seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat or respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress",
+      "Monitor closely for progression to severe symptoms"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing or walking",
+      "Repeat adrenaline (epinephrine) after 5-10 minutes if not improving and a second device is available",
+      "Monitor airway, breathing, circulation; be prepared for CPR",
+      "Observe at least 4 hours after last adrenaline (epinephrine) dose"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "rawVsCooked": "Soy proteins can be affected by processing. Some individuals may tolerate highly processed soy products (like soy lecithin or soybean oil) better than whole soybeans or soy protein, but this varies individually.",
+   "crossReactivity": "Limited cross-reactivity with other legumes despite botanical relationship. Some cross-reactivity may occur with peanut, but most individuals with soy allergy can safely consume other legumes. Cross-reactivity with birch pollen in some cases (pollen-food syndrome).",
+   "processedFoods": "Found in tofu, tempeh, miso, soy sauce, soy milk, edamame, soy protein isolate, textured vegetable protein, many processed foods, Asian cuisines, vegetarian/vegan products, baked goods, and infant formula. Hidden sources include lecithin (often soy-derived), vegetable protein, hydrolyzed vegetable protein, and vegetable gum.",
+   "heatResistance": "Soy proteins are relatively heat-stable. Cooking and processing may reduce but not eliminate allergenicity. Fermentation (as in soy sauce, miso, tempeh) may reduce allergen content for some individuals. Highly refined soybean oil typically contains minimal protein."
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Sulphites",
+  "slug": "sulphites",
+  "allergen_group": "additive",
+  "category": [
+   "Other"
+  ],
+  "aliases": [
+   "Sulfur dioxide",
+   "Metabisulfite (E220–E228)"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Sulphites allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {},
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Walnut",
+  "slug": "walnut",
+  "allergen_group": "tree-nut",
+  "category": [
+   "Tree Nuts"
+  ],
+  "aliases": [
+   "Juglans regia (English walnut)",
+   "Black walnut"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Walnut allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "crossReactivity": "May cross-react with other tree nuts",
+   "processedFoods": "Found in baked goods, confectionery, nut butters, and many processed foods",
+   "heatResistance": "Heat-stable proteins; roasting and cooking do not reduce allergenicity"
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ },
+ {
+  "ingredient": "Wheat",
+  "slug": "wheat",
+  "allergen_group": "grain",
+  "category": [
+   "Grains",
+   "Gluten"
+  ],
+  "aliases": [
+   "Gluten (wheat protein)",
+   "Triticum aestivum",
+   "Spelt",
+   "Khorasan (Kamut)"
+  ],
+  "reactionType": "Direct",
+  "severity": "HIGH",
+  "symptoms": [
+   "Anaphylaxis",
+   "Difficulty breathing or noisy breathing",
+   "Swelling of tongue",
+   "Tightness in throat",
+   "Generalized hives",
+   "Vomiting",
+   "Abdominal pain",
+   "Wheezing",
+   "Hypotension"
+  ],
+  "severityMatrix": {
+   "severityLevel": "HIGH",
+   "symptomDescription": [
+    "Wheat allergy can cause reactions ranging from mild to severe.",
+    "Reactions are classified based on symptom severity and affected body systems.",
+    "Anaphylaxis is possible and requires immediate emergency treatment."
+   ],
+   "symptomBasedClassification": {
+    "mild": [
+     "Localized itching or tingling in mouth",
+     "Localized hives or welts on skin",
+     "Mild lip or facial swelling",
+     "Mild nausea",
+     "Localizedswelling at contact site"
+    ],
+    "moderate": [
+     "Generalized hives across body",
+     "Nausea and vomiting",
+     "Abdominal cramping and pain",
+     "Diarrhea",
+     "Swelling of lips, face, or eyes",
+     "Hoarse voice",
+     "Mild wheeze or cough",
+     "Dizziness (transient)"
+    ],
+    "severe": [
+     "Anaphylaxis",
+     "Difficulty breathing or noisy breathing",
+     "Sudden persistent cough",
+     "Wheeze with respiratory distress",
+     "Swelling of tongue",
+     "Swelling or tightness in throat",
+     "Difficulty swallowing or speaking",
+     "Stridor",
+     "Hypotension with persistent dizziness or faintness",
+     "Loss of consciousness or collapse",
+     "Cardiac arrest"
+    ]
+   },
+   "emergencyActions": {
+    "mildSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine if needed for skin symptoms",
+      "Monitor for escalation for at least 2 hours",
+      "Avoid standing or exertion if feeling faint; seek medical review if symptoms progress"
+     ]
+    },
+    "moderateSymptoms": {
+     "action": [
+      "Administer non-sedating antihistamine",
+      "If throat/respiratory involvement begins: administer adrenaline (epinephrine) immediately",
+      "Contact emergency services if symptoms persist or progress"
+     ]
+    },
+    "severeSymptoms": {
+     "action": [
+      "Administer adrenaline (epinephrine) immediately (outer mid-thigh)",
+      "Call emergency services",
+      "Lay flat; if breathing is difficult, sit with legs outstretched; do not allow standing/walking",
+      "Repeat adrenaline (epinephrine) after 5–10 minutes if not improving and a second device is available",
+      "Monitor airway/breathing/circulation; be prepared for CPR; observe ≥4 hours after last adrenaline (epinephrine)"
+     ]
+    }
+   }
+  },
+  "additionalInformation": {
+   "processedFoods": "Found in breads, pasta, baked goods, cereals, and many processed foods",
+   "heatResistance": "Proteins relatively heat-stable"
+  },
+  "source": "ACSQHC Acute Anaphylaxis Clinical Care Standard (2021), ASCIA Guidelines, severity_matrix_v3.json"
+ }
+]

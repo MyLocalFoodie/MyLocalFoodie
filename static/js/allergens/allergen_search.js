@@ -5,7 +5,7 @@
 // Config
 // -----------------------------------------------------------------------------
 const API_BASE = '/api/v1/allergen-search';
-const DEFAULT_IMG = 'https://via.placeholder.com/100';
+const DEFAULT_IMG = '/static/img/ingredients_icon.png';
 const PAGE_SIZE_DEFAULT = 20;
 const UI = {
   searchInput:    () => document.getElementById('searchInput'),
@@ -22,7 +22,6 @@ const UI = {
   modalDescSym:   () => document.getElementById('modalDescribedSymptoms'),
   modalActions:   () => document.getElementById('modalActions'),
   modalAddInfo:   () => document.getElementById('modalAdditionalInfo'),
-  modalEmerg:     () => document.getElementById('modalEmergencyMessage'),
 };
 
 let state = {
@@ -61,13 +60,34 @@ const getSeverityColor = (severity = '') => {
   const s = String(severity).toLowerCase().trim();
   // Backend canonical: LOW|MODERATE|HIGH
   if (s === 'low') return 'blue';
-  if (s === 'moderate') return 'yellow';
+  if (s === 'moderate' || s === 'medium' || s === 'med') return 'amber';
   if (s === 'high') return 'red';
   // Legacy aliases
   if (s === 'critical') return 'red';
   if (s === 'severe') return 'orange';
-  if (s === 'medium' || s === 'med') return 'green';
   return 'gray';
+};
+
+// The filter calls these High, Medium and Low
+const getSeverityLabel = (severity) => {
+  const s = String(severity || '').toLowerCase().trim();
+  if (!s) return '—';
+  return s === 'moderate' ? 'Medium' : s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+// Fill a list with text, never HTML. Items can be [heading, text] pairs.
+const fillList = (list, items, empty) => {
+  list.replaceChildren(...(items.length ? items : [empty]).map((item) => {
+    const li = document.createElement('li');
+    if (Array.isArray(item)) {
+      const strong = document.createElement('strong');
+      strong.textContent = `${item[0]}: `;
+      li.append(strong, item[1]);
+    } else {
+      li.textContent = item;
+    }
+    return li;
+  }));
 };
 
 // -----------------------------------------------------------------------------
@@ -153,7 +173,7 @@ function renderResults(allergens) {
       <p class="text-center text-gray-500">Reaction Type: ${allergen.reactionType ?? '—'}</p>
       <p class="text-center">
         <span class="text-black font-semibold">Severity:</span>
-        <span class="text-${sevColor}-600 font-semibold">${allergen.severity ?? '—'}</span>
+        <span class="text-${sevColor}-600 font-semibold">${getSeverityLabel(allergen.severity)}</span>
       </p>
       <div class="mt-4 text-center">
         ${symptomsShort
@@ -162,6 +182,8 @@ function renderResults(allergens) {
       </div>
     `;
 
+    const img = tile.querySelector('img');
+    img.addEventListener('error', () => { img.src = DEFAULT_IMG; }, { once: true });
     tile.addEventListener('click', () => showAllergenDetails(allergen));
     container.appendChild(tile);
   });
@@ -232,62 +254,57 @@ function showAllergenDetails(allergen) {
 
   const sevColor = getSeverityColor(allergen.severity);
   UI.modalSeverity().innerHTML = `
-    <span class="text-${sevColor}-600 font-semibold">${allergen.severity ?? '—'}</span>
+    <span class="text-${sevColor}-600 font-semibold">${getSeverityLabel(allergen.severity)}</span>
   `;
 
   UI.modalSymptoms().textContent = Array.isArray(allergen.symptoms) && allergen.symptoms.length
     ? allergen.symptoms.join(', ')
     : 'No symptoms available';
 
-  // Some datasets include described symptoms; keep graceful fallback
-  UI.modalDescSym().textContent = Array.isArray(allergen.describedSymptoms) && allergen.describedSymptoms.length
-    ? allergen.describedSymptoms.join(', ')
-    : 'No described symptoms available';
+  const described = allergen.severityMatrix?.symptomDescription;
+  UI.modalDescSym().textContent = Array.isArray(described) && described.length
+    ? described.join(' ')
+    : 'No description available';
 
-  UI.modalActions().innerHTML = getEmergencyActions(allergen);
-  UI.modalAddInfo().innerHTML = getAdditionalInformation(allergen);
-
-  // Emergency hint for highest severity (support both HIGH & legacy CRITICAL)
-  const s = String(allergen.severity || '').toLowerCase();
-  const emerg = UI.modalEmerg();
-  if (s === 'high' || s === 'critical') {
-    emerg.innerHTML = `
-      <p>
-        <span class="text-red-600 font-semibold">CALL EMERGENCY SERVICES IMMEDIATELY:</span>
-        <span class="text-blue-700 font-semibold">AUSTRALIA — 000; NEW ZEALAND — 111.</span>
-      </p>
-    `;
-    emerg.classList.remove('hidden');
-  } else {
-    emerg.classList.add('hidden');
-  }
+  renderActions(allergen);
+  fillList(UI.modalAddInfo(), getAdditionalInformation(allergen), 'No additional information available');
 }
 
-function getEmergencyActions(allergen) {
-  const acts = [];
-  const matrix = allergen?.severityMatrix;
-  const emergency = matrix?.emergencyActions;
+// What to do, worst first, so the urgent steps are never below the fold
+const ACTION_LEVELS = [
+  ['severeSymptoms', 'Severe reaction'],
+  ['moderateSymptoms', 'Moderate reaction'],
+  ['mildSymptoms', 'Mild reaction'],
+];
 
-  if (emergency && typeof emergency === 'object') {
-    Object.values(emergency).forEach(bucket => {
-      if (bucket && Array.isArray(bucket.action)) acts.push(...bucket.action);
-    });
-  }
-
-  return acts.length
-    ? acts.map(a => `<li>${a}</li>`).join('')
-    : '<li>No emergency actions available</li>';
+function renderActions(allergen) {
+  const emergency = allergen?.severityMatrix?.emergencyActions || {};
+  const parts = [];
+  ACTION_LEVELS.forEach(([key, title]) => {
+    const actions = emergency[key]?.action;
+    if (!Array.isArray(actions) || !actions.length) return;
+    const heading = document.createElement('h5');
+    heading.className = 'font-semibold mt-3';
+    heading.textContent = title;
+    const list = document.createElement('ul');
+    list.className = 'list-disc pl-5 space-y-1';
+    fillList(list, actions);
+    parts.push(heading, list);
+  });
+  UI.modalActions().replaceChildren(...(parts.length ? parts : ['No steps recorded for this food.']));
 }
+
+const INFO_LABELS = {
+  crossReactivity: 'Cross-reactivity',
+  processedFoods: 'Found in',
+  rawVsCooked: 'Raw or cooked',
+  heatResistance: 'Effect of heat',
+  pollenRelatedAllergy: 'Pollen allergy link',
+};
 
 function getAdditionalInformation(allergen) {
   const info = allergen?.additionalInformation || {};
-  const entries = Object.entries(info).filter(([, v]) => bool(v));
-  if (!entries.length) return '<li>No additional information available</li>';
-  return entries
-    .map(([k, v]) =>
-      `<li><strong>${k.charAt(0).toUpperCase() + k.slice(1)}:</strong> ${v}</li>`
-    )
-    .join('');
+  return Object.entries(INFO_LABELS).filter(([key]) => bool(info[key])).map(([key, label]) => [label, info[key]]);
 }
 
 function closeModal() {
