@@ -10,6 +10,8 @@ Sidebar Navigation Routes
     /recipes
     /rosters
     /notes
+    /payslips
+    /payslips/<payslip_id>
     /ordering
     /reporting
     /staff
@@ -145,6 +147,17 @@ def rosters():
 @sidebar_bp.get("/notes")
 def notes():
     return render_template("notes/notes.html")
+
+
+# -----------------------------------------------------------------------------
+# Payslips
+#   Template: templates/payslips/payslips.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/payslips")
+@sidebar_bp.get("/payslips/<payslip_id>")
+def payslips(payslip_id=None):
+    """The page loads its data from the API, which checks who may see it."""
+    return render_template("payslips/payslips.html", payslip_id=payslip_id)
 
 
 # -----------------------------------------------------------------------------

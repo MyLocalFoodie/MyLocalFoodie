@@ -68,6 +68,7 @@ RENDER_ENDPOINTS = [
     ("/allergen-database", "navigation.allergen_database"),
     ("/rosters", "navigation.rosters"),
     ("/notes", "navigation.notes"),
+    ("/payslips", "navigation.payslips"),
     ("/ordering", "navigation.ordering"),
     ("/reporting", "navigation.reporting"),
     ("/staff", "navigation.staff"),
