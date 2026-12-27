@@ -1,0 +1,17 @@
+# Questions with the document that should answer them, for: flask maestro-library check
+# Add one whenever an agent misses something it should have found.
+- {agent: fair-work, question: "Can a casual ask to become permanent?", expect: [fair-work-act]}
+- {agent: fair-work, question: "How much notice do I have to give someone I am letting go?", expect: [fair-work-act, hospitality-award, restaurant-award, clubs-award]}
+- {agent: fair-work, question: "How long do I have to lodge an unfair dismissal claim?", expect: [fair-work-act]}
+- {agent: fair-work, question: "What is the penalty rate for casuals working on Sunday?", expect: [hospitality-award, restaurant-award, clubs-award]}
+- {agent: fair-work, question: "What breaks do staff get on a six hour shift?", expect: [hospitality-award, restaurant-award, clubs-award]}
+- {agent: hr-pro, question: "Can I refuse parental leave?", expect: [fair-work-act]}
+- {agent: hr-pro, question: "A worker says they are being bullied. What can they apply for?", expect: [fair-work-act]}
+- {agent: payroll-pro, question: "What has to be on a payslip?", expect: [fair-work-regulations]}
+- {agent: bas-assistant, question: "Is GST charged on food eaten in the restaurant?", expect: [gst-act]}
+- {agent: cuisine-pro, question: "How fast do I need to cool a pot of stock?", expect: [safe-food-australia, food-safety-advice]}
+- {agent: cuisine-pro, question: "Food has been on the bench for three hours. Can I put it back in the fridge?", expect: [safe-food-australia, food-safety-advice]}
+- {agent: cuisine-pro, question: "Is it safe to serve a sous vide duck breast at 57 degrees?", expect: [safe-food-australia]}
+- {agent: cuisine-pro, question: "Which allergens have to be declared?", expect: [food-code-1-2-3, food-safety-advice, safe-food-australia]}
+- {agent: cuisine-pro, question: "How do I work out purchase weight from useable percentage?", expect: [food-cost-formulas, recipe-cost-formulas]}
+- {agent: operations-pro, question: "Do we need a food safety supervisor?", expect: [food-code-3-2-2a, safe-food-australia, food-safety-advice]}

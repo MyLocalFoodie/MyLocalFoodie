@@ -30,6 +30,7 @@ def database(monkeypatch):
     ChatSession.drop_collection()
     for name in ("MAESTRO_DEFAULT_PROVIDER", "MAESTRO_EXPERT_MODEL", "MAESTRO_EVERYDAY_MODEL"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
     MaestroUsage.drop_collection()
     db = mongoengine.connection.get_db()
     db.business_users.drop()
@@ -86,7 +87,7 @@ def send(api, who="ann", message="Hi", **data):
 # --- Agents ----------------------------------------------------------------
 def test_every_agent_file_loads():
     agents = service.list_agents()
-    assert len(agents) == 10 and agents[0]["id"] == service.DEFAULT_AGENT
+    assert len(agents) == 11 and agents[0]["id"] == service.DEFAULT_AGENT
     assert all(all(a.values()) for a in agents)
 
 

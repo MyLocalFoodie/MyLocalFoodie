@@ -1,0 +1,122 @@
+# The documents Maestro's agents can search. After changing this file, run:
+#   flask maestro-library plan     what would be loaded, and problems. Changes nothing.
+#   flask maestro-library load     load new and changed documents
+#   flask maestro-library check    test whether searches find the right passages
+#
+# agents:  who can search it. The general assistant can search everything.
+# url:     downloaded each time, so the current version is loaded
+# manual:  the site blocks downloads, so save the file yourself as
+#          library_files/<id>.pdf (or .html or .md). Do it again when it changes.
+# path:    a file in this project
+# enabled: false leaves it out
+
+- id: hospitality-award
+  title: Hospitality Industry (General) Award 2020 (MA000009)
+  agents: [fair-work, hr-pro, payroll-pro, operations-pro]
+  manual: https://www.fwc.gov.au/documents/modern_awards/pdf/ma000009.pdf
+- id: restaurant-award
+  title: Restaurant Industry Award 2020 (MA000119)
+  agents: [fair-work, hr-pro, payroll-pro, operations-pro]
+  manual: https://www.fwc.gov.au/documents/modern_awards/pdf/ma000119.pdf
+- id: clubs-award
+  title: Registered and Licensed Clubs Award 2020 (MA000058)
+  agents: [fair-work, hr-pro, payroll-pro, operations-pro]
+  manual: https://www.fwc.gov.au/documents/modern_awards/pdf/ma000058.pdf
+- id: fair-work-act
+  title: Fair Work Act 2009
+  agents: [fair-work, hr-pro, payroll-pro]
+  url: https://www.legislation.gov.au/C2009A00028/latest/text
+- id: fair-work-regulations
+  title: Fair Work Regulations 2009
+  agents: [fair-work, hr-pro, payroll-pro]
+  url: https://www.legislation.gov.au/F2009L02356/latest/text
+- id: whs-act
+  title: Work Health and Safety Act 2011 (Commonwealth; states have their own)
+  agents: [fair-work, hr-pro, operations-pro]
+  url: https://www.legislation.gov.au/C2011A00137/latest/text
+- id: super-guarantee-act
+  title: Superannuation Guarantee (Administration) Act 1992
+  agents: [payroll-pro, finance-pro]
+  url: https://www.legislation.gov.au/C2004A04402/latest/text
+- id: gst-act
+  title: A New Tax System (Goods and Services Tax) Act 1999
+  agents: [bas-assistant, finance-pro]
+  url: https://www.legislation.gov.au/C2004A00446/latest/text
+
+- id: safe-food-australia
+  title: Safe Food Australia, a guide to the food safety standards (FSANZ)
+  agents: [cuisine-pro, operations-pro, stocktake-assistant]
+  url: https://www.foodstandards.gov.au/sites/default/files/2026-04/Safe-Food-Australia-4th-edition.pdf
+- id: food-code-3-2-2a
+  title: Food Standards Code 3.2.2A, Food Safety Management Tools
+  agents: [cuisine-pro, operations-pro]
+  url: https://www.legislation.gov.au/F2022L01589/latest/text
+- id: food-code-1-2-3
+  title: Food Standards Code 1.2.3, Warnings and Allergen Declarations
+  agents: [cuisine-pro, operations-pro]
+  url: https://www.legislation.gov.au/F2015L00397/latest/text
+- id: food-code-3-3-1
+  title: Food Standards Code 3.3.1, Food Service to Vulnerable Persons
+  agents: [cuisine-pro, operations-pro]
+  url: https://www.legislation.gov.au/F2012L00290/latest/text
+- id: food-safety-advice
+  title: Food safety advice for businesses (FSANZ)
+  agents: [cuisine-pro, operations-pro, stocktake-assistant]
+  url:
+    - https://www.foodstandards.gov.au/business/food-safety/2-hour-4-hour-rule
+    - https://www.foodstandards.gov.au/business/food-safety/cooling-and-reheating-food
+    - https://www.foodstandards.gov.au/business/food-safety/keeping-food-at-the-right-temperature
+    - https://www.foodstandards.gov.au/business/food-safety/processing-food-safely
+    - https://www.foodstandards.gov.au/business/food-safety/storing-food-safely
+    - https://www.foodstandards.gov.au/business/food-safety/receiving-food
+    - https://www.foodstandards.gov.au/business/food-safety/displaying-food
+    - https://www.foodstandards.gov.au/business/food-safety/transporting-food-safely
+    - https://www.foodstandards.gov.au/business/food-safety/food-delivery
+    - https://www.foodstandards.gov.au/business/food-safety/thermometers
+    - https://www.foodstandards.gov.au/business/food-safety/cleaning-and-sanitising
+    - https://www.foodstandards.gov.au/business/food-safety/health-and-hygiene-advice-for-food-handlers
+    - https://www.foodstandards.gov.au/business/food-safety/food-safety-supervisor
+    - https://www.foodstandards.gov.au/business/food-safety/food-handler-training
+    - https://www.foodstandards.gov.au/business/food-safety/reducing-acrylamide-exposure-in-food
+    - https://www.foodstandards.gov.au/business/food-safety/safe-food-older-people-advice-businesses
+    - https://www.foodstandards.gov.au/business/labelling/allergen-labelling
+    - https://www.foodstandards.gov.au/consumer/foodallergies/food-allergen-portal/Allergy-information-for-the-food-service-industry
+
+- id: food-cost-formulas
+  title: Food cost formulas (Le Repertoire)
+  agents: [cuisine-pro, finance-pro, stocktake-assistant]
+  path: app/api/v1/chatbot/references/facts/cookery-pro/food-cost-formulas.md
+- id: recipe-cost-formulas
+  title: Recipe cost formulas (Le Repertoire)
+  agents: [cuisine-pro, finance-pro, stocktake-assistant]
+  path: app/api/v1/chatbot/references/facts/cookery-pro/recipe-cost-formulas.md
+- id: allergens
+  title: Allergen guide (MyLocalFoodie Resource Centre)
+  agents: [cuisine-pro, operations-pro]
+  path: app/data/allergens.json
+- id: cooking-methods
+  title: Cooking methods and temperatures (MyLocalFoodie)
+  agents: [cuisine-pro]
+  path: app/data/cooking_methods.json
+
+# Books, used with permission
+- id: modernist-cuisine-1
+  title: Modernist Cuisine, volume 1, History and Fundamentals
+  agents: [cuisine-pro]
+  path: app/api/v1/chatbot/references/external_pdfs/Book 1 - History & Fundamentals.md
+- id: modernist-cuisine-2
+  title: Modernist Cuisine, volume 2, Techniques and Equipment
+  agents: [cuisine-pro]
+  path: app/api/v1/chatbot/references/external_pdfs/Book 2 - Techniques & Equipment.md
+- id: modernist-cuisine-5
+  title: Modernist Cuisine, volume 5, Plated-Dish Recipes
+  agents: [cuisine-pro]
+  path: app/api/v1/chatbot/references/external_pdfs/Book 5 - Plated Dish Recipes.md
+- id: modernist-cuisine-6
+  title: Modernist Cuisine, volume 6, Kitchen Manual
+  agents: [cuisine-pro]
+  path: app/api/v1/chatbot/references/external_pdfs/Book 6 - Kitchen Manual.md
+- id: meat-handbook
+  title: Handbook of Meat and Meat Processing, second edition
+  agents: [cuisine-pro]
+  path: app/api/v1/chatbot/references/external_pdfs/HandbookofMeatandMeatProcessing2ndEst.md

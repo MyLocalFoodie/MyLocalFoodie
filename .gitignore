@@ -329,3 +329,6 @@ development_records/**/secrets*
 # 3. Force push to remote (if already pushed)
 # 4. Audit all systems for unauthorized access
 # ============================================================================
+
+# Documents saved for the Maestro library (flask maestro-library)
+library_files/
