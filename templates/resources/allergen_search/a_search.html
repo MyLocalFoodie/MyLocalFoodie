@@ -149,22 +149,21 @@
         
         <h2 id="modalIngredient" class="text-2xl font-bold mb-4 text-center pr-8"></h2>
         
+        <div id="modalEmergencyMessage" class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-black">
+            <p class="text-red-600 font-semibold">Trouble breathing, wheezing, a persistent cough, a hoarse voice, a tight throat, a swollen tongue, dizziness or collapse?</p>
+            <p>Treat it as an emergency, whatever the food. Lay the person flat (or sitting with their legs out, if breathing is hard), use their adrenaline injector straight away, and call <strong>000</strong> in Australia or <strong>111</strong> in New Zealand.</p>
+        </div>
+
         <div class="space-y-3">
             <p><strong>Severity:</strong> <span id="modalSeverity" class="text-lg font-semibold"></span></p>
             <p><strong>Symptoms:</strong> <span id="modalSymptoms"></span></p>
-            <p><strong>Described Symptoms:</strong> <span id="modalDescribedSymptoms"></span></p>
-        </div>
-        
-        <div id="modalEmergencyMessage" class="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg hidden">
-            <p>
-                <span class="text-red-500 font-semibold">CALL EMERGENCY SERVICES IMMEDIATELY:</span>
-                <span class="text-blue-600 font-semibold">AUSTRALIA - 000; NEW ZEALAND - 111.</span>
-            </p>
+            <p><strong>About this allergy:</strong> <span id="modalDescribedSymptoms"></span></p>
         </div>
         
         <div class="mt-6">
-            <h4 class="font-semibold text-lg mb-2">Emergency Actions:</h4>
-            <ul id="modalActions" class="list-disc pl-5 space-y-1"></ul>
+            <h4 class="font-semibold text-lg mb-2">What to do</h4>
+            <div id="modalActions"></div>
+            <p class="mt-3 text-sm text-gray-600">General information, not medical advice. If the person has their own action plan, follow that.</p>
         </div>
 
         <div class="mt-6">

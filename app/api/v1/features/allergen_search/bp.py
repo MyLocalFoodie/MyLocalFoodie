@@ -128,7 +128,7 @@ def _build_filters() -> Dict[str, Any]:
 
     Supported query parameters:
       - search_query (string):
-          matches by 'ingredient' or 'symptoms' (regex contains).
+          matches by 'ingredient', 'aliases' or 'symptoms' (regex contains).
       - severity (enum string; case-insensitive; values: Low|Medium|High)
       - symptom (string): fuzzy contains on 'symptoms'
       - allergen_group (string): exact, case-insensitive match on allergen_group
@@ -149,6 +149,7 @@ def _build_filters() -> Dict[str, Any]:
     if search_query:
         contains = _safe_regex_contains(search_query)
         or_clauses.append({"ingredient": contains})
+        or_clauses.append({"aliases": contains})
         or_clauses.append({"symptoms": contains})
         # No $text here: MongoDB rejects $text inside $or unless every other
         # clause is indexed too, which failed the whole search.
@@ -254,7 +255,7 @@ def list_allergens():
             _id = doc.get("_id")
             doc["_id"] = str(_id) if _id is not None else None
             # Fallback image if not set
-            doc["img_url"] = doc.get("img_url") or "https://via.placeholder.com/100"
+            doc["img_url"] = doc.get("img_url") or "/static/img/ingredients_icon.png"
             items.append(doc)
 
         pages = math.ceil(total / per_page) if per_page else 1

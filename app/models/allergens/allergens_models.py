@@ -19,6 +19,7 @@ from typing import Optional, List, Sequence
 from mongoengine import (
     Document,
     EmbeddedDocument,
+    BooleanField,
     StringField,
     ListField,
     EmbeddedDocumentField,
@@ -79,6 +80,7 @@ class AdditionalInformation(EmbeddedDocument):
     rawVsCooked = StringField()
     crossReactivity = StringField()
     processedFoods = StringField()
+    heatResistance = StringField()
 
 
 # -----------------------------------------------------------------------------
@@ -98,6 +100,7 @@ class Allergen(Document):
 
     meta = {
         "collection": "allergens",
+        "strict": False,
         "indexes": [
             # Unique index only when ingredient_key is a string (excludes missing/null)
             {
@@ -124,6 +127,13 @@ class Allergen(Document):
     # ---- Classifications ----
     reactionType = StringField(choices=("Direct", "Cross-Reactive", "Unknown"), required=False)
     severity = StringField(choices=("LOW", "MODERATE", "HIGH"), required=False)
+
+    slug = StringField()                         # e.g. "brazil-nut"
+    allergen_group = StringField()               # e.g. "tree-nut"
+    category = ListField(StringField(), default=list)  # e.g. ["Tree Nuts"]
+    aliases = ListField(StringField(), default=list)   # other names people search for
+    source = StringField()                       # where the information came from
+    is_active = BooleanField(default=True)       # the search page leaves out inactive ones
 
     # ---- Lists / details ----
     symptoms = ListField(StringField(), default=list)

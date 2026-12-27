@@ -145,7 +145,7 @@ def get_allergens():
         allergens_list = []
         for allergen in cursor:
             allergen['_id'] = str(allergen['_id'])
-            allergen['img_url'] = allergen.get('img_url') or 'https://via.placeholder.com/100'
+            allergen['img_url'] = allergen.get('img_url') or '/static/img/ingredients_icon.png'
             allergens_list.append(allergen)
 
         pages = math.ceil(total / per_page) if per_page else 1
