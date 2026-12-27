@@ -1,11 +1,18 @@
-/* Maestro chat: send a message, show the answer as it arrives, and reopen saved chats. */
+/* Maestro. The address says what to show, so Back works:
+     #             a new chat with Maestro
+     #agents       every agent, with a search box
+     #agent/hr-pro one agent: example questions, your chats with it, and a new chat
+     #chat/<id>    a saved chat, which stays with the agent it was started with */
 (function () {
   'use strict';
 
   const root = document.getElementById('maestro-app');
   if (!root) return;
   const $ = (id) => document.getElementById(`maestro-${id}`);
-  const [agent, messages, status, input, chats, side] = ['agent', 'messages', 'status', 'input', 'chats', 'side'].map($);
+  const [messages, status, input, chats, side] = ['messages', 'status', 'input', 'chats', 'side'].map($);
+  const agents = new Map([...$('list').querySelectorAll('[data-agent]')].map((link) => [link.dataset.agent, {
+    name: link.querySelector('strong').textContent, summary: link.querySelector('span').textContent, row: link.parentElement,
+  }]));
   const narrow = window.matchMedia('(max-width: 63.99rem)'); // same width as maestro.css
   const EXAMPLES = {
     general: ['What should I check before opening for the day?', 'How do I handle a complaint about slow service?', 'Help me plan a quiet Tuesday night'],
@@ -20,7 +27,8 @@
     'report-generator': ['Turn my weekly sales into a report', 'Compare this month with last month', 'Write a summary for the owners'],
     'template-editor': ['Draft a casual employment offer letter', 'Write a uniform policy', 'Make a leave request form'],
   };
-  const OPEN_CHAT = 'maestro_chat';
+  const VIEWS = ['start', 'agents', 'agent', 'messages'];
+  let agentId = 'general';
   let chatId = null;
   let request = null; // the answer or chat being loaded; starting another cancels it
 
@@ -56,14 +64,80 @@
     return node;
   }
 
-  const agentOption = (id) => [...agent.options].find((option) => option.value === id) || agent.options[0];
+  function show(view) {
+    VIEWS.forEach((name) => { $(name).hidden = name !== view; });
+    $('foot').hidden = view === 'agents';
+    $('again').hidden = view !== 'messages';
+    $('current').hidden = view === 'agents';
+    $('current').replaceChildren(...(view === 'agent' ? [icon('fa-chevron-left'), 'Agents']
+      : [agents.get(agentId).name, icon('fa-chevron-down')]));
+    $('current').setAttribute('aria-label', view === 'agent' ? 'All agents' : `${agents.get(agentId).name}. Choose another agent`);
+    $(view).scrollTop = 0;
+  }
+
+  function setAgent(id) {
+    agentId = agents.has(id) ? id : 'general';
+    input.placeholder = `Message ${agents.get(agentId).name}…`;
+    $('again').href = agentId === 'general' ? '#' : `#agent/${agentId}`;
+  }
+
+  // Where there's a keyboard, start typing straight away. On a phone it would cover half the page
+  function focusOn(node) {
+    if (window.matchMedia('(hover: hover)').matches) node.focus();
+  }
+
+  function filterAgents() {
+    const words = $('find').value.toLowerCase().split(/\s+/).filter(Boolean);
+    let found = 0;
+    agents.forEach(({ name, summary, row }) => {
+      const text = `${name} ${summary}`.toLowerCase();
+      row.hidden = !words.every((word) => text.includes(word));
+      if (!row.hidden) found += 1;
+    });
+    $('none').hidden = found > 0;
+    $('found').textContent = words.length ? `${found} found` : '';
+  }
 
   function showAgent() {
-    const option = agent.selectedOptions[0];
-    $('avatar').replaceChildren(icon(option.dataset.icon));
-    $('summary').textContent = option.dataset.summary;
-    input.placeholder = `Message ${option.textContent}…`;
-    if (messages.querySelector('.maestro-empty')) showEmpty();
+    const { name, summary } = agents.get(agentId);
+    $('name').textContent = name;
+    $('summary').textContent = summary;
+    $('examples').replaceChildren(...(EXAMPLES[agentId] || []).map((text) => el('button', {
+      type: 'button',
+      onclick() { input.value = text; fitInput(); input.focus(); },
+    }, text)));
+    $('agent-chats').replaceChildren();
+    show('agent');
+    loadAgentChats();
+  }
+
+  function route() {
+    const [view, id] = window.location.hash.slice(1).split('/');
+    showSide(false);
+    if (view === 'chat' && id) {
+      openChat(decodeURIComponent(id));
+      return;
+    }
+    if (request) request.abort();
+    finish(request);
+    chatId = null;
+    if (view === 'agents') {
+      $('find').value = '';
+      filterAgents();
+      show('agents');
+      focusOn($('find'));
+    } else {
+      setAgent(view === 'agent' ? id : 'general');
+      if (view === 'agent') showAgent();
+      else show('start');
+      focusOn(input);
+    }
+    markOpen();
+  }
+
+  function go(hash) {
+    if (window.location.hash === hash) route();
+    else window.location.hash = hash;
   }
 
   // On narrow screens the chat list slides over the chat, which can't be used until it closes
@@ -78,41 +152,6 @@
     else if (wasOpen && narrow.matches) $('side-open').focus();
   }
 
-  function remember(id) {
-    chatId = id;
-    try {
-      if (id) sessionStorage.setItem(OPEN_CHAT, id);
-      else sessionStorage.removeItem(OPEN_CHAT);
-    } catch (_) { /* storage is blocked: the chat just won't reopen on refresh */ }
-  }
-
-  function showEmpty() {
-    const current = agent.selectedOptions[0];
-    const examples = (EXAMPLES[agent.value] || []).map((text) => el('button', {
-      type: 'button',
-      onclick() { input.value = text; fitInput(); input.focus(); },
-    }, text, icon('fa-arrow-right')));
-    const choices = [...agent.options].map((option) => {
-      const button = el('button', {
-        type: 'button',
-        onclick() {
-          agent.value = option.value;
-          showAgent();
-          messages.querySelector('[aria-pressed="true"]').focus();
-        },
-      }, icon(option.dataset.icon), option.textContent);
-      button.setAttribute('aria-pressed', String(option === current));
-      button.title = option.dataset.summary;
-      return button;
-    });
-    messages.replaceChildren(el('div', { className: 'maestro-empty' },
-      el('h2', {}, 'What can I help with?'),
-      el('h3', {}, 'Who do you want to ask?'), el('div', { className: 'maestro-agents' }, ...choices),
-      examples.length && el('h3', {}, `Try asking ${current.textContent}`),
-      examples.length && el('div', { className: 'maestro-examples' }, ...examples)));
-    messages.scrollTop = 0;
-  }
-
   function fitInput() {
     input.style.height = 'auto';
     input.style.height = `${input.scrollHeight}px`;
@@ -124,15 +163,13 @@
     messages.scrollTop = messages.scrollHeight;
   }
 
-  function addMessage(role, text, agentId, sources) {
+  function addMessage(role, text, from, sources) {
     if (role === 'user') {
       const node = el('div', { className: 'maestro-message maestro-message--user' }, text);
       messages.append(node);
       return { node };
     }
     const body = el('div', { className: 'maestro-text' });
-    const from = agentOption(agentId);
-    const avatar = el('span', { className: 'maestro-avatar' }, icon(from.dataset.icon));
     let raw = '';
     const copy = el('button', {
       type: 'button',
@@ -148,7 +185,7 @@
       },
     }, 'Copy answer');
     const node = el('article', { className: 'maestro-message maestro-message--assistant' },
-      avatar, el('strong', {}, from.textContent), body, copy);
+      el('strong', { className: 'sr-only' }, (agents.get(from) || agents.get('general')).name), body, copy);
     const message = {
       node,
       setText(value) { raw = value; body.replaceChildren(...window.maestroMarkdown(value)); },
@@ -197,9 +234,9 @@
   async function send() {
     const text = input.value.trim();
     if (!text || request) return;
-    const agentId = agent.value;
     const mine = begin('Thinking…');
     if (!chatId) messages.replaceChildren();
+    show('messages');
     const question = addMessage('user', text);
     let reply = null;
     let answer = '';
@@ -238,7 +275,9 @@
           throw new Error(event.error);
         } else if (event.type === 'done') {
           done = true;
-          remember(event.chat_id);
+          chatId = event.chat_id;
+          const address = `#chat/${encodeURIComponent(chatId)}`;
+          if (window.location.hash !== address) window.history.pushState(null, '', address);
         }
       }
       if (!done) throw new Error('The connection dropped before the answer finished. Please try again.');
@@ -259,39 +298,31 @@
   }
 
   async function openChat(id) {
-    showSide(false);
     const mine = begin('Opening chat…');
     try {
       const chat = await (await api(`/chats/${encodeURIComponent(id)}`, { signal: mine.signal })).json();
       if (mine.signal.aborted) return;
-      remember(chat.id);
-      agent.value = agentOption(chat.agent).value;
-      showAgent();
+      chatId = chat.id;
+      setAgent(chat.agent);
       messages.replaceChildren();
+      show('messages');
       chat.messages.forEach((m) => addMessage(m.role, m.text, m.agent, m.sources));
       messages.scrollTop = messages.scrollHeight;
       markOpen();
     } catch (error) {
       if (mine.signal.aborted) return;
-      if (error.status === 404) newChat();
-      else showError(error);
+      if (error.status === 404) { window.history.replaceState(null, '', '#'); route(); return; }
+      chatId = null;
+      messages.replaceChildren();
+      show('messages');
+      showError(error);
     } finally {
       finish(mine);
     }
   }
 
-  function newChat() {
-    if (request) request.abort();
-    finish(request);
-    remember(null);
-    showSide(false);
-    showEmpty();
-    markOpen();
-    input.focus();
-  }
-
   function markOpen() {
-    chats.querySelectorAll('li').forEach((item) => {
+    chats.querySelectorAll('li[data-id]').forEach((item) => {
       if (item.dataset.id === chatId) item.firstChild.setAttribute('aria-current', 'true');
       else item.firstChild.removeAttribute('aria-current');
     });
@@ -301,10 +332,11 @@
     if (!window.confirm(`Delete "${chat.title}"?`)) return;
     try {
       await api(`/chats/${encodeURIComponent(chat.id)}`, { method: 'DELETE' });
-      if (chat.id === chatId) newChat();
+      if (chat.id === chatId) go($('again').hash);
+      else if (!$('agent').hidden) loadAgentChats();
       loadChats();
     } catch (error) {
-      showError(error);
+      window.alert(error.message);
     }
   }
 
@@ -313,29 +345,55 @@
     $('form').hidden = !access.allowed;
   }
 
+  function listChats(list, found) {
+    list.replaceChildren(...found.map((chat) => {
+      const remove = el('button', { type: 'button', onclick: () => deleteChat(chat) }, icon('fa-trash-alt'));
+      remove.setAttribute('aria-label', `Delete ${chat.title}`);
+      const item = el('li', {}, el('a', { href: `#chat/${encodeURIComponent(chat.id)}`, title: chat.title }, chat.title), remove);
+      item.dataset.id = chat.id;
+      return item;
+    }));
+    if (!found.length) list.append(el('li', {}, 'No chats yet.'));
+  }
+
   async function loadChats() {
     try {
       const data = await (await api('/chats')).json();
       $('manage').hidden = !data.access.can_manage;
       showAccess(data.access);
-      chats.replaceChildren(...data.chats.map((chat) => {
-        const remove = el('button', { type: 'button', onclick: () => deleteChat(chat) }, icon('fa-trash-alt'));
-        remove.setAttribute('aria-label', `Delete ${chat.title}`);
-        const item = el('li', {},
-          el('button', { type: 'button', title: chat.title, onclick: () => openChat(chat.id) }, chat.title), remove);
-        item.dataset.id = chat.id;
-        return item;
-      }));
-      if (!data.chats.length) chats.append(el('li', {}, 'No chats yet.'));
-      else markOpen();
+      listChats(chats, data.chats);
+      markOpen();
     } catch (error) {
       chats.replaceChildren(el('li', {}, "Couldn't load your chats."));
       if (error.status === 403) showAccess({ allowed: false, message: error.message });
     }
   }
 
-  agent.addEventListener('change', showAgent);
-  root.querySelectorAll('[data-new-chat]').forEach((button) => button.addEventListener('click', newChat));
+  async function loadAgentChats() {
+    const wanted = agentId;
+    const list = $('agent-chats');
+    try {
+      const data = await (await api(`/chats?agent=${encodeURIComponent(wanted)}`)).json();
+      if (wanted === agentId) listChats(list, data.chats);
+    } catch (_) {
+      if (wanted === agentId) list.replaceChildren(el('li', {}, "Couldn't load your chats."));
+    }
+  }
+
+  $('find').addEventListener('input', filterAgents);
+  $('find').addEventListener('keydown', (event) => {
+    const first = [...agents].find(([, { row }]) => !row.hidden);
+    if (event.key === 'Enter' && !event.isComposing && first) go(`#agent/${first[0]}`);
+  });
+  // A link to what's already showing still starts it afresh
+  root.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || link.hash !== window.location.hash) return;
+    event.preventDefault();
+    route();
+  });
+  window.addEventListener('hashchange', route);
+  $('app-menu').addEventListener('click', () => { showSide(false); document.getElementById('drawer-open').click(); });
   $('side-open').addEventListener('click', () => showSide(true));
   $('side-close').addEventListener('click', () => showSide(false));
   $('scrim').addEventListener('click', () => showSide(false));
@@ -352,10 +410,6 @@
     }
   });
 
-  let saved = null;
-  try { saved = sessionStorage.getItem(OPEN_CHAT); } catch (_) { /* storage is blocked */ }
-  showAgent();
-  showEmpty();
   loadChats();
-  if (saved) openChat(saved);
+  route();
 }());

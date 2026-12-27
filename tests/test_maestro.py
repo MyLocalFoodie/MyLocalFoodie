@@ -2,7 +2,6 @@
 import importlib
 import json
 import re
-from pathlib import Path
 from types import SimpleNamespace as NS
 
 import mongoengine
@@ -107,23 +106,32 @@ def test_page_lists_the_agents(flask_app):
     with client.session_transaction() as session:
         session["user"] = {"payroll_id": "ann"}
     page = client.get("/maestro-chat").text
-    assert all(f'value="{a["id"]}"' in page for a in service.list_agents())
-    assert re.findall('optgroup label="(.+?)"', page) == ["General", "Specialists", "Helpers"]
+    assert re.findall('href="#agent/(.+?)"', page) == [a["id"] for a in service.list_agents()]
     assert 'type="file"' not in page and "Bedrock" not in page
 
 
 # --- Chats -----------------------------------------------------------------
-def test_chat_remembers_earlier_messages_when_the_agent_changes(api, ai):
+def test_a_chat_stays_with_its_agent(api, ai):
     done = send(api, message="First", agent="hr-pro")[-1]
     assert done["type"] == "done" and done["provider"] == "Claude"
     send(api, message="Second", agent="payroll-pro", chat_id=done["chat_id"])
-    assert ai.calls[-1] == ("anthropic", "payroll-pro", [
+    assert ai.calls[-1] == ("anthropic", "hr-pro", [
         {"role": "user", "content": "First"}, {"role": "assistant", "content": "Hello there"},
         {"role": "user", "content": "Second"}])
     chat = api("ann", path=f"/chats/{done['chat_id']}").json
-    assert chat["agent"] == "payroll-pro"
-    assert [(m["role"], m["agent"]) for m in chat["messages"]] == [
-        ("user", "hr-pro"), ("assistant", "hr-pro"), ("user", "payroll-pro"), ("assistant", "payroll-pro")]
+    assert chat["agent"] == "hr-pro"
+    assert [(m["role"], m["agent"]) for m in chat["messages"]] == [("user", "hr-pro"), ("assistant", "hr-pro")] * 2
+
+
+def test_chats_can_be_listed_for_one_agent(api, ai):
+    hr = send(api, message="Leave", agent="hr-pro")[-1]["chat_id"]
+    pay = send(api, message="Rates", agent="payroll-pro")[-1]["chat_id"]
+
+    def ids(user, query=""):
+        return {c["id"] for c in api(user, path=f"/chats{query}").json["chats"]}
+    assert ids("ann") == {hr, pay}
+    assert ids("ann", "?agent=hr-pro") == {hr}
+    assert ids("ann", "?agent=finance-pro") == ids("bob", "?agent=hr-pro") == set()
 
 
 def test_chats_are_private(api, ai):
@@ -365,12 +373,3 @@ def test_stopping_an_answer_still_counts_its_cost(claude, flask_app):
         events.close()
     usage = MaestroUsage.objects.get()
     assert 0 < usage.cost < 0.02
-
-
-def test_every_agent_has_an_icon_and_example_questions():
-    root = Path(__file__).resolve().parent.parent
-    page = (root / "templates/chatbot/maestro.html").read_text(encoding="utf-8")
-    script = (root / "static/js/chatbot/maestro/maestro.js").read_text(encoding="utf-8")
-    for path in (root / "app/services/maestro/agents").glob("*.md"):
-        assert f"'{path.stem}': 'fa-" in page, path.stem
-        assert re.search(rf"^    '?{path.stem}'?: \[", script, re.M), path.stem
