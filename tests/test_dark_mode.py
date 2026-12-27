@@ -33,3 +33,12 @@ def test_styles_follow_the_switch_and_not_the_device(name):
 
 def test_rebuilt_css_will_follow_the_switch_too():
     assert "darkMode: 'selector'" in (ROOT / "tailwind.config.js").read_text(encoding="utf-8")
+
+
+def test_form_fields_are_readable_in_dark_mode():
+    css = (ROOT / "static/css/dark_page.css").read_text(encoding="utf-8")
+    white_boxes, fields = css.split("/* Boxes with no dark version")[1].split("/* style.css makes every form field white")
+    assert "color-scheme: light" in white_boxes
+    for field in ('input[type="text"]', 'input[type="number"]', 'input[type="email"]', 'input[type="password"]',
+                  "textarea", "select"):
+        assert field in fields
