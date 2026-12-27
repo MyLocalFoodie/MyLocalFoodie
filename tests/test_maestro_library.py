@@ -80,8 +80,8 @@ def test_missing_manual_document_says_what_to_do(tmp_path, monkeypatch):
     with pytest.raises(library.LibraryError, match="save https://fwc.gov.au/a.pdf as library_files/award.pdf"):
         library.read(entry)
     (tmp_path / "award.md").write_text("# 1 Title\nText")
-    sections, version, url = library.read(entry)
-    assert sections == [(("1 Title",), "Text")] and version.startswith("saved ") and url == entry["manual"]
+    pages, version = library.read(entry)
+    assert pages == [(entry["manual"], [(("1 Title",), "Text")])] and version.startswith("saved ")
 
 
 # --- Storing ---------------------------------------------------------------
@@ -94,13 +94,27 @@ def test_store_replaces_a_document_only_when_it_changes(db, monkeypatch):
     monkeypatch.setattr(library, "voyage", voyage)
     entry = {"id": "award", "title": "Award", "agents": ["fair-work"]}
     old = [{"heading": "1", "text": "a"}, {"heading": "2", "text": "b"}]
-    assert library.store(entry, old, "v1", "u") is True
+    assert library.store(entry, old, "v1") is True
     assert [r["embedding"] for r in db.maestro_library.find().sort("position", 1)] == [[0], [1]]
-    assert library.store({**entry, "agents": ["hr-pro"]}, old, "v2", "u") is False
+    assert library.store({**entry, "agents": ["hr-pro"]}, old, "v2") is False
     assert len(embedded) == 1
     assert {(tuple(r["agents"]), r["version"]) for r in db.maestro_library.find()} == {(("general", "hr-pro"), "v2")}
-    assert library.store(entry, [{"heading": "1", "text": "new"}], "v3", "u") is True
+    assert library.store(entry, [{"heading": "1", "text": "new"}], "v3") is True
     assert [r["text"] for r in db.maestro_library.find()] == ["new"]
+
+    # A load that stopped after adding the new passages but before removing the old
+    db.maestro_library.insert_one({"document": "award", "digest": "old", "text": "superseded", "version": "v2"})
+    assert library.store(entry, [{"heading": "1", "text": "new"}], "v3") is False
+    assert [r["text"] for r in db.maestro_library.find()] == ["new"]
+
+
+def test_each_passage_links_to_the_page_it_came_from(monkeypatch):
+    entry = {"id": "advice", "title": "Advice", "agents": [], "url": ["https://a.au/cooling", "https://a.au/allergens"]}
+    monkeypatch.setattr(library, "entries", lambda: [entry])
+    monkeypatch.setattr(library, "_download", lambda url: f"<h1>{url[13:]}</h1><p>Text</p>".encode())
+    [(_, passages, _)] = library._prepare(())
+    assert [(p["heading"], p["url"]) for p in passages] == [
+        ("cooling", "https://a.au/cooling"), ("allergens", "https://a.au/allergens")]
 
 
 def test_big_documents_are_embedded_in_batches(monkeypatch):
@@ -221,6 +235,15 @@ def test_claude_searches_the_library_and_cites_it(claude, loaded):  # noqa: F811
     result = second["messages"][-1]["content"][0]
     assert result["tool_use_id"] == "t1" and result["content"][0]["citations"] == {"enabled": True}
     assert result["content"][0]["content"] == [{"type": "text", "text": "Text 1"}]
+
+
+def test_sources_name_the_page_when_a_document_has_several(claude, loaded):  # noqa: F811
+    cited = [{"type": "search_result_location", "source": f"https://a.au/{n}", "title": f"Advice: {n} > Part",
+              "cited_text": "x", "search_result_index": 0, "start_block_index": 0, "end_block_index": 1}
+             for n in ("cooling", "allergens", "cooling")]
+    claude.replies = [reply("end_turn", answer("Ok", *cited))]
+    assert ask()[-1]["sources"] == [{"url": "https://a.au/cooling", "title": "Advice"},
+                                    {"url": "https://a.au/allergens", "title": "Advice: allergens"}]
 
 
 def test_library_searches_are_limited(claude, loaded):  # noqa: F811

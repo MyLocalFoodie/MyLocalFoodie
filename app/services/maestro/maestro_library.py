@@ -167,15 +167,15 @@ def _read_file(path: Path) -> List[Section]:
     return read_json(text) if path.suffix == ".json" else read_text(text)
 
 
-def read(entry: Dict[str, Any]) -> Tuple[List[Section], str, Optional[str]]:
-    """A document's sections, which version it is, and its web address."""
+def read(entry: Dict[str, Any]) -> Tuple[List[Tuple[Optional[str], List[Section]]], str]:
+    """The sections at each of a document's web addresses, and which version it is."""
     today = datetime.now().strftime("%d %B %Y")
     if "path" in entry:
-        return _read_file(ROOT / entry["path"]), "", None
+        return [(None, _read_file(ROOT / entry["path"]))], ""
     if "manual" in entry:
         for path in FILES.glob(f"{entry['id']}.*"):
             saved = datetime.fromtimestamp(path.stat().st_mtime).strftime("%d %B %Y")
-            return _read_file(path), f"saved {saved}", entry["manual"]
+            return [(entry["manual"], _read_file(path))], f"saved {saved}"
         raise LibraryError(f"save {entry['manual']} as library_files/{entry['id']}.pdf")
 
     urls = entry["url"] if isinstance(entry["url"], list) else [entry["url"]]
@@ -186,13 +186,13 @@ def read(entry: Dict[str, Any]) -> Tuple[List[Section], str, Optional[str]]:
         if not files:
             raise LibraryError(f"no text found at {urls[0]}")
         date = datetime.strptime(re.search(r"/(\d{4}-\d\d-\d\d)/", files[0])[1], "%Y-%m-%d")
-        return [s for f in files for s in read_html(_download(f))], f"in force from {date:%d %B %Y}", urls[0]
+        return [(urls[0], [s for f in files for s in read_html(_download(f))])], f"in force from {date:%d %B %Y}"
     if urls[0].endswith(".pdf"):
         FILES.mkdir(exist_ok=True)
         path = FILES / f".{entry['id']}.pdf"
         path.write_bytes(_download(urls[0]))
-        return read_pdf(path), f"downloaded {today}", urls[0]
-    return [s for u in urls for s in read_html(_download(u))], f"downloaded {today}", urls[0]
+        return [(urls[0], read_pdf(path))], f"downloaded {today}"
+    return [(u, read_html(_download(u))) for u in urls], f"downloaded {today}"
 
 
 # ----------------------------------------------------------------------------
@@ -263,21 +263,23 @@ def _embed(passages: List[Dict[str, str]]) -> List[List[float]]:
     return [vector for batch in batches for vector in _embed_batch(batch)]
 
 
-def store(entry: Dict[str, Any], passages: List[Dict[str, str]], version: str, url: Optional[str]) -> bool:
+def store(entry: Dict[str, Any], passages: List[Dict[str, Any]], version: str) -> bool:
     """Replace a document's passages. Returns False if they haven't changed."""
     collection = _get_db()[COLLECTION]
-    details = {"title": entry["title"], "agents": ["general", *entry["agents"]], "version": version, "url": url}
+    details = {"title": entry["title"], "agents": ["general", *entry["agents"]], "version": version}
     digest = hashlib.sha256(json.dumps([EMBED_MODEL, DIMENSIONS, passages]).encode()).hexdigest()
-    if collection.count_documents({"document": entry["id"], "digest": digest}) == len(passages):
-        collection.update_many({"document": entry["id"]}, {"$set": details})
-        return False
-    rows = [{**passage, **details, "document": entry["id"], "position": i, "digest": digest, "embedding": vector}
-            for i, (passage, vector) in enumerate(zip(passages, _embed(passages), strict=True))]
-    # Add the new passages before removing the old, so searches never find the document missing
-    collection.delete_many({"document": entry["id"], "digest": digest})  # left by a load that was stopped
-    collection.insert_many(rows)
+    changed = collection.count_documents({"document": entry["id"], "digest": digest}) != len(passages)
+    if changed:
+        rows = [{**passage, **details, "document": entry["id"], "position": i, "digest": digest, "embedding": vector}
+                for i, (passage, vector) in enumerate(zip(passages, _embed(passages), strict=True))]
+        collection.delete_many({"document": entry["id"], "digest": digest})  # left by a load that was stopped
+        collection.insert_many(rows)
+    # Remove the old passages last, so searches never find the document missing. Do it even when nothing changed,
+    # in case an earlier load was stopped just before this
     collection.delete_many({"document": entry["id"], "digest": {"$ne": digest}})
-    return True
+    if not changed:
+        collection.update_many({"document": entry["id"]}, {"$set": details})
+    return changed
 
 
 def make_indexes() -> None:
@@ -306,19 +308,19 @@ def make_indexes() -> None:
 library_cli = AppGroup("maestro-library", help="Load the documents that Maestro's agents can search.")
 
 
-def _prepare(only: Tuple[str, ...]) -> Iterator[Tuple[Dict[str, Any], List[Dict[str, str]], str, Optional[str]]]:
+def _prepare(only: Tuple[str, ...]) -> Iterator[Tuple[Dict[str, Any], List[Dict[str, Any]], str]]:
     for entry in entries():
         if only and entry["id"] not in only:
             continue
         try:
-            sections, version, url = read(entry)
-            passages = split(sections)
+            pages, version = read(entry)
+            passages = [{**passage, "url": url} for url, sections in pages for passage in split(sections)]
             if not passages:
                 raise LibraryError("no text found")
         except LibraryError as exc:
             click.secho(f"SKIPPED  {entry['id']}: {exc}", fg="yellow")
             continue
-        yield entry, passages, version, url
+        yield entry, passages, version
 
 
 @library_cli.command("plan")
@@ -326,7 +328,7 @@ def _prepare(only: Tuple[str, ...]) -> Iterator[Tuple[Dict[str, Any], List[Dict[
 def plan(only):
     """Show what would be loaded and the most it could cost. Changes nothing."""
     total = 0
-    for entry, passages, version, _ in _prepare(only):
+    for entry, passages, version in _prepare(only):
         size = sum(len(p["text"]) + len(p["heading"]) for p in passages)
         total += size
         click.echo(f"{len(passages):6,} passages  {entry['id']}  {version}")
@@ -338,8 +340,8 @@ def plan(only):
 def load(only):
     """Load new and changed documents, and remove any that left library.yaml."""
     make_indexes()
-    for entry, passages, version, url in _prepare(only):
-        changed = store(entry, passages, version, url)
+    for entry, passages, version in _prepare(only):
+        changed = store(entry, passages, version)
         click.echo(f"{'loaded   ' if changed else 'unchanged'}  {entry['id']}  {len(passages):,} passages")
     if not only:
         gone = _get_db()[COLLECTION].delete_many({"document": {"$nin": [e["id"] for e in entries()]}})

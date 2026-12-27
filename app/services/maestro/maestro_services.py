@@ -188,7 +188,10 @@ def _ask_claude(agent_id: str, history: List[Dict[str, str]], meter: Meter) -> I
                 if getattr(citation, "url", None):
                     sources[citation.url] = title or citation.url
                 elif (getattr(citation, "source", None) or "").startswith("https://"):
-                    sources[citation.source] = title.split(": ")[0]  # the document, without the section
+                    document = title.split(": ")[0]
+                    # Show the document without the section, or with the page if it has several pages
+                    several = any(t.startswith(document) and u != citation.source for u, t in sources.items())
+                    sources.setdefault(citation.source, title.split(" > ")[0] if several else document)
 
         if reply.stop_reason == "pause_turn" and resumes < MAX_RESUMES:
             resumes += 1  # a long web search was paused. Sending the reply back unchanged continues it
