@@ -227,6 +227,7 @@
     const url = new URL(cfg.endpoint, window.location.origin);
     url.searchParams.set("query", query);
     if (fuzzy) url.searchParams.set("fuzzy", "true");
+    if (inputEl.dataset.tagType) url.searchParams.set("type", inputEl.dataset.tagType);
 
     try {
       const res = await fetch(url.toString(), {
@@ -252,17 +253,23 @@
     debounceTimer = setTimeout(() => fetchSuggestions(v), 160);
   }
 
+  // Adds the listed tag of the typed name, or creates a freeform one
+  function addTyped() {
+    const name = inputEl.value.trim();
+    if (!name) return;
+    const listed = [...menuEl.querySelectorAll("[data-name]")]
+      .find((li) => li.dataset.name.toLowerCase() === name.toLowerCase());
+    if (listed) listed.click();
+    else addTag({ name });
+    clearTimeout(debounceTimer);
+    if (lastFetchCtrl) lastFetchCtrl.abort();
+    inputEl.value = "";
+    closeMenu();
+  }
+
   function onKeydown(e) {
     if (e.key === "Enter" && inputEl.value.trim()) {
-      // Enter uses the listed tag of that name, or creates a freeform one
-      const name = inputEl.value.trim();
-      const listed = [...menuEl.querySelectorAll("[data-name]")]
-        .find((li) => li.dataset.name.toLowerCase() === name.toLowerCase());
-      if (listed) listed.click();
-      else addTag({ name });
-      clearTimeout(debounceTimer);
-      inputEl.value = "";
-      closeMenu();
+      addTyped();
       e.preventDefault();
     } else if (e.key === "Escape") {
       closeMenu();
@@ -285,6 +292,14 @@
       if (inputEl.value.trim()) fetchSuggestions(inputEl.value.trim());
     });
   }
+
+  // The chosen names, including one typed but not added yet
+  window.TagsSearch = {
+    names() {
+      addTyped();
+      return selected.map((t) => t.name);
+    },
+  };
 
   // ----- Initial render (existing selected from hidden) -----
   syncUI();

@@ -1,4 +1,5 @@
 [
+{"name": "Dairy-Free", "slug": "dairy-free", "type": "Dietary"},
 {"name": "Diabetic-Friendly", "slug": "diabetic-friendly", "type": "Dietary"},
 {"name": "Egg-Free", "slug": "egg-free", "type": "Dietary"},
 {"name": "FODMAP", "slug": "fodmap", "type": "Dietary"},
@@ -11,6 +12,8 @@
 {"name": "Low-Sodium", "slug": "low-sodium", "type": "Dietary"},
 {"name": "Low-Sugar", "slug": "low-sugar", "type": "Dietary"},
 {"name": "Non-GMO", "slug": "non-gmo", "type": "Dietary"},
+{"name": "Vegan", "slug": "vegan", "type": "Dietary"},
+{"name": "Vegetarian", "slug": "vegetarian", "type": "Dietary"},
 {"name": "Brazilian", "slug": "brazilian", "type": "Cuisine"},
 {"name": "Cantonese", "slug": "cantonese", "type": "Cuisine"},
 {"name": "Caribbean", "slug": "caribbean", "type": "Cuisine"},

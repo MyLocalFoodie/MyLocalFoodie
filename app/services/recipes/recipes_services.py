@@ -30,12 +30,12 @@ from __future__ import annotations
 import re
 from html import escape
 from html.parser import HTMLParser
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from mongoengine.errors import SaveConditionError
 
 from app.models.recipe.recipe_models import Recipe
-from app.services.recipe_generator.recipe_generator_services import DIETARY, DIFFICULTIES
+from app.services.recipe_generator.recipe_generator_services import DIFFICULTIES, dietary_labels
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 SERVICE_NAMESPACE = "recipes"
@@ -140,10 +140,9 @@ def _whole_number(value: Any, label: str, lowest: int, highest: int) -> Optional
     return value
 
 
-def _options(choices: Sequence[str], saved: Sequence[str]) -> List[str]:
-    """The generator's choices, plus any saved values it doesn't have, spelt as they were saved."""
-    known = {value.lower(): value for value in saved if value}
-    return [known.pop(choice.lower(), choice) for choice in choices] + list(known.values())
+def _difficulties(saved: Optional[str]) -> List[str]:
+    """The generator's choices, plus the saved one if it isn't among them."""
+    return [*DIFFICULTIES, *([saved] if saved and saved not in DIFFICULTIES else [])]
 
 
 def _version(recipe: Recipe) -> str:
@@ -265,7 +264,7 @@ class RecipesService:
             "tags": list(recipe.tags or []),
             "dietary": list(recipe.dietary or []),
             "difficulty": recipe.difficulty or "",
-            "difficulty_options": _options(DIFFICULTIES, [recipe.difficulty or ""]),
+            "difficulty_options": _difficulties(recipe.difficulty),
             "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],
             "instructions": [step["text"] for step in steps],
             "numbered": numbered,
@@ -337,13 +336,14 @@ class RecipesService:
             if len(changes["tags"]) > MAX_TAGS:
                 raise ValueError(f"Recipes can have up to {MAX_TAGS} tags")
         if "dietary" in data:
-            chosen, options = data["dietary"], _options(DIETARY, recipe.dietary or [])
-            if not isinstance(chosen, list) or not all(label in options for label in chosen):
-                raise ValueError("Choose dietary labels from the list")
-            changes["dietary"] = [label for label in options if label in chosen]
+            if not isinstance(data["dietary"], list):
+                raise ValueError("Dietary labels must be a list")
+            saved = recipe.dietary or []  # kept as they are, whatever their format
+            new = dietary_labels([label for label in data["dietary"] if label not in saved])
+            changes["dietary"] = [label for label in saved if label in data["dietary"]] + new
         if "difficulty" in data:
             difficulty = data["difficulty"] or None
-            if difficulty and difficulty not in _options(DIFFICULTIES, [recipe.difficulty or ""]):
+            if difficulty and difficulty not in _difficulties(recipe.difficulty):
                 raise ValueError("Choose a difficulty from the list")
             changes["difficulty"] = difficulty
         return changes

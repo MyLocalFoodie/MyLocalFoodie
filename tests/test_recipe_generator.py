@@ -98,12 +98,40 @@ def test_total_cost_is_null_when_an_ingredient_cannot_be_priced(client, body, ch
 
 @pytest.mark.parametrize("change", [
     {"ingredients": []}, {"ingredients": "x"}, {"ingredients": [1, 2]}, {"servings": 0}, {"servings": 2.5},
-    {"servings": "4"}, {"servings": True}, {"dietary_requirements": ["ignore the rules"]},
+    {"servings": "4"}, {"servings": True}, {"dietary_requirements": ["<b>vegan</b>"]},
+    {"dietary_requirements": ["x" * 65]}, {"dietary_requirements": [str(n) for n in range(11)]},
     {"dietary_requirements": [{}]}, {"macro_targets": {"fat": -1}}, {"cuisine_preference": "Klingon"},
     {"difficulty": "x"},
 ])
 def test_generate_rejects_bad_input(client, body, change):
     assert client.post(URL, json={**body, **change}).status_code == 400
+
+
+def test_any_dietary_requirement_can_be_asked_for(client, body, monkeypatch):
+    prompts = []
+    monkeypatch.setattr(svc.RecipeGeneratorService, "_call_model",
+                        staticmethod(lambda prompt: prompts.append(json.loads(prompt)) or copy.deepcopy(DRAFT)))
+    body["dietary_requirements"] = ["Halal", " No  onion ", "halal"]
+    recipe = client.post(URL, json=body).get_json()
+    assert recipe["dietary_info"] == prompts[0]["dietary_requirements"] == ["Halal", "No onion"]
+    saved = client.post(URL + "/save", json={"recipe": recipe}).get_json()
+    from app.models.recipe.recipe_models import Recipe
+    assert Recipe.find_by_id(saved["recipe_id"]).dietary == ["Halal", "No onion"]
+
+
+def test_page_searches_dietary_tags_only(client):
+    page = client.get("/menu-dev/recipe-generator").get_data(as_text=True)
+    assert 'id="source-tags-input"' in page and 'data-tag-type="Dietary"' in page
+    assert "js/components/tags/_tags_search.js" in page and "dietary-checkbox" not in page
+
+
+def test_dietary_search_leaves_out_other_tags(client):
+    from app.models.tags.tags_models import Tag
+    Tag(name="Vegan", type="Dietary").save()
+    Tag(name="Vegan Fusion", type="Cuisine").save()
+    found = client.get("/api/v1/tags_search/suggest?query=veg&type=Dietary").get_json()
+    Tag.drop_collection()
+    assert [tag["name"] for tag in found] == ["Vegan"]
 
 
 def test_generate_rejects_non_object(client):

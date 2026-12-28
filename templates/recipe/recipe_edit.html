@@ -58,21 +58,12 @@
         Save
       </button>
     </div>
-    {# The Recipe Coster's tag box, run by _tags_search.js #}
     {% set labels = namespace(all=[]) %}
     {% for name in recipe.dietary %}{% set labels.all = labels.all + [{"name": name, "type": "Dietary"}] %}{% endfor %}
     {% for name in recipe.tags if name not in recipe.dietary %}{% set labels.all = labels.all + [{"name": name}] %}{% endfor %}
-    <div class="mb-4">
-      <label for="source-tags-input" class="block text-sm font-medium text-gray-700 mb-1">Tags and dietary labels</label>
-      <div class="relative">
-        <div id="source-tag-container" class="flex flex-wrap items-center border border-gray-300 rounded-lg px-1 focus-within:border-amber-600 transition-colors">
-          <input id="source-tags-input" type="text" autocomplete="off" maxlength="64" placeholder="Add tags..." aria-describedby="tags-help" class="flex-1 focus:outline-none focus:ring-0 px-2 py-1 bg-transparent text-gray-900">
-          <input id="source-tags-hidden" type="hidden" value="{{ labels.all|tojson|forceescape }}">
-        </div>
-        <div id="source-tag-suggestions" class="absolute z-10 left-0 right-0 border border-gray-300 bg-white mt-1 max-h-40 overflow-auto hidden shadow-lg" role="listbox" aria-label="Tag suggestions"></div>
-      </div>
-      <p id="tags-help" class="mt-2 text-sm text-gray-500">Type to search, then choose one. If it isn't in the list, press Enter to add it. Make sure dietary labels still apply if you change the ingredients.</p>
-    </div>
+    {% call cards.tag_box("Tags and dietary labels", labels.all) %}
+    Type to search, then choose one. If it isn't in the list, press Enter to add it. Make sure dietary labels still apply if you change the ingredients.
+    {% endcall %}
     {% call(name, label, unit) cards.quick_info() %}
     <input id="{{ name }}" name="{{ name }}" type="number" step="1" min="{{ 1 if name == 'servings' else 0 }}" max="10000" value="{{ recipe[name] }}" data-number class="{{ cards.small_input }} w-16 text-center">
     <label for="{{ name }}" class="block text-xs text-gray-500">{{ label }}{% if unit %} ({{ unit }}){% endif %}</label>

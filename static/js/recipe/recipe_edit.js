@@ -38,12 +38,10 @@
     return row;
   }
 
-  // The tags chosen in the tag box, and one typed but not added yet. Dietary labels already on
-  // the recipe stay dietary labels; anything new is a tag, as in the Recipe Coster.
+  // Dietary labels already on the recipe stay dietary labels; anything new is a tag, as in the
+  // Recipe Coster.
   function getTags() {
-    const names = JSON.parse(document.getElementById('source-tags-hidden').value).map((tag) => tag.name);
-    const typed = document.getElementById('source-tags-input').value.trim();
-    if (typed) names.push(typed);
+    const names = window.TagsSearch.names();
     return {
       dietary: names.filter((name) => recipe.dietary.includes(name)),
       tags: names.filter((name) => !recipe.dietary.includes(name) || recipe.tags.includes(name)),

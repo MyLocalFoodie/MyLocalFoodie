@@ -1,5 +1,6 @@
 {% extends "base/main.html" %}
 {% from 'macros/csp.html' import csp_meta_tag, script_nonce, style_nonce %}
+{% import 'recipe/recipe_cards.html' as cards %}
 
 {% block title %}AI Recipe Generator - Melbourne Venue Co Portal{% endblock %}
 
@@ -165,33 +166,9 @@
       </div>
 
       <!-- Dietary Requirements -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">
-          Dietary Requirements (Optional)
-        </label>
-        <div class="space-y-2">
-          <label class="inline-flex items-center mr-4">
-            <input type="checkbox" value="vegan" class="dietary-checkbox rounded text-green-600 focus:ring-green-600">
-            <span class="ml-2 text-sm text-gray-700">Vegan</span>
-          </label>
-          <label class="inline-flex items-center mr-4">
-            <input type="checkbox" value="vegetarian" class="dietary-checkbox rounded text-green-600 focus:ring-green-600">
-            <span class="ml-2 text-sm text-gray-700">Vegetarian</span>
-          </label>
-          <label class="inline-flex items-center mr-4">
-            <input type="checkbox" value="gluten-free" class="dietary-checkbox rounded text-green-600 focus:ring-green-600">
-            <span class="ml-2 text-sm text-gray-700">Gluten-Free</span>
-          </label>
-          <label class="inline-flex items-center mr-4">
-            <input type="checkbox" value="dairy-free" class="dietary-checkbox rounded text-green-600 focus:ring-green-600">
-            <span class="ml-2 text-sm text-gray-700">Dairy-Free</span>
-          </label>
-          <label class="inline-flex items-center mr-4">
-            <input type="checkbox" value="keto" class="dietary-checkbox rounded text-green-600 focus:ring-green-600">
-            <span class="ml-2 text-sm text-gray-700">Keto</span>
-          </label>
-        </div>
-      </div>
+      {% call cards.tag_box("Dietary Requirements (Optional)", type="Dietary") %}
+      Type to search, then choose one. If it isn't in the list, press Enter to add it.
+      {% endcall %}
 
       <!-- Cuisine Preference -->
       <div>
@@ -445,5 +422,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{{ script_nonce(attrs='src="' ~ url_for("static", filename="js/components/tags/_tags_search.js") ~ '"') }}
 {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/recipe_generator/generator.js") ~ '"') }}
 {% endblock %}
