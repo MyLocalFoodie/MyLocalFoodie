@@ -1,0 +1,122 @@
+{% extends "base/main.html" %}
+{% import "recipe/recipe_cards.html" as cards %}
+
+{% block title %}Edit {{ recipe.title }}{% endblock %}
+
+{% block left_panel %}
+<div class="space-y-6">
+  <div class="{{ cards.card }}">
+    <h1 class="text-2xl font-bold text-gray-900 mb-2">Edit Recipe</h1>
+    <p class="text-gray-600 text-sm">
+      {% if is_author %}
+      Your changes show everywhere this recipe is listed.
+      {% else %}
+      Your changes show in the venue and global lists. The author keeps their own version and gets yours as a new copy.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="{{ cards.card }}">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Recipe Details</h2>
+    <div class="space-y-4">
+      {% for name, label, longest in [("cuisine", "Cuisine", 100), ("cookery_method", "Cookery Method", 200), ("shelf_life", "Shelf Life", 200)] %}
+      <div>
+        <label for="{{ name }}" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+        <input id="{{ name }}" name="{{ name }}" type="text" maxlength="{{ longest }}" value="{{ recipe[name] }}" form="recipe-edit" class="{{ cards.input }}">
+      </div>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('recipe.recipe_detail', recipe_id=recipe.recipe_id) }}" class="block text-center w-full mt-6 button-plain font-semibold py-3 px-6 rounded-lg">Cancel</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block right_panel %}
+<form id="recipe-edit" class="space-y-6">
+  <div class="{{ cards.card }}">
+    <div class="flex flex-col sm:flex-row items-start gap-4 mb-4">
+      <div class="w-full min-w-0 space-y-2">
+        <label for="title" class="sr-only">Name</label>
+        <input id="title" name="title" type="text" maxlength="200" required value="{{ recipe.title }}" class="{{ cards.input }} text-2xl font-bold text-gray-900">
+        <label for="description" class="sr-only">Description</label>
+        <textarea id="description" name="description" rows="3" maxlength="5000" placeholder="Description" class="{{ cards.input }} text-gray-600">
+{{ recipe.description }}</textarea>
+      </div>
+      <button type="submit" class="flex-shrink-0 flex items-center px-4 py-2 button-main rounded-lg transition duration-200">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+        </svg>
+        Save
+      </button>
+    </div>
+    {{ cards.tags(saved) }}
+    {% call(name, label, unit) cards.quick_info() %}
+    <input id="{{ name }}" name="{{ name }}" type="number" step="1" min="{{ 1 if name == 'servings' else 0 }}" max="10000" value="{{ recipe[name] }}" data-number class="{{ cards.small_input }} w-16 text-center">
+    <label for="{{ name }}" class="block text-xs text-gray-500">{{ label }}{% if unit %} ({{ unit }}){% endif %}</label>
+    {% endcall %}
+  </div>
+
+  {{ cards.cost_nutrition(saved, True) }}
+
+  <div class="{{ cards.card }}">
+    <h3 class="text-lg font-semibold text-gray-900 mb-4">Ingredients</h3>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            {% for heading in ("Ingredient", "Quantity", "Unit", "Notes") %}
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ heading }}</th>
+            {% endfor %}
+            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+          </tr>
+        </thead>
+        <tbody id="ingredients" class="bg-white divide-y divide-gray-200"></tbody>
+      </table>
+    </div>
+    <button type="button" id="add-ingredient" class="mt-4 px-4 py-2 button-plain rounded-lg">Add ingredient</button>
+  </div>
+
+  <div class="{{ cards.card }}">
+    <h3 class="text-lg font-semibold text-gray-900 mb-4">Instructions</h3>
+    <ol id="steps" class="space-y-4"></ol>
+    <button type="button" id="add-step" class="mt-4 px-4 py-2 button-plain rounded-lg">Add step</button>
+  </div>
+
+  <div class="{{ cards.card }}">
+    <h3 class="text-lg font-semibold text-gray-900 mb-3"><label for="storage">Storage &amp; Food Safety</label></h3>
+    <div class="bg-blue-50 border-l-4 border-blue-400 p-4">
+      <textarea id="storage" name="storage" rows="3" maxlength="2000" class="{{ cards.input }} text-sm text-gray-700">
+{{ recipe.storage }}</textarea>
+    </div>
+  </div>
+
+  <button type="submit" class="w-full button-main font-semibold py-3 px-6 rounded-lg transition duration-200">Save</button>
+</form>
+
+{% macro bin(label, attribute) %}
+<button type="button" {{ attribute }} aria-label="{{ label }}" class="text-red-600 hover:text-red-800 transition duration-200">
+  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+  </svg>
+</button>
+{% endmacro %}
+<template id="ingredient-row">
+  <tr>
+    <td class="px-4 py-3"><input data-key="name" type="text" maxlength="200" required aria-label="Ingredient" class="{{ cards.small_input }} min-w-[16rem]"></td>
+    <td class="px-4 py-3"><input data-key="quantity" type="text" maxlength="200" aria-label="Quantity" class="{{ cards.small_input }} w-20"></td>
+    <td class="px-4 py-3"><input data-key="unit" type="text" maxlength="200" aria-label="Unit" class="{{ cards.small_input }} w-20"></td>
+    <td class="px-4 py-3"><input data-key="notes" type="text" maxlength="500" aria-label="Notes" class="{{ cards.small_input }}"></td>
+    <td class="px-4 py-3 text-right">{{ bin("Remove ingredient", "data-remove-row") }}</td>
+  </tr>
+</template>
+<template id="step-row">
+  <li class="flex items-start">
+    {% if recipe.numbered %}<span data-number-label class="{{ cards.number }}"></span>{% endif %}
+    <textarea rows="2" maxlength="2000" class="flex-1 min-w-0 {{ cards.input }} text-gray-700"></textarea>
+    <span class="ml-4 pt-1">{{ bin("Remove step", "data-remove-row") }}</span>
+  </li>
+</template>
+<div class="fixed bottom-4 right-4 z-50" role="alert" id="recipe-error"></div>
+<script type="application/json" id="recipe-data" nonce="{{ csp_nonce() }}">{{ recipe|tojson }}</script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/recipe/recipe_edit.js') }}" defer></script>
+{% endblock %}

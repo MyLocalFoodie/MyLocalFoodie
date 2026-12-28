@@ -459,7 +459,12 @@ Le Repertoire uses an advanced auto-discovery pattern for maximum modularity:
 | GET | `/api/v1/recipes/search/global` | Search global recipes |
 | GET | `/api/v1/recipes/search/mine` | Search user's recipes |
 | GET | `/api/v1/recipes/search/venue` | Search venue-specific recipes |
+| PUT | `/api/v1/recipes/<recipe_id>` | Edit a recipe |
+| DELETE | `/api/v1/recipes/<recipe_id>/mine` | Remove from the author's My recipes |
+| DELETE | `/api/v1/recipes/<recipe_id>/venue` | Remove from the venue's list (senior management, same department) |
 | GET | `/recipes/<recipe_id>` | Get recipe details |
+
+All need a signed-in user. Who can do what is set out in `app/services/recipes/recipes_services.py`.
 
 ### Product Search Endpoints
 

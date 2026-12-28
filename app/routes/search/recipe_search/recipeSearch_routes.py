@@ -28,9 +28,11 @@ from typing import Any, Dict, Tuple
 import logging
 import re
 
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, g, request, jsonify, current_app
 from bson.json_util import dumps
 from pymongo.errors import PyMongoError
+
+from app.utils.auth.decorators import require_auth
 
 # ============================================================================
 # Collection Name Constants (for backward compatibility)
@@ -153,6 +155,7 @@ def _build_search_query(
 # ============================================================================
 
 @bp.route('/api/global_recipes', methods=['GET'])
+@require_auth
 def get_global_recipes():
     """
     Search for recipes in the global_recipes collection based on query parameters.
@@ -194,7 +197,9 @@ def get_global_recipes():
         db = _get_db()
         collection = db[COLLECTION_GLOBAL_RECIPES]
 
-        recipes = collection.find(query).skip((page - 1) * limit).limit(limit)
+        # Same fields hidden as in Recipe.to_public_dict()
+        hidden = {"linking_id": 0, "payroll_id": 0, "venue_id": 0}
+        recipes = collection.find(query, hidden).skip((page - 1) * limit).limit(limit)
         result_list = list(recipes)
 
         logger.info(
@@ -218,9 +223,10 @@ def get_global_recipes():
 
 
 @bp.route('/api/user_recipes', methods=['GET'])
+@require_auth
 def get_user_recipes():
     """
-    Search for recipes in the user_recipes collection based on query parameters.
+    Search the signed-in user's recipes in the user_recipes collection.
 
     Query Parameters:
         search_query (str): Recipe title search
@@ -258,6 +264,10 @@ def get_user_recipes():
         # Get database and execute query
         db = _get_db()
         collection = db[COLLECTION_USER_RECIPES]
+        payroll_id = g.user.get("payroll_id")
+        if not payroll_id:
+            return jsonify({"error": "User payroll_id not found"}), 400
+        query["$or"] = [{"payroll_id": payroll_id}, {"user_id": payroll_id}]
 
         recipes = collection.find(query).skip((page - 1) * limit).limit(limit)
         result_list = list(recipes)

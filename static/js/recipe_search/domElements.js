@@ -163,6 +163,12 @@ export function renderResults(recipes) {
     venue.className = "text-sm text-gray-600 mb-2";
     venue.textContent = String(r.venue_name ?? "");
 
+    // Tells the author's own version apart from the one a manager edited
+    const version = document.createElement("p");
+    version.className = "text-sm text-gray-600 mb-2";
+    if (r.personal_copy) version.textContent = "Your own version, only in My recipes";
+    else if (r.edited_by_name) version.textContent = `Edited by ${r.edited_by_name}`;
+
     // Link to recipe detail
     const link = document.createElement("a");
     link.className = "text-red-600 underline hover:text-red-800 transition-colors";
@@ -185,6 +191,7 @@ export function renderResults(recipes) {
     // Assemble card
     card.appendChild(h3);
     if (venue.textContent) card.appendChild(venue);
+    if (version.textContent) card.appendChild(version);
     card.appendChild(link);
     if (meta.textContent) card.appendChild(meta);
 

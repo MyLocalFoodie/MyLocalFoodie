@@ -208,7 +208,8 @@ def search_global_recipes():
     """
     GET /api/v1/recipes/search/global
 
-    Search all recipes in the system (public global search).
+    Search all recipes in the system.
+    Requires authentication.
 
     Query params:
       - q: search text (matches title/description via text index)
@@ -230,6 +231,10 @@ def search_global_recipes():
         # Import Recipe model here to avoid circular imports
         from app.models.recipe.recipe_models import Recipe
 
+        # Check authentication
+        if not _get_current_user():
+            return jsonify({"error": "Authentication required"}), 401
+
         # Parse query parameters
         query = request.args.get("q", "").strip()
         category = request.args.get("category", "").strip()
@@ -239,12 +244,12 @@ def search_global_recipes():
 
         # Build filters with validation
         try:
-            filters = _build_search_filters(query=query, category=category, tags=tags)
+            filters = Recipe.in_list("global") & _build_search_filters(query=query, category=category, tags=tags)
         except ValueError as ve:
             return jsonify({"error": str(ve)}), 400
 
         # Build query
-        qs = Recipe.objects(filters) if filters else Recipe.objects
+        qs = Recipe.objects(filters)
 
         # Apply sorting
         sort_fields = _parse_sort_param(sort_param)
@@ -322,7 +327,7 @@ def search_my_recipes():
         page, per_page = _parse_pagination(default_per_page=24, max_per_page=100)
 
         # Build filters (user's recipes only)
-        filters = Q(payroll_id=payroll_id)
+        filters = Recipe.in_list("mine", payroll_id)
         try:
             search_filters = _build_search_filters(query=query, category=category, tags=tags)
             if search_filters:
@@ -409,7 +414,7 @@ def search_venue_recipes():
         page, per_page = _parse_pagination(default_per_page=24, max_per_page=100)
 
         # Build filters (venue's recipes only)
-        filters = Q(venue_id=venue_id)
+        filters = Recipe.in_list("venue", venue_id)
         try:
             search_filters = _build_search_filters(query=query, category=category, tags=tags)
             if search_filters:

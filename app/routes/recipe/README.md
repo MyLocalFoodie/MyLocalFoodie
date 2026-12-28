@@ -53,203 +53,16 @@ recipe_bp = Blueprint(
 
 ## Route Endpoints
 
-### 1. Recipe Search Page
+All of these pages need a signed-in user; signed-out visitors are sent to the login page.
 
-**Route**: `GET /recipes/search`
+| Route | Handler | Shows |
+|-------|---------|-------|
+| `GET /recipes/search` | `recipe_search()` | Global, My recipes and Venue tabs |
+| `GET /recipes/<recipe_id>` | `recipe_detail()` | The recipe, and the actions this person may take |
+| `GET /recipes/<recipe_id>/edit` | `recipe_edit()` | The edit form, or a 403 |
 
-**Handler**: `recipe_search()`
-
-**Authentication**: Mixed (public and authenticated features)
-
-**Purpose**: Renders the recipe search interface with tabbed navigation
-
-#### Features
-
-1. **Global Recipes Tab**:
-   - Public access (no authentication required)
-   - Shows all public recipes
-   - Search across entire recipe database
-
-2. **My Recipes Tab**:
-   - Authentication required
-   - Shows user's personal recipes
-   - Private recipes only visible to owner
-
-3. **Venue Recipes Tab**:
-   - Authentication required
-   - Shows recipes from user's venue
-   - Venue-specific recipe collection
-
-#### Template
-
-**Path**: `templates/recipe/recipe_search/search.html`
-
-**Expected Features**:
-- Tab interface for different recipe scopes
-- Search input and filters
-- Recipe grid/list view
-- Responsive design
-
-#### Code Implementation
-
-```python
-@recipe_bp.route('/search')
-def recipe_search():
-    """
-    Recipe search page route.
-
-    Renders the recipe search interface with tabs for:
-    - Global recipes (all public recipes)
-    - My recipes (user's personal recipes)
-    - Venue recipes (recipes from user's venue)
-
-    Returns:
-        Rendered template: templates/recipe/recipe_search/search.html
-
-    Authentication:
-        - Public access allowed for global tab
-        - Authentication required for "mine" and "venue" tabs
-    """
-    logger.debug("Rendering recipe search page")
-    return render_template('recipe/recipe_search/search.html')
-```
-
-#### Usage Example
-
-```html
-<!-- Example: Accessing from navigation -->
-<a href="{{ url_for('recipe.recipe_search') }}">Search Recipes</a>
-```
-
-### 2. Recipe Detail Page
-
-**Route**: `GET /recipes/<recipe_id>`
-
-**Handler**: `recipe_detail(recipe_id)`
-
-**Authentication**: Conditional (based on recipe visibility)
-
-**Purpose**: Displays complete recipe information
-
-#### URL Parameters
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `recipe_id` | string | Yes | Unique recipe identifier |
-
-#### Recipe Information Displayed
-
-- Recipe name and description
-- Recipe image
-- Ingredients list with quantities
-- Step-by-step cooking instructions
-- Dietary information and tags
-- Venue attribution
-- Prep time, cook time, servings
-
-#### Access Control Logic
-
-1. **Public Recipes**:
-   - No authentication required
-   - Accessible to all users
-
-2. **Private Recipes**:
-   - Authentication required
-   - Access control enforced:
-     - Recipe owner: Full access with edit permissions
-     - Other users: Access denied
-
-#### Permission Checking
-
-The route uses the `Recipe.can_edit(user)` method to determine permissions:
-
-```python
-if user and recipe.can_edit(user):
-    recipe_data = recipe.to_dict()  # Full data including edit info
-else:
-    recipe_data = recipe.to_public_dict()  # Public data only
-```
-
-#### Code Implementation
-
-```python
-@recipe_bp.route('/<recipe_id>')
-def recipe_detail(recipe_id):
-    """
-    Recipe detail page route.
-
-    Displays full recipe information including:
-    - Recipe name, description, and image
-    - Ingredients list with quantities
-    - Step-by-step instructions
-    - Dietary information and tags
-    - Venue attribution
-
-    Args:
-        recipe_id (str): Unique recipe identifier
-
-    Returns:
-        Rendered template: templates/recipe/recipe_detail.html
-        404 if recipe not found
-
-    Authentication:
-        - Public recipes: No authentication required
-        - Private recipes: Authentication required, access control enforced
-    """
-    try:
-        from app.models.recipe.recipe_models import Recipe
-
-        # Fetch recipe from database
-        recipe = Recipe.find_by_id(recipe_id)
-
-        if not recipe:
-            logger.warning(f"Recipe not found: {recipe_id}")
-            abort(404)
-
-        # Get current user for permission checks
-        user = None
-        if 'user' in session:
-            user = session.get('user')
-
-        # Convert to dict (use public dict for non-owners)
-        if user and recipe.can_edit(user):
-            recipe_data = recipe.to_dict()
-        else:
-            recipe_data = recipe.to_public_dict()
-
-        logger.debug(f"Rendering recipe detail for recipe_id: {recipe_id}")
-
-        return render_template(
-            'recipe/recipe_detail.html',
-            recipe=recipe_data,
-            user=user
-        )
-
-    except Exception as e:
-        logger.error(f"Error loading recipe detail for {recipe_id}: {e}")
-        abort(500)
-```
-
-#### Template Context Variables
-
-| Variable | Type | Description |
-|----------|------|-------------|
-| `recipe` | Dict | Recipe data (full or public based on permissions) |
-| `user` | Dict | Current user data (None if not authenticated) |
-
-#### Error Responses
-
-- **404 Not Found**: Recipe doesn't exist
-- **500 Internal Server Error**: Database error or recipe model error
-
-#### Usage Example
-
-```html
-<!-- Link to recipe from search results -->
-<a href="{{ url_for('recipe.recipe_detail', recipe_id=recipe.id) }}">
-    View Recipe
-</a>
-```
+The rules for who can edit a recipe or remove it from a list are in
+`app/services/recipes/recipes_services.py`. The API is `app/api/v1/features/recipes/bp.py`.
 
 ## Auto-Discovery System
 
@@ -347,8 +160,8 @@ class Recipe:
     def find_by_id(cls, recipe_id: str) -> Optional['Recipe']:
         """Find recipe by ID"""
 
-    def can_edit(self, user: dict) -> bool:
-        """Check if user can edit this recipe"""
+    def in_list(name: str, owner_id: str = None) -> Q:
+        """Filter for the global, venue or mine list"""
 
     def to_dict(self) -> dict:
         """Convert to full dictionary"""
@@ -435,9 +248,9 @@ class Recipe:
     </ol>
   </div>
 
-  {% if user and recipe.can_edit %}
+  {% if can.edit %}
   <div class="recipe-actions">
-    <a href="{{ url_for('recipe.edit_recipe', recipe_id=recipe.id) }}" class="btn">Edit Recipe</a>
+    <a href="{{ url_for('recipe.recipe_edit', recipe_id=recipe.recipe_id) }}" class="btn">Edit</a>
   </div>
   {% endif %}
 </div>
@@ -470,40 +283,19 @@ INFO - Recipe routes registered: /recipes/search, /recipes/<recipe_id>
 
 ## Error Handling
 
-### Exception Handling
-
-All exceptions in `recipe_detail()` are caught and logged:
-
-```python
-try:
-    # ... recipe retrieval and rendering
-except Exception as e:
-    logger.error(f"Error loading recipe detail for {recipe_id}: {e}")
-    abort(500)
-```
-
 ### HTTP Error Codes
 
 | Code | Trigger | Handler |
 |------|---------|---------|
-| 404 | Recipe not found | `abort(404)` |
-| 500 | Server/database error | `abort(500)` |
+| 403 | Edit page, not allowed to edit | `abort(403)` |
+| 404 | Recipe not found, or someone else's own version | `abort(404)` |
+| 500 | Server/database error | Raised |
 
 ## Security Considerations
 
 ### Access Control
 
-1. **Recipe Visibility**:
-   - Public recipes: Accessible to all
-   - Private recipes: Owner-only access
-
-2. **Data Exposure**:
-   - Non-owners receive `to_public_dict()` (limited data)
-   - Owners receive `to_dict()` (full data)
-
-3. **Edit Permissions**:
-   - Checked via `recipe.can_edit(user)`
-   - Only owners can edit
+See the table in `app/services/recipes/recipes_services.py`. Pages get `to_public_dict()`.
 
 ### Input Validation
 
@@ -763,7 +555,7 @@ __all__ = ["recipe_bp"]
 
 3. **Permission Issues**:
    - Verify session contains user data
-   - Check Recipe.can_edit() logic
+   - Check the rules in app/services/recipes/recipes_services.py
    - Review to_dict() vs to_public_dict() implementation
 
 4. **Auto-Discovery Not Working**:

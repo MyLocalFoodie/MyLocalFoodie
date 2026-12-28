@@ -5,6 +5,9 @@
 .button-main, a.button-main:link, a.button-main:visited { background-color: #7e22ce; border-color: #7e22ce; color: #fff; }
 .button-main:hover, .button-main:focus-visible, a.button-main:hover, a.button-main:focus-visible, .button-main-hover:hover, .button-main-hover:focus { background-color: #6b21a8; border-color: #6b21a8; color: #fff; }
 .icon-main { color: #7e22ce; }
+/* Step numbers and ticks on recipe cards */
+.bg-primary { background-color: #7e22ce; }
+.text-primary { color: #7e22ce; }
 
 /* Short status text */
 .text-good { color: #047857; }
