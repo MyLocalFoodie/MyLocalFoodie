@@ -11,15 +11,19 @@ from app.models.recipe.recipe_models import Recipe
 API = "/api/v1/recipes"
 
 
-def person(payroll_id, level, venue="V1", area="KITCHEN", **extra):
+def person(payroll_id, level, venue="V1", area="KITCHEN", department="BOH", **extra):
     return {"payroll_id": payroll_id, "linking_id": f"L-{payroll_id}", "first_name": payroll_id.title(),
-            "last_name": "Test", "role_id": f"BOH-{level}-201", "venue_id": venue,
+            "last_name": "Test", "role_id": f"{department}-{level}-201", "venue_id": venue,
             "venue_name": f"Venue {venue}", "work_area_id": area, "work_area_name": area.title(), **extra}
 
 
 STAFF = {p["payroll_id"]: p for p in [
     person("headchef", "EXE"), person("sous", "SRM"), person("manager", "MGT"), person("sub", "SDM"),
-    person("cook", "EMP"), person("cook2", "EMP"), person("barmanager", "MGT", area="BAR"),
+    person("partie", "DPM"),
+    person("cook", "EMP"), person("cook2", "EMP"), person("barmanager", "MGT", area="BAR", department="FOH"),
+    person("restaurantmanager", "SRM", area="FLOOR", department="FOH"),
+    person("bartender", "EMP", area="BAR", department="FOH"),
+    person("floater", "MGT", department="FOH"),  # front of house, but works in the kitchen
     person("othersous", "SRM", venue="V2"), person("gone", "EXE", status="inactive"),
 ]}
 COSTED = {
@@ -120,12 +124,24 @@ def test_author_removes_only_from_my_recipes(create, call, titles):
 
 @pytest.mark.parametrize("who,allowed", [
     ("headchef", True), ("sous", True), ("manager", False), ("sub", False), ("cook", False),
-    ("othersous", False), ("gone", False)])
+    ("othersous", False), ("gone", False),
+    ("restaurantmanager", False), ("barmanager", False)])
 def test_only_senior_management_removes_from_their_venue(create, call, titles, who, allowed):
     recipe_id = create()
     assert call(who, "DELETE", f"{API}/{recipe_id}/venue").status_code == (200 if allowed else 403)
     assert titles("cook", "venue") == ([] if allowed else ["Pasta"])
     assert titles("cook", "global") == titles("cook", "mine") == ["Pasta"]
+
+
+def test_kitchen_and_front_of_house_remove_only_their_own(create, call, db):
+    recipe_id = create("bartender")
+    assert call("headchef", "DELETE", f"{API}/{recipe_id}/venue").status_code == 403
+    assert call("restaurantmanager", "DELETE", f"{API}/{recipe_id}/venue").status_code == 200
+    # Without the author's staff record, it goes by where the recipe was made
+    recipe_id = create("cook")
+    db.business_users.delete_one({"payroll_id": "cook"})
+    assert call("restaurantmanager", "DELETE", f"{API}/{recipe_id}/venue").status_code == 403
+    assert call("headchef", "DELETE", f"{API}/{recipe_id}/venue").status_code == 200
 
 
 def test_nothing_removes_from_global(create, call, titles):
@@ -146,8 +162,10 @@ def test_author_edit_changes_every_list(create, edit, titles, db):
 
 
 @pytest.mark.parametrize("who,author,allowed", [
-    ("manager", "cook", True), ("sub", "cook", True), ("sous", "cook", True), ("sous", "manager", True),
+    ("manager", "cook", True), ("sub", "cook", False), ("partie", "cook", True), ("partie", "sub", True), ("sous", "cook", True), ("sous", "manager", True),
     ("cook2", "cook", False), ("barmanager", "cook", False), ("othersous", "cook", False),
+    ("restaurantmanager", "cook", False), ("floater", "cook", False), ("headchef", "bartender", False),
+    ("sous", "bartender", False), ("barmanager", "bartender", True), ("restaurantmanager", "bartender", True),
     ("gone", "cook", False), ("sub", "manager", False), ("manager", "sous", False)])
 def test_who_can_edit_someone_elses_recipe(create, edit, call, who, author, allowed):
     recipe_id = create(author)
@@ -227,7 +245,7 @@ def test_saving_the_form_unchanged_changes_no_content(create, edit, flask_app, c
     recipe_id = create()
     before = Recipe.find_by_id(recipe_id)
     form = RecipesService("cook").to_form(before)
-    assert form["instructions"] == "1. Boil\n2. Drain"
+    assert (form["instructions"], form["numbered"]) == (["Boil", "Drain"], True)
     assert call("cook", "PUT", f"{API}/{recipe_id}", json=form).status_code == 200
     after = Recipe.find_by_id(recipe_id)
     for field in ("ingredients", "instructions", "costing", "title", "description"):
@@ -263,17 +281,39 @@ def test_recipe_without_an_update_time_can_be_edited(db, call):
 
 def test_instructions_are_saved_in_the_recipes_own_format(create, edit, db):
     recipe_id = create()
-    assert edit("cook", recipe_id, instructions="Boil <b>\n\nServe").status_code == 200
+    assert edit("cook", recipe_id, instructions=["Boil <b>", " ", "Serve"]).status_code == 200
     assert Recipe.find_by_id(recipe_id).instructions == [
-        {"content": "<div>Boil &lt;b&gt;</div><div>Serve</div>"}]
+        {"content": "<div>1. Boil &lt;b&gt;</div><div>2. Serve</div>"}]
+    recipe_id = create(instructions="<div>For the sauce:</div><div>1. Stir</div>")
+    assert edit("cook", recipe_id, instructions=["For the sauce:", "1. Whisk"]).status_code == 200
+    assert Recipe.find_by_id(recipe_id).instructions == [
+        {"content": "<div>For the sauce:</div><div>1. Whisk</div>"}]
     db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {"instructions": [{"step": "Mix", "time": "5 min"}]}})
-    assert edit("cook", recipe_id, instructions="Mix\nBake").status_code == 200
+    assert edit("cook", recipe_id, instructions=["Mix", "Bake"]).status_code == 200
     assert Recipe.find_by_id(recipe_id).instructions == [{"step": "Mix", "time": "5 min"}, {"step": "Bake"}]
+
+
+def test_editing_times_and_servings(create, edit):
+    recipe_id = create()
+    assert edit("cook", recipe_id, prep_time=10, cook_time=None).status_code == 200
+    recipe = Recipe.find_by_id(recipe_id)
+    assert (recipe.prep_time, recipe.cook_time, recipe.costing) == (10, None, {"recipe_cost": 8})
+    assert edit("cook", recipe_id, servings=4).status_code == 200
+    recipe = Recipe.find_by_id(recipe_id)
+    assert (recipe.servings, recipe.costing["out_of_date"]) == (4, True)
+
+
+def test_costs_only_show_to_people_who_can_edit(create, call):
+    recipe_id = create()
+    for who, shown in {"cook": True, "manager": True, "cook2": False, "restaurantmanager": False}.items():
+        page = call(who, "GET", f"/recipes/{recipe_id}").get_data(as_text=True)
+        assert ("$8.00" in page, "($7.00)" in page) == (shown, shown)
 
 
 @pytest.mark.parametrize("changes", [
     {"title": " "}, {"title": 5}, {"title": "x" * 201}, {"ingredients": "x"}, {"ingredients": [5]},
-    {"ingredients": [{"name": ""}]}, {"ingredients": [{"name": "x"}] * 201}, {"instructions": []}])
+    {"ingredients": [{"name": ""}]}, {"ingredients": [{"name": "x"}] * 201}, {"instructions": "x"},
+    {"instructions": [5]}, {"servings": 0}, {"servings": 1.5}, {"prep_time": "5"}, {"cook_time": True}])
 def test_bad_edits_are_refused(create, edit, changes):
     recipe_id = create()
     assert edit("manager", recipe_id, **changes).status_code == 400

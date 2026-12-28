@@ -19,7 +19,7 @@ Route Structure:
 from flask import Blueprint, render_template, session, redirect, url_for, abort
 import logging
 
-from app.services.recipes.recipes_services import NotAllowedError, RecipesService, can_view, html_to_lines
+from app.services.recipes.recipes_services import NotAllowedError, RecipesService, can_view, to_steps
 
 # ============================================================================
 # Blueprint Metadata (for routes registry auto-discovery)
@@ -104,20 +104,12 @@ def recipe_detail(recipe_id):
 
     recipe = _find_recipe(recipe_id)
     service = _recipes_service()
-    recipe_data = recipe.to_public_dict()
-    instructions = []
-    for item in recipe_data.get("instructions") or []:
-        if isinstance(item.get("content"), str):
-            lines = html_to_lines(item["content"])
-            if lines:
-                instructions.append({"lines": lines})
-        else:
-            instructions.append(item)
-    recipe_data["instructions"] = instructions
-
+    steps, numbered = to_steps(recipe.instructions)
     return render_template(
         'recipe/recipe_detail.html',
-        recipe=recipe_data,
+        recipe=recipe.to_public_dict(),
+        steps=steps,
+        numbered=numbered,
         can=service.permissions(recipe) if service else {},
     )
 
@@ -133,7 +125,8 @@ def recipe_edit(recipe_id):
     if not service or not service.permissions(recipe)["edit"]:
         abort(403)
     return render_template(
-        'recipe/recipe_edit.html', recipe=service.to_form(recipe), is_author=service.is_author(recipe))
+        'recipe/recipe_edit.html', recipe=service.to_form(recipe), saved=recipe.to_public_dict(),
+        is_author=service.is_author(recipe))
 
 
 # ============================================================================

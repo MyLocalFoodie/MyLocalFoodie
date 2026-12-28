@@ -5,7 +5,7 @@ from mongoengine import connect, disconnect, get_db
 
 from app import create_app
 from app.models.recipe.recipe_models import Recipe
-from app.routes.recipe.recipe_routes import html_to_lines
+from app.services.recipes.recipes_services import html_to_lines
 
 
 @pytest.fixture
@@ -35,17 +35,17 @@ def test_recipe_coster_recipe(show):
         ingredients=[{"name": "Penne", "qty": 3, "ru": "kg", "comments": "dried"}],
         instructions=[{"content": "<div>1. Boil <b>well</b></div><div>2. Drain<br>and serve</div>"}],
     )
-    assert "<strong>3</strong> kg Penne" in page
-    assert "(dried)" in page
+    assert "3 kg Penne" in page
+    assert "- dried" in page
     for line in ("1. Boil well", "2. Drain", "and serve"):
-        assert f'<p class="text-gray-800">{line}</p>' in page
+        assert f'<p class="text-gray-700">{line}</p>' in page
     assert "content&#39;" not in page
 
 
 def test_step_by_step_recipe(show):
     page = show(ingredients=[{"name": "Penne", "quantity": 500, "unit": "g"}],
                 instructions=[{"step": "Boil the pasta.", "time": "10 min"}])
-    assert "<strong>500</strong> g Penne" in page
+    assert "500 g Penne" in page
     assert "Boil the pasta." in page
     assert "Time: 10 min" in page
 

@@ -12,11 +12,15 @@ its author's My recipes, their venue's list and the global list.
 |                             |                                        | the edited one as a new copy       |
 | Remove from My recipes      | The author                             | Only My recipes                    |
 | Remove from the venue list  | Executive and senior management (EXE   | Only the venue's list              |
-|                             | and SRM: sous chefs up), own venue     |                                    |
+|                             | and SRM: sous chefs up), own venue and |                                    |
+|                             | department                             |                                    |
 | Remove from the global list | Nobody                                 |                                    |
 
-A manager is someone at a higher role level than the author: in the recipe's work area
-for MGT, DPM and SDM, or anywhere in the recipe's venue for EXE and SRM.
+A manager is someone at a higher role level than the author, in the same department: in
+the recipe's work area for MGT and DPM, or anywhere in its venue for EXE and SRM.
+Everyone else, including sub-department leads (SDM), edits only their own recipes.
+Departments are the first part of the role ID (BOH kitchen, FOH front of house, GSH, ADM),
+so a bar or restaurant manager can't edit or remove the kitchen's recipes, or the reverse.
 
 The lists share one record, because the venue and global versions are always the same.
 When a manager edits it, the author's version is first saved as a separate personal copy.
@@ -26,7 +30,7 @@ from __future__ import annotations
 import re
 from html import escape
 from html.parser import HTMLParser
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from mongoengine.errors import SaveConditionError
 
@@ -36,8 +40,10 @@ from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 SERVICE_NAMESPACE = "recipes"
 SERVICE_PRIORITY = 100
 
-# Role levels from lowest to highest. Any other level ranks as an employee.
-RANKS = {"SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
+# Levels that manage other people's recipes, lowest to highest, from the permissions set
+# for Le Repertoire (utils/permissions_system.py in beta.LeRepertoire). MGT was off there
+# for recipes, but work area managers can edit their juniors' recipes here.
+RANKS = {"DPM": 1, "MGT": 2, "SRM": 3, "EXE": 4}
 SENIOR = RANKS["SRM"]
 MAX_ROWS = 200
 
@@ -45,6 +51,10 @@ MAX_ROWS = 200
 TEXT_FIELDS = {
     "title": ("Name", 200), "description": ("Description", 5000), "cuisine": ("Cuisine", 100),
     "cookery_method": ("Cookery method", 200), "storage": ("Storage", 2000), "shelf_life": ("Shelf life", 200),
+}
+# field -> (label, lowest, highest)
+NUMBER_FIELDS = {
+    "prep_time": ("Prep time", 0, 10000), "cook_time": ("Cook time", 0, 10000), "servings": ("Servings", 1, 10000),
 }
 STAFF_FIELDS = {
     "_id": 0, "payroll_id": 1, "role_id": 1, "venue_id": 1, "work_area_id": 1,
@@ -106,6 +116,10 @@ def _rank(person: Dict[str, Any]) -> int:
     return RANKS.get(((person.get("role_id") or "").split("-") + [""])[1], 0)
 
 
+def _department(person: Dict[str, Any]) -> str:
+    return (person.get("role_id") or "").split("-")[0]
+
+
 def _text(value: Any, label: str, longest: int) -> str:
     if value is None:
         value = ""
@@ -116,19 +130,42 @@ def _text(value: Any, label: str, longest: int) -> str:
     return value.strip()
 
 
+def _whole_number(value: Any, label: str, lowest: int, highest: int) -> Optional[int]:
+    if value is None:
+        return None
+    if type(value) is not int or not lowest <= value <= highest:
+        raise ValueError(f"{label} must be a whole number from {lowest} to {highest}")
+    return value
+
+
 def _version(recipe: Recipe) -> str:
     # MongoDB keeps milliseconds
     return recipe.updated_at.isoformat(timespec="milliseconds") if recipe.updated_at else ""
 
 
-def _instruction_lines(instructions: Any) -> List[str]:
-    lines: List[str] = []
+def to_steps(instructions: Any) -> Tuple[List[Dict[str, Any]], bool]:
+    """
+    A recipe's steps as {"text", "time"}, and whether the page should number them.
+
+    Recipe Coster text is only numbered here if its author numbered every line in order.
+    Otherwise it's shown as written, because it may have headings or its own numbering.
+    """
+    steps: List[Dict[str, Any]] = []
+    as_written = False
     for item in instructions or []:
         if isinstance(item.get("content"), str):
-            lines += html_to_lines(item["content"])
+            as_written = True
+            steps += [{"text": line, "time": None} for line in html_to_lines(item["content"])]
         else:
-            lines += [" ".join(str(item.get("step") or "").split())]
-    return [line for line in lines if line]
+            text = next((item[k] for k in ("step", "text", "instruction", "description") if item.get(k)), "")
+            steps.append({"text": " ".join(str(text).split()), "time": item.get("time")})
+    steps = [step for step in steps if step["text"]]
+    if not as_written:
+        return steps, True
+    own_numbers = [re.match(r"(\d+)[.)]\s+(?=\S)", step["text"]) for step in steps]
+    if not all(m and int(m[1]) == i for i, m in enumerate(own_numbers, 1)):
+        return steps, False
+    return [{**step, "text": step["text"][m.end():]} for step, m in zip(steps, own_numbers)], True
 
 
 def _shown(ingredient: Dict[str, Any]) -> Dict[str, str]:
@@ -159,7 +196,8 @@ class RecipesService:
         return {
             "edit": self.is_author(recipe) or self._manages(recipe),
             "remove_mine": self.is_author(recipe) and not recipe.removed_by_author,
-            "remove_venue": self._in_venue_list(recipe) and _rank(self.viewer) >= SENIOR,
+            "remove_venue": (_rank(self.viewer) >= SENIOR and self._in_venue_list(recipe)
+                             and self._same_department(recipe, self._author(recipe))),
         }
 
     def _in_venue_list(self, recipe: Recipe) -> bool:
@@ -167,15 +205,24 @@ class RecipesService:
         return bool(recipe.venue_id and recipe.venue_id == self.viewer.get("venue_id")
                     and not recipe.removed_from_venue and not recipe.personal_copy)
 
+    def _author(self, recipe: Recipe) -> Optional[Dict[str, Any]]:
+        return self.users.find_one({"payroll_id": recipe.payroll_id}, STAFF_FIELDS) if recipe.payroll_id else None
+
+    def _same_department(self, recipe: Recipe, author: Optional[Dict[str, Any]]) -> bool:
+        if author:
+            return bool(_department(author)) and _department(author) == _department(self.viewer)
+        # The author's staff record is gone, so go by where the recipe was made
+        return bool(recipe.work_area_id) and recipe.work_area_id == self.viewer.get("work_area_id")
+
     def _manages(self, recipe: Recipe) -> bool:
         rank = _rank(self.viewer)
-        if not rank or not recipe.payroll_id or not self._in_venue_list(recipe):
+        if not rank or not self._in_venue_list(recipe):
             return False
         if rank < SENIOR and (
                 not recipe.work_area_id or recipe.work_area_id != self.viewer.get("work_area_id")):
             return False
-        author = self.users.find_one({"payroll_id": recipe.payroll_id}, STAFF_FIELDS)
-        return bool(author) and rank > _rank(author)
+        author = self._author(recipe)
+        return bool(author) and self._same_department(recipe, author) and rank > _rank(author)
 
     def _get(self, recipe_id: str) -> Recipe:
         recipe = Recipe.objects(recipe_id=recipe_id).first()
@@ -194,19 +241,22 @@ class RecipesService:
     def remove_from_venue(self, recipe_id: str) -> None:
         recipe = self._get(recipe_id)
         if not self.permissions(recipe)["remove_venue"]:
-            raise NotAllowedError("Only senior management can remove recipes from their own venue's list")
+            raise NotAllowedError("Only senior management in the same department can remove recipes from their venue's list")
         Recipe.objects(pk=recipe.pk).update_one(set__removed_from_venue=True)
 
     # ----- Editing -----
     def to_form(self, recipe: Recipe) -> Dict[str, Any]:
         """What the edit page shows, in the form that update_recipe takes back."""
+        steps, numbered = to_steps(recipe.instructions)
         return {
             "recipe_id": recipe.recipe_id,
             "version": _version(recipe),
             **{field: getattr(recipe, field) or "" for field in TEXT_FIELDS},
+            **{field: getattr(recipe, field) for field in NUMBER_FIELDS},
             "title": recipe.title or recipe.name or "",
             "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],
-            "instructions": "\n".join(_instruction_lines(recipe.instructions)),
+            "instructions": [step["text"] for step in steps],
+            "numbered": numbered,
         }
 
     def update_recipe(self, recipe_id: str, data: Any) -> Dict[str, Any]:
@@ -221,6 +271,8 @@ class RecipesService:
 
         changes: Dict[str, Any] = {
             field: _text(data[field], *limits) for field, limits in TEXT_FIELDS.items() if field in data}
+        changes.update({field: _whole_number(data[field], *limits)
+                        for field, limits in NUMBER_FIELDS.items() if field in data})
         if "title" in changes:
             if not changes["title"]:
                 raise ValueError("Enter a name")
@@ -229,6 +281,8 @@ class RecipesService:
             changes.update(self._ingredients(recipe, data["ingredients"]))
         if "instructions" in data:
             changes["instructions"] = self._instructions(recipe, data["instructions"])
+        if recipe.costing and changes.get("servings", recipe.servings) != recipe.servings:
+            changes["costing"] = {**recipe.costing, "out_of_date": True}
 
         opened_at, own_version = recipe.updated_at, None
         # Nothing to keep if the author removed it, or if this is already someone else's version
@@ -302,16 +356,20 @@ class RecipesService:
         return changes
 
     @staticmethod
-    def _instructions(recipe: Recipe, text: Any) -> List[Dict[str, Any]]:
-        """One step per line, saved in the recipe's own format."""
-        lines = _lines(_text(text, "Instructions", 50000))
+    def _instructions(recipe: Recipe, rows: Any) -> List[Dict[str, Any]]:
+        """The new steps, saved in the recipe's own format."""
+        if not isinstance(rows, list) or len(rows) > MAX_ROWS:
+            raise ValueError(f"Instructions must be a list of up to {MAX_ROWS} steps")
+        texts = [text for text in (" ".join(_text(row, "Each step", 2000).split()) for row in rows) if text]
         saved = [dict(item) for item in recipe.instructions or []]
-        if lines == _instruction_lines(saved):
+        steps, numbered = to_steps(saved)
+        if texts == [step["text"] for step in steps]:
             return saved  # keeps the Recipe Coster's bold and headings
         if any("content" in item for item in saved):
+            lines = [f"{i}. {text}" for i, text in enumerate(texts, 1)] if numbered else texts
             return [{"content": "".join(f"<div>{escape(line)}</div>" for line in lines)}] if lines else []
-        steps = {" ".join(str(item.get("step") or "").split()): item for item in saved}
-        return [steps.get(line, {"step": line}) for line in lines]
+        times = {step["text"]: step["time"] for step in steps if step["time"]}
+        return [{"step": text, **({"time": times[text]} if text in times else {})} for text in texts]
 
 
 SERVICE_EXPORTS = {"RecipesService": RecipesService}

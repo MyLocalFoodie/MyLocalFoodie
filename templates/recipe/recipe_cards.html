@@ -1,0 +1,73 @@
+{# Recipe card pieces in the recipe generator's format (recipe_generator/generator.html),
+   shared by the saved recipe page and the edit page. #}
+{% set card = "bg-white rounded-lg shadow-md p-6" %}
+{% set input = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-600 focus:border-transparent" %}
+{% set small_input = "px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-green-600 focus:border-transparent" %}
+{% set number = "flex-shrink-0 w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-semibold text-sm mr-3" %}
+
+{% macro tags(recipe) %}
+<div class="flex flex-wrap gap-2 mb-4">
+  {% for tag in recipe.dietary or [] %}
+  <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">{{ tag }}</span>
+  {% endfor %}
+  {% for tag in recipe.tags or [] %}
+  <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">{{ tag }}</span>
+  {% endfor %}
+  {% if recipe.difficulty %}
+  <span class="px-3 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded-full">{{ recipe.difficulty }}</span>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# Call with a block that shows or edits (name, unit) #}
+{% macro quick_info() %}
+<div class="grid grid-cols-3 gap-4 pt-4 border-t border-gray-200">
+  {% for name, label, unit, icon in [
+    ("prep_time", "Prep", "min", "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"),
+    ("cook_time", "Cook", "min", "M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"),
+    ("servings", "Servings", "", "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"),
+  ] %}
+  <div class="text-center">
+    <svg class="w-6 h-6 mx-auto text-gray-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icon }}"></path>
+    </svg>
+    {{ caller(name, label, unit) }}
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro money(value) %}{{ "$%.2f"|format(value) if value is number else "N/A" }}{% endmacro %}
+
+{% macro cost_nutrition(recipe, show_cost) %}
+{% set costing = recipe.costing or {} %}
+{% set nutrition = (recipe.nutrition or {}).per_serving or {} %}
+<div class="{{ card }}">
+  <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ "Cost & Nutrition" if show_cost else "Nutrition" }}</h3>
+  <div class="grid {{ 'grid-cols-2' if show_cost }} gap-6">
+    {% if show_cost %}
+    <div class="border-r border-gray-200 pr-6">
+      <p class="text-sm text-gray-600 mb-2">Total Cost</p>
+      <p class="text-3xl font-bold text-green-600">{{ money(costing.total_cost if costing.total_cost is defined else costing.recipe_cost) }}</p>
+      <p class="text-sm text-gray-500 mt-1">
+        {{ money(costing.cost_per_serving if costing.cost_per_serving is defined else costing.portion_cost) }} per serving
+      </p>
+    </div>
+    {% endif %}
+    <div>
+      <p class="text-sm text-gray-600 mb-3">Per Serving</p>
+      <div class="space-y-2">
+        {% for key, label, unit in [("calories", "Calories", ""), ("protein", "Protein", "g"), ("carbs", "Carbs", "g"), ("fat", "Fat", "g")] %}
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-600">{{ label }}</span>
+          <span class="font-semibold">{% if nutrition[key] is number %}{{ ("%.1f" if unit else "%.0f")|format(nutrition[key]) }}{{ unit }}{% else %}N/A{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% if costing.out_of_date %}
+  <p class="text-sm text-gray-600 mt-4">Worked out before the recipe was last changed, so these figures may be wrong.</p>
+  {% endif %}
+</div>
+{% endmacro %}
