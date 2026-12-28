@@ -38,6 +38,28 @@
     return row;
   }
 
+  const tagsInput = document.getElementById('tags');
+  const labels = document.getElementById('recipe-labels');
+  // An unchanged box keeps the saved tags, in case one has a comma in it
+  const getTags = () => (tagsInput.value === tagsInput.defaultValue
+    ? recipe.tags : tagsInput.value.split(',').map((tag) => tag.trim()).filter(Boolean));
+  const getDietary = () => Array.from(document.querySelectorAll('[name="dietary"]:checked'), (box) => box.value);
+
+  function showLabels() {
+    const label = (colours) => (text) => {
+      const span = document.createElement('span');
+      span.className = `px-3 py-1 ${colours} text-xs font-medium rounded-full`;
+      span.textContent = text;
+      return span;
+    };
+    const difficulty = document.getElementById('difficulty').value;
+    labels.replaceChildren(
+      ...getDietary().map(label('bg-green-100 text-green-800')),
+      ...getTags().map(label('bg-blue-100 text-blue-800')),
+      ...(difficulty ? [difficulty] : []).map(label('bg-gray-100 text-gray-800')),
+    );
+  }
+
   function showError(message) {
     const toast = document.createElement('p');
     toast.className = 'fill-error px-6 py-3 rounded-lg shadow-lg max-w-sm';
@@ -47,6 +69,12 @@
 
   recipe.ingredients.forEach((ingredient) => addIngredient(ingredient));
   recipe.instructions.forEach((step) => addStep(step));
+
+  showLabels();
+  // Some of these inputs are outside the form's element, so their events don't pass through it
+  Array.from(form.elements).forEach((input) => {
+    if (['dietary', 'difficulty', 'tags'].includes(input.name)) input.addEventListener('input', showLabels);
+  });
 
   document.getElementById('add-ingredient').addEventListener('click', () => {
     addIngredient().querySelector('input').focus();
@@ -68,6 +96,9 @@
     event.preventDefault();
     const body = { version: recipe.version };
     new FormData(form).forEach((value, key) => { body[key] = value; });
+    if (tagsInput.value === tagsInput.defaultValue) delete body.tags;
+    else body.tags = getTags();
+    body.dietary = getDietary();
     form.querySelectorAll('[data-number]').forEach((input) => {
       body[input.name] = input.value === '' ? null : Number(input.value);
     });

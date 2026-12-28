@@ -303,6 +303,28 @@ def test_editing_times_and_servings(create, edit):
     assert (recipe.servings, recipe.costing["out_of_date"]) == (4, True)
 
 
+def test_editing_labels(create, edit, call):
+    recipe_id = create()
+    assert edit("cook", recipe_id, tags=["Quick", " quick ", "", "Winter"], dietary=["keto", "vegan"],
+                difficulty="Hard").status_code == 200
+    recipe = Recipe.find_by_id(recipe_id)
+    assert (recipe.tags, recipe.dietary, recipe.difficulty) == (["Quick", "Winter"], ["vegan", "keto"], "Hard")
+    page = call("cook", "GET", f"/recipes/{recipe_id}/edit").get_data(as_text=True)
+    assert 'value="Quick, Winter"' in page and page.count(" checked") == 2 and page.count(" selected") == 1
+    assert edit("cook", recipe_id, tags=[], dietary=[], difficulty="").status_code == 200
+    recipe = Recipe.find_by_id(recipe_id)
+    assert (recipe.tags, recipe.dietary, recipe.difficulty) == ([], [], None)
+
+
+def test_older_labels_can_be_kept(create, edit, db):
+    recipe_id = create()
+    db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {"dietary": ["Vegan", "halal"], "difficulty": "Expert"}})
+    assert edit("cook", recipe_id, dietary=["halal", "Vegan"], difficulty="Expert").status_code == 200
+    recipe = Recipe.find_by_id(recipe_id)
+    assert (recipe.dietary, recipe.difficulty) == (["Vegan", "halal"], "Expert")
+    assert edit("cook", recipe_id, dietary=["kosher"]).status_code == 400
+
+
 def test_costs_only_show_to_people_who_can_edit(create, call):
     recipe_id = create()
     for who, shown in {"cook": True, "manager": True, "cook2": False, "restaurantmanager": False}.items():
@@ -313,7 +335,9 @@ def test_costs_only_show_to_people_who_can_edit(create, call):
 @pytest.mark.parametrize("changes", [
     {"title": " "}, {"title": 5}, {"title": "x" * 201}, {"ingredients": "x"}, {"ingredients": [5]},
     {"ingredients": [{"name": ""}]}, {"ingredients": [{"name": "x"}] * 201}, {"instructions": "x"},
-    {"instructions": [5]}, {"servings": 0}, {"servings": 1.5}, {"prep_time": "5"}, {"cook_time": True}])
+    {"instructions": [5]}, {"servings": 0}, {"servings": 1.5}, {"prep_time": "5"}, {"cook_time": True},
+    {"tags": "x"}, {"tags": [5]}, {"tags": ["x" * 51]}, {"tags": [str(i) for i in range(21)]},
+    {"dietary": "vegan"}, {"dietary": ["halal"]}, {"dietary": [{}]}, {"difficulty": "Expert"}, {"difficulty": 5}])
 def test_bad_edits_are_refused(create, edit, changes):
     recipe_id = create()
     assert edit("manager", recipe_id, **changes).status_code == 400
