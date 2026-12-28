@@ -45,3 +45,6 @@
 .fill-error { background-color: #dc2626; color: #fff; }
 .fill-info { background-color: #1d4ed8; color: #fff; }
 .fill-warning { background-color: #f59e0b; color: #111827; }
+
+/* Tag search: the box around the input already has a border */
+input#source-tags-input, input#source-tags-input:focus { border: 0; box-shadow: none; }

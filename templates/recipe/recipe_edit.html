@@ -19,18 +19,6 @@
   <div class="{{ cards.card }}">
     <h2 class="text-xl font-semibold text-gray-900 mb-4">Recipe Details</h2>
     <div class="space-y-4">
-      <fieldset>
-        <legend class="block text-sm font-medium text-gray-700 mb-2">Dietary Labels</legend>
-        <div class="space-y-2">
-          {% for option in recipe.dietary_options %}
-          <label class="inline-flex items-center mr-4">
-            <input type="checkbox" name="dietary" value="{{ option }}" form="recipe-edit"{% if option in recipe.dietary %} checked{% endif %} class="rounded text-green-600 focus:ring-green-600">
-            <span class="ml-2 text-sm text-gray-700">{{ option|title }}</span>
-          </label>
-          {% endfor %}
-        </div>
-        <p class="mt-2 text-sm text-gray-500">Make sure these still apply if you change the ingredients.</p>
-      </fieldset>
       <div>
         <label for="difficulty" class="block text-sm font-medium text-gray-700 mb-1">Difficulty Level</label>
         <select id="difficulty" name="difficulty" form="recipe-edit" class="{{ cards.input }}">
@@ -39,11 +27,6 @@
           <option value="{{ option }}"{% if option == recipe.difficulty %} selected{% endif %}>{{ option }}</option>
           {% endfor %}
         </select>
-      </div>
-      <div>
-        <label for="tags" class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-        <input id="tags" name="tags" type="text" value="{{ recipe.tags|join(', ') }}" form="recipe-edit" aria-describedby="tags-help" class="{{ cards.input }}">
-        <p id="tags-help" class="mt-2 text-sm text-gray-500">Put a comma between tags.</p>
       </div>
       {% for name, label, longest in [("cuisine", "Cuisine", 100), ("cookery_method", "Cookery Method", 200), ("shelf_life", "Shelf Life", 200)] %}
       <div>
@@ -75,7 +58,21 @@
         Save
       </button>
     </div>
-    <div id="recipe-labels" class="flex flex-wrap gap-2 mb-4"></div>
+    {# The Recipe Coster's tag box, run by _tags_search.js #}
+    {% set labels = namespace(all=[]) %}
+    {% for name in recipe.dietary %}{% set labels.all = labels.all + [{"name": name, "type": "Dietary"}] %}{% endfor %}
+    {% for name in recipe.tags if name not in recipe.dietary %}{% set labels.all = labels.all + [{"name": name}] %}{% endfor %}
+    <div class="mb-4">
+      <label for="source-tags-input" class="block text-sm font-medium text-gray-700 mb-1">Tags and dietary labels</label>
+      <div class="relative">
+        <div id="source-tag-container" class="flex flex-wrap items-center border border-gray-300 rounded-lg px-1 focus-within:border-amber-600 transition-colors">
+          <input id="source-tags-input" type="text" autocomplete="off" maxlength="64" placeholder="Add tags..." aria-describedby="tags-help" class="flex-1 focus:outline-none focus:ring-0 px-2 py-1 bg-transparent text-gray-900">
+          <input id="source-tags-hidden" type="hidden" value="{{ labels.all|tojson|forceescape }}">
+        </div>
+        <div id="source-tag-suggestions" class="absolute z-10 left-0 right-0 border border-gray-300 bg-white mt-1 max-h-40 overflow-auto hidden shadow-lg" role="listbox" aria-label="Tag suggestions"></div>
+      </div>
+      <p id="tags-help" class="mt-2 text-sm text-gray-500">Type to search, then choose one. If it isn't in the list, press Enter to add it. Make sure dietary labels still apply if you change the ingredients.</p>
+    </div>
     {% call(name, label, unit) cards.quick_info() %}
     <input id="{{ name }}" name="{{ name }}" type="number" step="1" min="{{ 1 if name == 'servings' else 0 }}" max="10000" value="{{ recipe[name] }}" data-number class="{{ cards.small_input }} w-16 text-center">
     <label for="{{ name }}" class="block text-xs text-gray-500">{{ label }}{% if unit %} ({{ unit }}){% endif %}</label>
@@ -144,5 +141,6 @@
 </template>
 <div class="fixed bottom-4 right-4 z-50" role="alert" id="recipe-error"></div>
 <script type="application/json" id="recipe-data" nonce="{{ csp_nonce() }}">{{ recipe|tojson }}</script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/components/tags/_tags_search.js') }}" defer></script>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/recipe/recipe_edit.js') }}" defer></script>
 {% endblock %}

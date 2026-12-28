@@ -47,7 +47,7 @@ SERVICE_PRIORITY = 100
 RANKS = {"DPM": 1, "MGT": 2, "SRM": 3, "EXE": 4}
 SENIOR = RANKS["SRM"]
 MAX_ROWS = 200
-MAX_TAGS, MAX_TAG_LENGTH = 20, 50  # as in the recipe generator
+MAX_TAGS, MAX_TAG_LENGTH = 20, 64  # the longest name in the tag list (Tag model)
 
 # field -> (label, longest)
 TEXT_FIELDS = {
@@ -264,7 +264,6 @@ class RecipesService:
             "title": recipe.title or recipe.name or "",
             "tags": list(recipe.tags or []),
             "dietary": list(recipe.dietary or []),
-            "dietary_options": _options(DIETARY, recipe.dietary or []),
             "difficulty": recipe.difficulty or "",
             "difficulty_options": _options(DIFFICULTIES, [recipe.difficulty or ""]),
             "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],

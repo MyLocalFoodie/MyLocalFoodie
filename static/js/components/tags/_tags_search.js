@@ -254,9 +254,13 @@
 
   function onKeydown(e) {
     if (e.key === "Enter" && inputEl.value.trim()) {
-      // Enter creates a freeform tag if not already selected
+      // Enter uses the listed tag of that name, or creates a freeform one
       const name = inputEl.value.trim();
-      if (!hasTag(name)) addTag({ name });
+      const listed = [...menuEl.querySelectorAll("[data-name]")]
+        .find((li) => li.dataset.name.toLowerCase() === name.toLowerCase());
+      if (listed) listed.click();
+      else addTag({ name });
+      clearTimeout(debounceTimer);
       inputEl.value = "";
       closeMenu();
       e.preventDefault();
