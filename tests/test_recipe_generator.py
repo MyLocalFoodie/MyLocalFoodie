@@ -126,8 +126,10 @@ def test_unusable_model_output_is_a_502(client, body, monkeypatch, change):
     assert client.post(URL, json=body).status_code == 502
 
 
-def test_save_stores_recipe_under_the_signed_in_user(client, body):
+def test_save_stores_recipe_under_the_signed_in_user(client, body, monkeypatch):
+    from mongoengine import get_db
     from app.models.recipe.recipe_models import Recipe
+    monkeypatch.setattr("app.services.recipes.recipes_services._get_db", get_db)  # the page looks up staff
     recipe = client.post(URL, json=body).get_json()
     recipe["payroll_id"] = "SOMEONE-ELSE"
     response = client.post(URL + "/save", json={"recipe": recipe, "user_id": "SOMEONE-ELSE"})

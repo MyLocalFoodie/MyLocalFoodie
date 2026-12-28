@@ -1,0 +1,304 @@
+"""
+Recipes: who can edit them, and take them off each list.
+
+Everyone signed in can see every recipe in the global list. A new recipe appears in
+its author's My recipes, their venue's list and the global list.
+
+| Action                      | Who                                    | What changes                       |
+|-----------------------------|----------------------------------------|------------------------------------|
+| Edit                        | The author                             | All three lists                    |
+| Edit                        | A manager of a more junior author      | Venue and global lists. The author |
+|                             |                                        | keeps their own version, and gets  |
+|                             |                                        | the edited one as a new copy       |
+| Remove from My recipes      | The author                             | Only My recipes                    |
+| Remove from the venue list  | Executive and senior management (EXE   | Only the venue's list              |
+|                             | and SRM: sous chefs up), own venue     |                                    |
+| Remove from the global list | Nobody                                 |                                    |
+
+A manager is someone at a higher role level than the author: in the recipe's work area
+for MGT, DPM and SDM, or anywhere in the recipe's venue for EXE and SRM.
+
+The lists share one record, because the venue and global versions are always the same.
+When a manager edits it, the author's version is first saved as a separate personal copy.
+"""
+from __future__ import annotations
+
+import re
+from html import escape
+from html.parser import HTMLParser
+from typing import Any, Dict, List, Optional
+
+from app.models.recipe.recipe_models import Recipe
+from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
+
+SERVICE_NAMESPACE = "recipes"
+SERVICE_PRIORITY = 100
+
+# Role levels from lowest to highest. Any other level ranks as an employee.
+RANKS = {"SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
+SENIOR = RANKS["SRM"]
+MAX_ROWS = 200
+
+# field -> (label, longest)
+TEXT_FIELDS = {
+    "title": ("Name", 200), "description": ("Description", 5000), "cuisine": ("Cuisine", 100),
+    "cookery_method": ("Cookery method", 200), "storage": ("Storage", 2000), "shelf_life": ("Shelf life", 200),
+}
+STAFF_FIELDS = {
+    "_id": 0, "payroll_id": 1, "role_id": 1, "venue_id": 1, "work_area_id": 1,
+    "first_name": 1, "last_name": 1, "preferred_name": 1,
+}
+
+
+class NotAllowedError(Exception):
+    """The signed-in user may not do this."""
+
+
+class ChangedError(Exception):
+    """Someone else changed the recipe after it was opened for editing."""
+
+
+class _LineExtractor(HTMLParser):
+    """Collect the text of an HTML fragment, one line per block element."""
+    BLOCKS = {"div", "p", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.text = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.BLOCKS:
+            self.text += "\n"
+
+    def handle_endtag(self, tag):
+        if tag in self.BLOCKS:
+            self.text += "\n"
+
+    def handle_data(self, data):
+        self.text += data
+
+
+def _lines(text: str) -> List[str]:
+    # The Coster's editor adds zero-width spaces to hold the cursor
+    lines = (" ".join(line.split()) for line in text.replace("\u200b", "").split("\n"))
+    return [line for line in lines if line]
+
+
+def html_to_lines(html: str) -> List[str]:
+    """Turn the Recipe Coster's instruction HTML into plain text lines."""
+    parser = _LineExtractor()
+    parser.feed(html)
+    parser.close()
+    return _lines(parser.text)
+
+
+def can_view(recipe: Recipe, payroll_id: Optional[str]) -> bool:
+    """Everyone can see a recipe, except an author's own version of one."""
+    return not recipe.personal_copy or bool(payroll_id and recipe.payroll_id == payroll_id)
+
+
+def _rank(person: Dict[str, Any]) -> int:
+    return RANKS.get(((person.get("role_id") or "").split("-") + [""])[1], 0)
+
+
+def _text(value: Any, label: str, longest: int) -> str:
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be text")
+    if len(value.strip()) > longest:
+        raise ValueError(f"{label} can be up to {longest} characters")
+    return value.strip()
+
+
+def _version(recipe: Recipe) -> str:
+    # MongoDB keeps milliseconds
+    return recipe.updated_at.isoformat(timespec="milliseconds") if recipe.updated_at else ""
+
+
+def _instruction_lines(instructions: Any) -> List[str]:
+    lines: List[str] = []
+    for item in instructions or []:
+        if isinstance(item.get("content"), str):
+            lines += html_to_lines(item["content"])
+        else:
+            lines += [" ".join(str(item.get("step") or "").split())]
+    return [line for line in lines if line]
+
+
+def _shown(ingredient: Dict[str, Any]) -> Dict[str, str]:
+    """An ingredient as edited. The Recipe Coster saves qty, ru and comments."""
+    def first(*keys: str) -> str:
+        return next((str(ingredient[k]) for k in keys if ingredient.get(k) not in (None, "")), "")
+    return {"name": first("name"), "quantity": first("quantity", "qty"),
+            "unit": first("unit", "ru"), "notes": first("notes", "comments")}
+
+
+class RecipesService:
+    """Changing recipes, for one signed-in person."""
+
+    def __init__(self, payroll_id: Optional[str]):
+        self.users = _get_db()[USERS_COLLECTION]
+        # Loaded each time, so a role change or deactivation applies straight away
+        viewer = self.users.find_one(
+            {"payroll_id": payroll_id, "status": {"$ne": "inactive"}}, STAFF_FIELDS) if payroll_id else None
+        if not viewer:
+            raise NotAllowedError("Your account isn't linked to an active staff record")
+        self.viewer = viewer
+
+    # ----- Rules -----
+    def is_author(self, recipe: Recipe) -> bool:
+        return recipe.payroll_id == self.viewer["payroll_id"]
+
+    def permissions(self, recipe: Recipe) -> Dict[str, bool]:
+        return {
+            "edit": self.is_author(recipe) or self._manages(recipe),
+            "remove_mine": self.is_author(recipe) and not recipe.removed_by_author,
+            "remove_venue": self._in_venue_list(recipe) and _rank(self.viewer) >= SENIOR,
+        }
+
+    def _in_venue_list(self, recipe: Recipe) -> bool:
+        """Whether the recipe is in the viewer's own venue's list."""
+        return bool(recipe.venue_id and recipe.venue_id == self.viewer.get("venue_id")
+                    and not recipe.removed_from_venue and not recipe.personal_copy)
+
+    def _manages(self, recipe: Recipe) -> bool:
+        rank = _rank(self.viewer)
+        if not rank or not recipe.payroll_id or not self._in_venue_list(recipe):
+            return False
+        if rank < SENIOR and (
+                not recipe.work_area_id or recipe.work_area_id != self.viewer.get("work_area_id")):
+            return False
+        author = self.users.find_one({"payroll_id": recipe.payroll_id}, STAFF_FIELDS)
+        return bool(author) and rank > _rank(author)
+
+    def _get(self, recipe_id: str) -> Recipe:
+        recipe = Recipe.objects(recipe_id=recipe_id).first()
+        # Someone's own version gets the same answer as a recipe that doesn't exist
+        if not recipe or not can_view(recipe, self.viewer["payroll_id"]):
+            raise LookupError("This recipe no longer exists")
+        return recipe
+
+    # ----- Removing -----
+    def remove_from_mine(self, recipe_id: str) -> None:
+        recipe = self._get(recipe_id)
+        if not self.is_author(recipe):
+            raise NotAllowedError("You can only remove your own recipes from My recipes")
+        Recipe.objects(pk=recipe.pk).update_one(set__removed_by_author=True)
+
+    def remove_from_venue(self, recipe_id: str) -> None:
+        recipe = self._get(recipe_id)
+        if not self.permissions(recipe)["remove_venue"]:
+            raise NotAllowedError("Only senior management can remove recipes from their own venue's list")
+        Recipe.objects(pk=recipe.pk).update_one(set__removed_from_venue=True)
+
+    # ----- Editing -----
+    def to_form(self, recipe: Recipe) -> Dict[str, Any]:
+        """What the edit page shows, in the form that update_recipe takes back."""
+        return {
+            "recipe_id": recipe.recipe_id,
+            "version": _version(recipe),
+            **{field: getattr(recipe, field) or "" for field in TEXT_FIELDS},
+            "title": recipe.title or recipe.name or "",
+            "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],
+            "instructions": "\n".join(_instruction_lines(recipe.instructions)),
+        }
+
+    def update_recipe(self, recipe_id: str, data: Any) -> Dict[str, Any]:
+        recipe = self._get(recipe_id)
+        if not self.permissions(recipe)["edit"]:
+            raise NotAllowedError("You can't edit this recipe")
+        if not isinstance(data, dict):
+            raise ValueError("Missing recipe details")
+        # Ingredients are matched to the saved ones by position, so both must be the same version
+        if data.get("version") != _version(recipe):
+            raise ChangedError("Someone else has changed this recipe. Reload the page and try again.")
+
+        changes: Dict[str, Any] = {
+            field: _text(data[field], *limits) for field, limits in TEXT_FIELDS.items() if field in data}
+        if "title" in changes:
+            if not changes["title"]:
+                raise ValueError("Enter a name")
+            changes["name"] = changes["title"]
+        if "ingredients" in data:
+            changes.update(self._ingredients(recipe, data["ingredients"]))
+        if "instructions" in data:
+            changes["instructions"] = self._instructions(recipe, data["instructions"])
+
+        # Nothing to keep if the author removed it, or if this is already someone else's version
+        if (not self.is_author(recipe) and not recipe.removed_by_author
+                and recipe.edited_by in (None, recipe.payroll_id)):
+            self._keep_authors_version(recipe)
+        for field, value in changes.items():
+            setattr(recipe, field, value)
+        recipe.edited_by = self.viewer["payroll_id"]
+        recipe.edited_by_name = " ".join(filter(None, [
+            self.viewer.get("preferred_name") or self.viewer.get("first_name"), self.viewer.get("last_name")]))
+        recipe.save()
+        return {"recipe_id": recipe.recipe_id}
+
+    @staticmethod
+    def _keep_authors_version(recipe: Recipe) -> None:
+        saved = recipe.to_mongo().to_dict()
+        copy = Recipe.from_dict({**saved, "recipe_id": None})
+        copy.personal_copy = True
+        copy.save()
+
+    @staticmethod
+    def _ingredients(recipe: Recipe, rows: Any) -> Dict[str, Any]:
+        """The new ingredients. Costs that no longer apply are dropped, and the costing marked."""
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError("Ingredients must be a list")
+        if len(rows) > MAX_ROWS:
+            raise ValueError(f"Recipes can have up to {MAX_ROWS} ingredients")
+        saved = [dict(item) for item in recipe.ingredients or []]
+        from_coster = any("qty" in item for item in saved)
+        result, recost, used = [], False, set()
+        for row in rows:
+            new = {key: _text(row.get(key), f"Ingredient {key}", 500 if key == "notes" else 200)
+                   for key in ("name", "quantity", "unit", "notes")}
+            if not new["name"]:
+                raise ValueError("Enter a name for each ingredient")
+            index = row.get("row")
+            known = type(index) is int and 0 <= index < len(saved) and index not in used
+            if known:
+                used.add(index)
+            item = saved[index] if known else {}
+            old = _shown(item)
+            changed = {key for key in new if new[key] != old[key]}
+            coster_keys = "qty" in item if known else from_coster
+            names = dict(quantity="qty", unit="ru", notes="comments") if coster_keys else {}
+            for key in changed:
+                value: Any = new[key]
+                if key == "quantity" and re.fullmatch(r"\d{1,9}(\.\d{1,6})?", value):
+                    value = float(value) if "." in value else int(value)
+                item[names.get(key, key)] = value
+            if changed - {"notes"}:
+                recost = True
+                item.pop("cost", None)
+                item.pop("subtotal", None)
+                if changed & {"name", "unit"}:
+                    for key in ("supplier", "pu", "su", "suc", "ruc"):
+                        item.pop(key, None)
+                elif isinstance(item.get("ruc"), (int, float)) and isinstance(item.get("qty"), (int, float)):
+                    item["subtotal"] = round(item["ruc"] * item["qty"], 4)
+            result.append(item)
+        changes: Dict[str, Any] = {"ingredients": result}
+        if recipe.costing and (recost or len(used) != len(saved)):
+            changes["costing"] = {**recipe.costing, "out_of_date": True}
+        return changes
+
+    @staticmethod
+    def _instructions(recipe: Recipe, text: Any) -> List[Dict[str, Any]]:
+        """One step per line, saved in the recipe's own format."""
+        lines = _lines(_text(text, "Instructions", 50000))
+        saved = [dict(item) for item in recipe.instructions or []]
+        if lines == _instruction_lines(saved):
+            return saved  # keeps the Recipe Coster's bold and headings
+        if any("content" in item for item in saved):
+            return [{"content": "".join(f"<div>{escape(line)}</div>" for line in lines)}] if lines else []
+        steps = {" ".join(str(item.get("step") or "").split()): item for item in saved}
+        return [steps.get(line, {"step": line}) for line in lines]
+
+
+SERVICE_EXPORTS = {"RecipesService": RecipesService}

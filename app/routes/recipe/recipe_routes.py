@@ -14,11 +14,12 @@ This module provides:
 Route Structure:
     GET  /recipes/search         -> Recipe search page
     GET  /recipes/<recipe_id>    -> Recipe detail page
+    GET  /recipes/<recipe_id>/edit -> Edit page
 """
-from html.parser import HTMLParser
-
 from flask import Blueprint, render_template, session, redirect, url_for, abort
 import logging
+
+from app.services.recipes.recipes_services import NotAllowedError, RecipesService, can_view, html_to_lines
 
 # ============================================================================
 # Blueprint Metadata (for routes registry auto-discovery)
@@ -47,40 +48,6 @@ recipe_bp = Blueprint(
 )
 
 # ============================================================================
-# Helpers
-# ============================================================================
-
-class _LineExtractor(HTMLParser):
-    """Collect the text of an HTML fragment, one line per block element."""
-    BLOCKS = {"div", "p", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6"}
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.text = ""
-
-    def handle_starttag(self, tag, attrs):
-        if tag in self.BLOCKS:
-            self.text += "\n"
-
-    def handle_endtag(self, tag):
-        if tag in self.BLOCKS:
-            self.text += "\n"
-
-    def handle_data(self, data):
-        self.text += data
-
-
-def html_to_lines(html):
-    """Turn the Recipe Coster's instruction HTML into plain text lines."""
-    parser = _LineExtractor()
-    parser.feed(html)
-    parser.close()
-    # The Coster's editor adds zero-width spaces to hold the cursor
-    lines = (" ".join(line.split()) for line in parser.text.replace("\u200b", "").split("\n"))
-    return [line for line in lines if line]
-
-
-# ============================================================================
 # Routes
 # ============================================================================
 
@@ -98,81 +65,75 @@ def recipe_search():
         Rendered template: templates/recipe/recipe_search/search.html
 
     Authentication:
-        - Public access allowed for global tab
-        - Authentication required for "mine" and "venue" tabs
+        - Signed-out visitors are sent to the login page
     """
+    if 'user' not in session:
+        return redirect(url_for('auth_bp.login'))
+
     logger.debug("Rendering recipe search page")
     return render_template('recipe/recipe_search/search.html')
+
+
+def _find_recipe(recipe_id):
+    """The recipe, or a 404 if it doesn't exist or is someone else's own version."""
+    from app.models.recipe.recipe_models import Recipe
+
+    recipe = Recipe.find_by_id(recipe_id)
+    if not recipe or not can_view(recipe, session['user'].get('payroll_id')):
+        abort(404)
+    return recipe
+
+
+def _recipes_service():
+    """The signed-in person's RecipesService, or None without an active staff record."""
+    try:
+        return RecipesService(session['user'].get('payroll_id'))
+    except NotAllowedError:
+        return None
 
 
 @recipe_bp.route('/<recipe_id>')
 def recipe_detail(recipe_id):
     """
-    Recipe detail page route.
+    Recipe detail page: the full recipe, and what the signed-in person can do with it.
 
-    Displays full recipe information including:
-    - Recipe name, description, and image
-    - Ingredients list with quantities
-    - Step-by-step instructions
-    - Dietary information and tags
-    - Venue attribution
-
-    Args:
-        recipe_id (str): Unique recipe identifier
-
-    Returns:
-        Rendered template: templates/recipe/recipe_detail.html
-        404 if recipe not found
-
-    Authentication:
-        - Public recipes: No authentication required
-        - Private recipes: Authentication required, access control enforced
+    Signed-out visitors are sent to the login page.
     """
-    try:
-        # Import Recipe model
-        from app.models.recipe.recipe_models import Recipe
+    if 'user' not in session:
+        return redirect(url_for('auth_bp.login'))
 
-        # Fetch recipe from database
-        recipe = Recipe.find_by_id(recipe_id)
-
-        if not recipe:
-            logger.warning(f"Recipe not found: {recipe_id}")
-            abort(404)
-
-        # Get current user for permission checks
-        user = None
-        if 'user' in session:
-            user = session.get('user')
-
-        # Convert to dict (use public dict for non-owners)
-        if user and recipe.can_edit(user):
-            recipe_data = recipe.to_dict()
+    recipe = _find_recipe(recipe_id)
+    service = _recipes_service()
+    recipe_data = recipe.to_public_dict()
+    instructions = []
+    for item in recipe_data.get("instructions") or []:
+        if isinstance(item.get("content"), str):
+            lines = html_to_lines(item["content"])
+            if lines:
+                instructions.append({"lines": lines})
         else:
-            recipe_data = recipe.to_public_dict()
+            instructions.append(item)
+    recipe_data["instructions"] = instructions
 
-        instructions = []
-        for item in recipe_data.get("instructions") or []:
-            if isinstance(item.get("content"), str):
-                lines = html_to_lines(item["content"])
-                if lines:
-                    instructions.append({"lines": lines})
-            else:
-                instructions.append(item)
-        recipe_data["instructions"] = instructions
+    return render_template(
+        'recipe/recipe_detail.html',
+        recipe=recipe_data,
+        can=service.permissions(recipe) if service else {},
+    )
 
-        logger.debug(f"Rendering recipe detail for recipe_id: {recipe_id}")
 
-        # Check if recipe detail template exists
-        # If not, we'll need to create it
-        return render_template(
-            'recipe/recipe_detail.html',
-            recipe=recipe_data,
-            user=user
-        )
+@recipe_bp.route('/<recipe_id>/edit')
+def recipe_edit(recipe_id):
+    """Edit page, for people who may edit this recipe."""
+    if 'user' not in session:
+        return redirect(url_for('auth_bp.login'))
 
-    except Exception as e:
-        logger.error(f"Error loading recipe detail for {recipe_id}: {e}")
-        abort(500)
+    recipe = _find_recipe(recipe_id)
+    service = _recipes_service()
+    if not service or not service.permissions(recipe)["edit"]:
+        abort(403)
+    return render_template(
+        'recipe/recipe_edit.html', recipe=service.to_form(recipe), is_author=service.is_author(recipe))
 
 
 # ============================================================================

@@ -11,7 +11,7 @@ Models support:
 - MongoEngine Document patterns
 - Auto-registration via MODEL_CLASSES
 - Dual-write to 'recipes' and 'global_recipes' collections
-- Permission-based editing (can_edit)
+- My, venue and global lists (in_list)
 - Comprehensive search and query methods
 """
 
@@ -31,6 +31,7 @@ from mongoengine import (
     DateTimeField,
     BooleanField,
     IntField,
+    Q,
     signals,
 )
 
@@ -222,7 +223,8 @@ class Recipe(Document):
     Supports dual-write to 'recipes' (primary) and 'global_recipes' collections.
 
     Features:
-    - Permission-based editing via can_edit()
+    - My, venue and global lists via in_list(); who may change a recipe is
+      decided in app/services/recipes/recipes_services.py
     - User context population from Flask g or session
     - Comprehensive search with multiple filters
     - Automatic timestamp management
@@ -250,11 +252,6 @@ class Recipe(Document):
         venue_id: Venue identifier
         venue_name: Venue name
         created_by: Creator name
-
-    Business Rules:
-        - System admins can edit all recipes
-        - Users can edit their own recipes (payroll_id match)
-        - Venue managers can edit venue recipes
     """
 
     meta = {
@@ -329,6 +326,13 @@ class Recipe(Document):
     preffered_name = StringField()
     preferred_name = StringField()
     costing = DictField()
+
+    # lists: one record is shared by the author's, venue's and global lists
+    removed_by_author = BooleanField()    # no longer in the author's My recipes
+    removed_from_venue = BooleanField()   # no longer in the venue's list
+    personal_copy = BooleanField()        # the author's own version, only in My recipes
+    edited_by = StringField()             # payroll ID of the last person to edit it
+    edited_by_name = StringField()
 
     # ---------- parity helpers ----------
     @staticmethod
@@ -429,6 +433,8 @@ class Recipe(Document):
             "preffered_name": self.preffered_name or self.preferred_name,
             "preferred_name": self.preferred_name or self.preffered_name,
             "costing": self.costing or {},
+            "personal_copy": bool(self.personal_copy),
+            "edited_by_name": self.edited_by_name,
         }
 
     def to_public_dict(self) -> Dict[str, Any]:
@@ -477,6 +483,9 @@ class Recipe(Document):
 
         # Persist to primary collection via MongoEngine
         super().save(*args, **kwargs)
+
+        if self.personal_copy:
+            return self.recipe_id
 
         # Dual-write to global_recipes for compatibility
         try:
@@ -534,7 +543,8 @@ class Recipe(Document):
                 except Exception:
                     pass
 
-            if user:
+            # Someone editing another person's recipe doesn't become part of its attribution
+            if user and self.payroll_id in (None, "", user.get("payroll_id")):
                 self.linking_id = self.linking_id or user.get("linking_id")
                 self.payroll_id = self.payroll_id or user.get("payroll_id")
                 self.venue_id = self.venue_id or user.get("venue_id")
@@ -549,33 +559,19 @@ class Recipe(Document):
         except Exception as e:
             logger.warning(f"Could not populate user details: {e}")
 
-    # ---------- permissions ----------
-    def can_edit(self, user: Optional[Dict[str, Any]]) -> bool:
+    # ---------- lists ----------
+    @staticmethod
+    def in_list(name: str, owner_id: Optional[str] = None) -> Q:
         """
-        Check if user has permission to edit this recipe.
-
-        Args:
-            user: User dict with role_id, payroll_id, venue_id
-
-        Returns:
-            True if user can edit, False otherwise
-
-        Business Rules:
-            - System admins can edit all recipes
-            - Users can edit their own recipes (payroll_id match)
-            - Venue managers (role contains 'MGT' or 'management') can edit venue recipes
+        Filter for one of the three recipe lists: "global", "venue" (owner_id is the
+        venue_id) or "mine" (owner_id is the payroll_id).
         """
-        if not user:
-            return False
-        if user.get("role_id") == "system_admin":
-            return True
-        if user.get("payroll_id") == self.payroll_id:
-            return True
-        if self.venue_id and user.get("venue_id") == self.venue_id:
-            role_id = user.get("role_id", "") or ""
-            if "MGT" in role_id or "management" in role_id.lower():
-                return True
-        return False
+        if name == "mine":
+            return Q(payroll_id=owner_id, removed_by_author__ne=True)
+        shared = Q(personal_copy__ne=True)
+        if name == "venue":
+            return shared & Q(venue_id=owner_id, removed_from_venue__ne=True)
+        return shared
 
     # ---------- queries (parity APIs) ----------
     @staticmethod

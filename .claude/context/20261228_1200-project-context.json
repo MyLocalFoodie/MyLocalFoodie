@@ -3,8 +3,8 @@
   "baseline_commit": "9c38292",
   "tests": {"passed": 1098, "failed": 0},
   "production_ready": false,
-  "blockers": ["secrets tracked in git", "recipe endpoints readable without login", "no CI", "no rate limiting", "no deployment"],
+  "blockers": ["secrets tracked in git", "no CI", "no rate limiting", "no deployment"],
   "resource_pages": {"total": 55, "missing": 37},
-  "next": ["replace keys and untrack .env", "secure recipe endpoints and fix 404", "add CI", "load Maestro library and test real AI", "rate limiting", "staging deployment", "resource content", "remove old chatbot code and refresh CLAUDE.md"],
+  "next": ["replace keys and untrack .env", "add CI", "load Maestro library and test real AI", "rate limiting", "staging deployment", "resource content", "remove old chatbot code and refresh CLAUDE.md"],
   "assessment": ".claude/assessments/2026-12-28_12-00-assessment.md"
 }
