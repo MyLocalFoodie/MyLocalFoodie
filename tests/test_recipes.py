@@ -1,4 +1,6 @@
 """Recipes: the My, venue and global lists, and who can edit or remove a recipe."""
+from datetime import datetime
+
 import mongomock
 import pytest
 from mongoengine import connect, disconnect
@@ -232,6 +234,31 @@ def test_saving_the_form_unchanged_changes_no_content(create, edit, flask_app, c
         assert getattr(after, field) == getattr(before, field)
     # The form is now out of date
     assert call("cook", "PUT", f"{API}/{recipe_id}", json=form).status_code == 409
+
+
+@pytest.mark.parametrize("who", ["cook", "manager"])
+def test_two_people_saving_at_once(create, edit, db, monkeypatch, who):
+    """The other save lands after this one has checked the version."""
+    recipe_id = create()
+    save = Recipe.save
+
+    def save_second(self, *args, **kwargs):
+        if self.recipe_id == recipe_id:
+            db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {
+                "title": "First", "updated_at": datetime(2030, 1, 1)}})
+        return save(self, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Recipe, "save", save_second)
+        assert edit(who, recipe_id, title="Second").status_code == 409
+    assert [r.title for r in Recipe.objects] == ["First"]
+    assert [r["title"] for r in db.global_recipes.find()] == ["Pasta"]
+
+
+def test_recipe_without_an_update_time_can_be_edited(db, call):
+    db.recipes.insert_one({"recipe_id": "old", "title": "Old", "payroll_id": "cook", "venue_id": "V1"})
+    assert call("cook", "PUT", f"{API}/old", json={"version": "", "title": "New"}).status_code == 200
+    assert Recipe.find_by_id("old").title == "New"
 
 
 def test_instructions_are_saved_in_the_recipes_own_format(create, edit, db):

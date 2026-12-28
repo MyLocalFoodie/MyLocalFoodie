@@ -28,6 +28,8 @@ from html import escape
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional
 
+from mongoengine.errors import SaveConditionError
+
 from app.models.recipe.recipe_models import Recipe
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
@@ -56,6 +58,9 @@ class NotAllowedError(Exception):
 
 class ChangedError(Exception):
     """Someone else changed the recipe after it was opened for editing."""
+
+    def __init__(self):
+        super().__init__("Someone else has changed this recipe. Reload the page and try again.")
 
 
 class _LineExtractor(HTMLParser):
@@ -212,7 +217,7 @@ class RecipesService:
             raise ValueError("Missing recipe details")
         # Ingredients are matched to the saved ones by position, so both must be the same version
         if data.get("version") != _version(recipe):
-            raise ChangedError("Someone else has changed this recipe. Reload the page and try again.")
+            raise ChangedError()
 
         changes: Dict[str, Any] = {
             field: _text(data[field], *limits) for field, limits in TEXT_FIELDS.items() if field in data}
@@ -225,24 +230,32 @@ class RecipesService:
         if "instructions" in data:
             changes["instructions"] = self._instructions(recipe, data["instructions"])
 
+        opened_at, own_version = recipe.updated_at, None
         # Nothing to keep if the author removed it, or if this is already someone else's version
         if (not self.is_author(recipe) and not recipe.removed_by_author
                 and recipe.edited_by in (None, recipe.payroll_id)):
-            self._keep_authors_version(recipe)
+            own_version = self._keep_authors_version(recipe)
         for field, value in changes.items():
             setattr(recipe, field, value)
         recipe.edited_by = self.viewer["payroll_id"]
         recipe.edited_by_name = " ".join(filter(None, [
             self.viewer.get("preferred_name") or self.viewer.get("first_name"), self.viewer.get("last_name")]))
-        recipe.save()
+        try:
+            # Checked again as part of the save, in case someone else has saved since the check above
+            recipe.save(save_condition={"updated_at": opened_at})
+        except SaveConditionError:
+            if own_version:
+                own_version.delete()
+            raise ChangedError() from None
         return {"recipe_id": recipe.recipe_id}
 
     @staticmethod
-    def _keep_authors_version(recipe: Recipe) -> None:
+    def _keep_authors_version(recipe: Recipe) -> Recipe:
         saved = recipe.to_mongo().to_dict()
         copy = Recipe.from_dict({**saved, "recipe_id": None})
         copy.personal_copy = True
         copy.save()
+        return copy
 
     @staticmethod
     def _ingredients(recipe: Recipe, rows: Any) -> Dict[str, Any]:
