@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from bson import ObjectId
 
-from app.models.tags.tags_models import Tag
+from app.models.tags.tags_models import Tag, lower_case_tags
 
 logger = logging.getLogger(__name__)
 
@@ -134,15 +134,15 @@ def _choice(value: Any, label: str, allowed) -> Any:
 
 def dietary_labels(value: Any) -> List[str]:
     """Dietary names from the tag list, or new ones in the same format, without repeats."""
-    labels: Dict[str, str] = {}
+    labels = []
     for item in _list(value, "Dietary labels", 0, MAX_DIETARY):
         tag = Tag(name=_text(item, "Dietary label", 64))
         try:
             tag.clean()
         except ValueError as exc:
             raise RecipeRequestError(f"{tag.name} is not a valid dietary label") from exc
-        labels.setdefault(tag.name.lower(), tag.name)
-    return list(labels.values())
+        labels.append(tag.name)
+    return lower_case_tags(labels)
 
 
 def _macros(value: Any, label: str) -> Dict[str, float]:
@@ -360,7 +360,7 @@ class RecipeGeneratorService:
             "title": _text(recipe.get("title"), "Title", 200),
             "description": _text(recipe.get("description"), "Description", 2000),
             "dietary_info": dietary_labels(recipe.get("dietary_info")),
-            "tags": [_text(t, "Tag", 50) for t in _list(recipe.get("tags"), "Tags", 0, 20)],
+            "tags": lower_case_tags(_text(t, "Tag", 50) for t in _list(recipe.get("tags"), "Tags", 0, 20)),
             "cuisine": _choice(cuisine, "Cuisine", CUISINES) if cuisine else None,
             "difficulty": _choice(recipe.get("difficulty"), "Difficulty", DIFFICULTIES),
             "prep_time": int(_number(recipe.get("prep_time"), "Prep time", 0, 10080)),

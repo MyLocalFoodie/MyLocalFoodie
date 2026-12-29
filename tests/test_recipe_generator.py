@@ -113,10 +113,16 @@ def test_any_dietary_requirement_can_be_asked_for(client, body, monkeypatch):
                         staticmethod(lambda prompt: prompts.append(json.loads(prompt)) or copy.deepcopy(DRAFT)))
     body["dietary_requirements"] = ["Halal", " No  onion ", "halal"]
     recipe = client.post(URL, json=body).get_json()
-    assert recipe["dietary_info"] == prompts[0]["dietary_requirements"] == ["Halal", "No onion"]
+    assert recipe["dietary_info"] == prompts[0]["dietary_requirements"] == ["halal", "no onion"]
     saved = client.post(URL + "/save", json={"recipe": recipe}).get_json()
     from app.models.recipe.recipe_models import Recipe
-    assert Recipe.find_by_id(saved["recipe_id"]).dietary == ["Halal", "No onion"]
+    assert Recipe.find_by_id(saved["recipe_id"]).dietary == ["halal", "no onion"]
+
+
+def test_tags_from_the_model_are_lower_case(client, body, monkeypatch):
+    monkeypatch.setattr(svc.RecipeGeneratorService, "_call_model",
+                        staticmethod(lambda prompt: {**copy.deepcopy(DRAFT), "tags": ["Weeknight", "weeknight", "Pasta"]}))
+    assert client.post(URL, json=body).get_json()["tags"] == ["weeknight", "pasta"]
 
 
 def test_page_searches_dietary_tags_only(client):
@@ -129,9 +135,10 @@ def test_dietary_search_leaves_out_other_tags(client):
     from app.models.tags.tags_models import Tag
     Tag(name="Vegan", type="Dietary").save()
     Tag(name="Vegan Fusion", type="Cuisine").save()
+    Tag._get_collection().update_one({"name": "vegan"}, {"$set": {"name": "Vegan"}})  # as older ones were saved
     found = client.get("/api/v1/tags_search/suggest?query=veg&type=Dietary").get_json()
     Tag.drop_collection()
-    assert [tag["name"] for tag in found] == ["Vegan"]
+    assert [tag["name"] for tag in found] == ["vegan"]
 
 
 def test_generate_rejects_non_object(client):

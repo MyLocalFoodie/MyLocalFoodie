@@ -311,7 +311,7 @@ def test_editing_labels(create, edit, call):
     assert edit("cook", recipe_id, tags=["Quick", " quick ", "", "Winter"], dietary=["keto", "vegan"],
                 difficulty="Hard").status_code == 200
     recipe = Recipe.find_by_id(recipe_id)
-    assert (recipe.tags, recipe.dietary, recipe.difficulty) == (["Quick", "Winter"], ["keto", "vegan"], "Hard")
+    assert (recipe.tags, recipe.dietary, recipe.difficulty) == (["quick", "winter"], ["keto", "vegan"], "Hard")
     page = call("cook", "GET", f"/recipes/{recipe_id}/edit").get_data(as_text=True)
     assert page.count(" selected") == 1
     assert edit("cook", recipe_id, tags=[], dietary=[], difficulty="").status_code == 200
@@ -324,14 +324,36 @@ def test_older_labels_can_be_kept(create, edit, db):
     db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {"dietary": ["Vegan", "100% halal"], "difficulty": "Expert"}})
     assert edit("cook", recipe_id, dietary=["100% halal", "Vegan"], difficulty="Expert").status_code == 200
     recipe = Recipe.find_by_id(recipe_id)
-    assert (recipe.dietary, recipe.difficulty) == (["Vegan", "100% halal"], "Expert")
+    assert (recipe.dietary, recipe.difficulty) == (["vegan", "100% halal"], "Expert")
     assert edit("cook", recipe_id, dietary=["100% kosher"]).status_code == 400
 
 
 def test_coster_tags_are_saved_by_name(create):
     # The tag box sends what it knows about each tag
     recipe_id = create(tags=[{"name": "Gluten-Free", "type": "Dietary", "_id": "1"}, {"name": "House special"}, "quick"])
-    assert Recipe.find_by_id(recipe_id).tags == ["Gluten-Free", "House special", "quick"]
+    assert Recipe.find_by_id(recipe_id).tags == ["gluten-free", "house special", "quick"]
+
+
+def test_older_recipes_show_labels_in_lower_case(create, call, db):
+    recipe_id = create()
+    db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {"tags": ["Spicy", "spicy"], "dietary": ["Vegan"]}})
+    for path in ("", "/edit"):
+        page = call("cook", "GET", f"/recipes/{recipe_id}{path}").get_data(as_text=True)
+        assert "spicy" in page and "vegan" in page and "Spicy" not in page and "Vegan" not in page
+
+
+@pytest.mark.parametrize("wanted,found", [
+    (["VEGAN"], ["Old", "Generated"]), (["vegan"], ["Old", "Generated"]), (["Quick"], ["Fast"]),
+    (["quick", "vegan"], ["Old", "Generated", "Fast"]), (["veg"], []), ([".*"], [])])
+def test_tag_filter_ignores_capitals_and_finds_dietary_labels(create, call, db, wanted, found):
+    create(title="Old")
+    db.recipes.update_one({"title": "Old"}, {"$set": {"tags": ["Vegan"]}})  # saved before tags were lower case
+    create(title="Generated")
+    db.recipes.update_one({"title": "Generated"}, {"$set": {"dietary": ["vegan"]}})
+    create(title="Fast", tags=["QUICK"])
+    for which in ("global", "mine", "venue"):
+        response = call("cook", "GET", f"{API}/search/{which}", query_string={"tags[]": wanted})
+        assert sorted(r["title"] for r in response.json["data"]) == sorted(found)
 
 
 def test_edit_page_has_the_costers_tag_box(create, call, db):

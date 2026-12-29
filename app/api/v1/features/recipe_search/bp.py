@@ -158,13 +158,16 @@ def _build_search_filters(
             sanitized_tags = []
             for tag in tags:
                 if tag and tag.strip():
-                    sanitized_tag = _sanitize_input(tag, max_length=50)
+                    sanitized_tag = _sanitize_input(tag, max_length=64)
                     if sanitized_tag:
                         sanitized_tags.append(sanitized_tag)
 
             if sanitized_tags:
-                # Use $in operator for OR logic: match recipes with any of these tags
-                filters &= Q(tags__in=sanitized_tags)
+                # Match recipes with any of these as a tag or dietary label, whatever their capitals
+                any_tag = Q()
+                for tag in sanitized_tags:
+                    any_tag |= Q(tags__iexact=tag) | Q(dietary__iexact=tag)
+                filters &= any_tag
 
     return filters
 

@@ -143,7 +143,8 @@
   function addTag(tag) {
     if (!tag || !tag.name) return;
     if (hasTag(tag.name)) return;
-    selected.push({ name: tag.name, type: tag.type, _id: tag._id });
+    // Tags are saved in lower case
+    selected.push({ name: tag.name.toLowerCase(), type: tag.type, _id: tag._id });
     syncUI();
   }
 

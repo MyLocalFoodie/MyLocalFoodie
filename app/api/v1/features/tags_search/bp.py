@@ -79,7 +79,7 @@ def suggest():
     items = [
         {
             "_id": str(t.id),
-            "name": t.name,
+            "name": t.name.lower(),
             "type": t.type,
         }
         for t in qs
