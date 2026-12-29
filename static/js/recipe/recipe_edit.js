@@ -38,6 +38,16 @@
     return row;
   }
 
+  // Dietary labels already on the recipe stay dietary labels; anything new is a tag, as in the
+  // Recipe Coster.
+  function getTags() {
+    const names = window.TagsSearch.names();
+    return {
+      dietary: names.filter((name) => recipe.dietary.includes(name)),
+      tags: names.filter((name) => !recipe.dietary.includes(name) || recipe.tags.includes(name)),
+    };
+  }
+
   function showError(message) {
     const toast = document.createElement('p');
     toast.className = 'fill-error px-6 py-3 rounded-lg shadow-lg max-w-sm';
@@ -68,6 +78,7 @@
     event.preventDefault();
     const body = { version: recipe.version };
     new FormData(form).forEach((value, key) => { body[key] = value; });
+    Object.assign(body, getTags());
     form.querySelectorAll('[data-number]').forEach((input) => {
       body[input.name] = input.value === '' ? null : Number(input.value);
     });

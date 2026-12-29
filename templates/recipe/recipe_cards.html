@@ -19,6 +19,22 @@
 </div>
 {% endmacro %}
 
+{# The Recipe Coster's tag search, run by js/components/tags/_tags_search.js. One to a page.
+   Give a type, such as "Dietary", to search only those tags. Call with the help text. #}
+{% macro tag_box(label, chosen=[], type="") %}
+<div class="mb-4">
+  <label for="source-tags-input" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+  <div class="relative">
+    <div id="source-tag-container" class="flex flex-wrap items-center border border-gray-300 rounded-lg px-1 focus-within:border-amber-600 transition-colors">
+      <input id="source-tags-input" type="text" autocomplete="off" maxlength="64" placeholder="Type to search..." data-tag-type="{{ type }}" aria-describedby="tags-help" class="flex-1 focus:outline-none focus:ring-0 px-2 py-1 bg-transparent text-gray-900">
+      <input id="source-tags-hidden" type="hidden" value="{{ chosen|tojson|forceescape }}">
+    </div>
+    <div id="source-tag-suggestions" class="absolute z-10 left-0 right-0 border border-gray-300 bg-white mt-1 max-h-40 overflow-auto hidden shadow-lg" role="listbox" aria-label="Tag suggestions"></div>
+  </div>
+  <p id="tags-help" class="mt-2 text-sm text-gray-500">{{ caller() }}</p>
+</div>
+{% endmacro %}
+
 {# Call with a block that shows or edits (name, unit) #}
 {% macro quick_info() %}
 <div class="grid grid-cols-3 gap-4 pt-4 border-t border-gray-200">

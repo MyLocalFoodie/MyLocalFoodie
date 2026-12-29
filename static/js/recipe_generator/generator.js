@@ -154,7 +154,7 @@ class RecipeGenerator {
 
         // Options
         this.servingsInput = document.getElementById('servings');
-        this.dietaryCheckboxes = document.querySelectorAll('.dietary-checkbox');
+        this.dietaryInput = document.getElementById('source-tags-input');
         this.cuisineSelect = document.getElementById('cuisine');
         this.difficultySelect = document.getElementById('difficulty');
         this.toggleMacrosBtn = document.getElementById('toggleMacros');
@@ -941,12 +941,7 @@ class RecipeGenerator {
      * @returns {Array<string>|null}
      */
     getDietaryRequirements() {
-        const selected = [];
-        this.dietaryCheckboxes.forEach(checkbox => {
-            if (checkbox.checked) {
-                selected.push(checkbox.value);
-            }
-        });
+        const selected = window.TagsSearch.names();
         return selected.length > 0 ? selected : null;
     }
 
@@ -1036,9 +1031,7 @@ class RecipeGenerator {
         this.cuisineSelect.disabled = this.isLoading;
         this.difficultySelect.disabled = this.isLoading;
 
-        this.dietaryCheckboxes.forEach(cb => {
-            cb.disabled = this.isLoading;
-        });
+        this.dietaryInput.disabled = this.isLoading;
 
         if (this.isLoading) {
             document.body.style.cursor = 'wait';

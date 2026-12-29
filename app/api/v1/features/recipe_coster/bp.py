@@ -73,7 +73,8 @@ def save_costed_recipe():
             "description": description,
             "ingredients": ingredients,
             "instructions": _normalize_instructions(payload.get("instructions")),
-            "tags": payload.get("tags") or [],
+            # The tag box sends each tag's name and type; recipes keep the names
+            "tags": [tag.get("name") if isinstance(tag, dict) else tag for tag in payload.get("tags") or []],
             "costing": payload.get("costing") or {},
             **metadata_fields,
         }

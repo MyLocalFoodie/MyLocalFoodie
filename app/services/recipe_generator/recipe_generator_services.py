@@ -17,6 +17,8 @@ from typing import Any, Dict, List, Optional
 
 from bson import ObjectId
 
+from app.models.tags.tags_models import Tag
+
 logger = logging.getLogger(__name__)
 
 SERVICE_NAMESPACE = "recipe_generator"
@@ -30,7 +32,7 @@ MIN_INGREDIENTS, MAX_INGREDIENTS = 2, 20
 MAX_QUANTITY = 10000
 MAX_SERVINGS = 20
 UNITS = ("g", "kg", "ml", "l", "cup", "tbsp", "tsp", "oz", "lb", "piece")
-DIETARY = ("vegan", "vegetarian", "gluten-free", "dairy-free", "keto")
+MAX_DIETARY = 10
 CUISINES = ("Italian", "Mexican", "Chinese", "Indian", "Japanese",
             "Mediterranean", "American", "French", "Thai")
 DIFFICULTIES = ("Easy", "Medium", "Hard")
@@ -78,7 +80,7 @@ The user message is JSON describing the ingredients on hand and the requirements
 
 - Use every listed ingredient at exactly the given quantity, which is the total for the whole recipe.
 - List anything else the recipe needs in pantry_ingredients. Keep to basics such as oil, salt, stock and spices, and never add one that breaks a dietary requirement.
-- If a listed ingredient breaks a dietary requirement, name it and the requirement in dietary_conflicts, for example "Butter is not vegan". Otherwise leave that list empty.
+- If a listed ingredient breaks a dietary requirement, name it and the requirement in dietary_conflicts, for example "Butter is not vegan". Do the same for any dietary requirement you don't recognise or can't meet. Otherwise leave that list empty.
 - prep_time and cook_time are in minutes.
 - nutrition_per_serving is your best estimate: calories in kcal, the rest in grams. Get as close to macro_targets as the ingredients allow.
 - Write each instruction as one step without a number. Give safe cooking temperatures and cooling or storage times where they matter.
@@ -128,6 +130,19 @@ def _choice(value: Any, label: str, allowed) -> Any:
     if value not in allowed:
         raise RecipeRequestError(f"{label} is not a valid option")
     return value
+
+
+def dietary_labels(value: Any) -> List[str]:
+    """Dietary names from the tag list, or new ones in the same format, without repeats."""
+    labels: Dict[str, str] = {}
+    for item in _list(value, "Dietary labels", 0, MAX_DIETARY):
+        tag = Tag(name=_text(item, "Dietary label", 64))
+        try:
+            tag.clean()
+        except ValueError as exc:
+            raise RecipeRequestError(f"{tag.name} is not a valid dietary label") from exc
+        labels.setdefault(tag.name.lower(), tag.name)
+    return list(labels.values())
 
 
 def _macros(value: Any, label: str) -> Dict[str, float]:
@@ -221,10 +236,7 @@ class RecipeGeneratorService:
         return {
             "ingredients": ingredients,
             "servings": int(servings),
-            "dietary_requirements": [
-                _choice(d, "Dietary requirement", DIETARY)
-                for d in _list(payload.get("dietary_requirements") or [], "Dietary requirements", 0, len(DIETARY))
-            ],
+            "dietary_requirements": dietary_labels(payload.get("dietary_requirements") or []),
             "macro_targets": {
                 name: _number(targets[name], name.capitalize(), *limits)
                 for name, limits in MACRO_RANGES.items() if targets.get(name) is not None
@@ -347,8 +359,7 @@ class RecipeGeneratorService:
         return {
             "title": _text(recipe.get("title"), "Title", 200),
             "description": _text(recipe.get("description"), "Description", 2000),
-            "dietary_info": [_choice(d, "Dietary label", DIETARY)
-                             for d in _list(recipe.get("dietary_info"), "Dietary labels", 0, len(DIETARY))],
+            "dietary_info": dietary_labels(recipe.get("dietary_info")),
             "tags": [_text(t, "Tag", 50) for t in _list(recipe.get("tags"), "Tags", 0, 20)],
             "cuisine": _choice(cuisine, "Cuisine", CUISINES) if cuisine else None,
             "difficulty": _choice(recipe.get("difficulty"), "Difficulty", DIFFICULTIES),

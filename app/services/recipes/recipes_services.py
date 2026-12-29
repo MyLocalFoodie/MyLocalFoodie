@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from mongoengine.errors import SaveConditionError
 
 from app.models.recipe.recipe_models import Recipe
+from app.services.recipe_generator.recipe_generator_services import DIFFICULTIES, dietary_labels
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 SERVICE_NAMESPACE = "recipes"
@@ -46,6 +47,7 @@ SERVICE_PRIORITY = 100
 RANKS = {"DPM": 1, "MGT": 2, "SRM": 3, "EXE": 4}
 SENIOR = RANKS["SRM"]
 MAX_ROWS = 200
+MAX_TAGS, MAX_TAG_LENGTH = 20, 64  # the longest name in the tag list (Tag model)
 
 # field -> (label, longest)
 TEXT_FIELDS = {
@@ -136,6 +138,11 @@ def _whole_number(value: Any, label: str, lowest: int, highest: int) -> Optional
     if type(value) is not int or not lowest <= value <= highest:
         raise ValueError(f"{label} must be a whole number from {lowest} to {highest}")
     return value
+
+
+def _difficulties(saved: Optional[str]) -> List[str]:
+    """The generator's choices, plus the saved one if it isn't among them."""
+    return [*DIFFICULTIES, *([saved] if saved and saved not in DIFFICULTIES else [])]
 
 
 def _version(recipe: Recipe) -> str:
@@ -254,6 +261,10 @@ class RecipesService:
             **{field: getattr(recipe, field) or "" for field in TEXT_FIELDS},
             **{field: getattr(recipe, field) for field in NUMBER_FIELDS},
             "title": recipe.title or recipe.name or "",
+            "tags": list(recipe.tags or []),
+            "dietary": list(recipe.dietary or []),
+            "difficulty": recipe.difficulty or "",
+            "difficulty_options": _difficulties(recipe.difficulty),
             "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],
             "instructions": [step["text"] for step in steps],
             "numbered": numbered,
@@ -277,6 +288,7 @@ class RecipesService:
             if not changes["title"]:
                 raise ValueError("Enter a name")
             changes["name"] = changes["title"]
+        changes.update(self._labels(recipe, data))
         if "ingredients" in data:
             changes.update(self._ingredients(recipe, data["ingredients"]))
         if "instructions" in data:
@@ -310,6 +322,31 @@ class RecipesService:
         copy.personal_copy = True
         copy.save()
         return copy
+
+    @staticmethod
+    def _labels(recipe: Recipe, data: Dict[str, Any]) -> Dict[str, Any]:
+        """The new tags, dietary labels and difficulty."""
+        changes: Dict[str, Any] = {}
+        if "tags" in data:
+            if not isinstance(data["tags"], list):
+                raise ValueError("Tags must be a list")
+            tags = [_text(tag, "Each tag", MAX_TAG_LENGTH) for tag in data["tags"]]
+            unique = {tag.lower(): tag for tag in reversed(tags) if tag}  # the first spelling wins
+            changes["tags"] = list(unique.values())[::-1]
+            if len(changes["tags"]) > MAX_TAGS:
+                raise ValueError(f"Recipes can have up to {MAX_TAGS} tags")
+        if "dietary" in data:
+            if not isinstance(data["dietary"], list):
+                raise ValueError("Dietary labels must be a list")
+            saved = recipe.dietary or []  # kept as they are, whatever their format
+            new = dietary_labels([label for label in data["dietary"] if label not in saved])
+            changes["dietary"] = [label for label in saved if label in data["dietary"]] + new
+        if "difficulty" in data:
+            difficulty = data["difficulty"] or None
+            if difficulty and difficulty not in _difficulties(recipe.difficulty):
+                raise ValueError("Choose a difficulty from the list")
+            changes["difficulty"] = difficulty
+        return changes
 
     @staticmethod
     def _ingredients(recipe: Recipe, rows: Any) -> Dict[str, Any]:
