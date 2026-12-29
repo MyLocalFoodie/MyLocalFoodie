@@ -35,6 +35,8 @@ from mongoengine import (
     signals,
 )
 
+from app.models.tags.tags_models import lower_case_tags
+
 logger = logging.getLogger(__name__)
 
 # Registry metadata for auto-discovery
@@ -409,7 +411,7 @@ class Recipe(Document):
             "instructions": self.instructions,
             "cuisine": self.cuisine,
             "meal_type": self.meal_type,
-            "dietary": self.dietary,
+            "dietary": lower_case_tags(self.dietary),  # recipes saved before this rule may have capitals
             "cookery_method": self.cookery_method,
             "difficulty": self.difficulty,
             "servings": self.servings,
@@ -422,7 +424,7 @@ class Recipe(Document):
             "updated_at": self.updated_at,
             "display_url": self.display_url,
             "img_url": self.img_url,
-            "tags": self.tags,
+            "tags": lower_case_tags(self.tags),
             "linking_id": self.linking_id,
             "payroll_id": self.payroll_id,
             "venue_id": self.venue_id,
@@ -730,7 +732,7 @@ def _recipe_pre_save(sender, document, **kwargs):
     """
     Pre-save hook for Recipe documents.
 
-    Ensures name/title compatibility and populates user details.
+    Ensures name/title compatibility, puts tags in lower case and populates user details.
 
     Args:
         sender: The Recipe class triggering the signal
@@ -741,6 +743,8 @@ def _recipe_pre_save(sender, document, **kwargs):
         document.name = document.title
     if not document.title and document.name:
         document.title = document.name
+    document.tags = lower_case_tags(document.tags)
+    document.dietary = lower_case_tags(document.dietary)
     document._populate_user_details()
 
 

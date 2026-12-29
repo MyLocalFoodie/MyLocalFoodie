@@ -38,12 +38,13 @@ def test_names_are_unique():
 
 
 def test_common_diets_are_in_the_tag_list():
-    assert {"Vegan", "Vegetarian", "Dairy-Free"} <= {t["name"] for t in TAGS if t["type"] == "Dietary"}
+    assert {"vegan", "vegetarian", "dairy-free"} <= {t["name"] for t in TAGS if t["type"] == "Dietary"}
 
 
 @pytest.mark.parametrize("tag", TAGS, ids=lambda t: t["slug"])
 def test_each_tag_is_valid(tag):
     Tag(name=tag["name"], type=tag["type"]).validate()
+    assert tag["name"] == tag["name"].lower()
 
 
 def test_nothing_is_saved_unless_asked(db):

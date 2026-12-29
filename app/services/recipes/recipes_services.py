@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from mongoengine.errors import SaveConditionError
 
 from app.models.recipe.recipe_models import Recipe
+from app.models.tags.tags_models import lower_case_tags
 from app.services.recipe_generator.recipe_generator_services import DIFFICULTIES, dietary_labels
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
@@ -261,8 +262,8 @@ class RecipesService:
             **{field: getattr(recipe, field) or "" for field in TEXT_FIELDS},
             **{field: getattr(recipe, field) for field in NUMBER_FIELDS},
             "title": recipe.title or recipe.name or "",
-            "tags": list(recipe.tags or []),
-            "dietary": list(recipe.dietary or []),
+            "tags": lower_case_tags(recipe.tags),
+            "dietary": lower_case_tags(recipe.dietary),
             "difficulty": recipe.difficulty or "",
             "difficulty_options": _difficulties(recipe.difficulty),
             "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],
@@ -330,17 +331,16 @@ class RecipesService:
         if "tags" in data:
             if not isinstance(data["tags"], list):
                 raise ValueError("Tags must be a list")
-            tags = [_text(tag, "Each tag", MAX_TAG_LENGTH) for tag in data["tags"]]
-            unique = {tag.lower(): tag for tag in reversed(tags) if tag}  # the first spelling wins
-            changes["tags"] = list(unique.values())[::-1]
+            changes["tags"] = lower_case_tags(_text(tag, "Each tag", MAX_TAG_LENGTH) for tag in data["tags"])
             if len(changes["tags"]) > MAX_TAGS:
                 raise ValueError(f"Recipes can have up to {MAX_TAGS} tags")
         if "dietary" in data:
             if not isinstance(data["dietary"], list):
                 raise ValueError("Dietary labels must be a list")
-            saved = recipe.dietary or []  # kept as they are, whatever their format
-            new = dietary_labels([label for label in data["dietary"] if label not in saved])
-            changes["dietary"] = [label for label in saved if label in data["dietary"]] + new
+            chosen = lower_case_tags(_text(label, "Each dietary label", 200) for label in data["dietary"])
+            saved = lower_case_tags(recipe.dietary)  # can be kept, whatever their format
+            new = dietary_labels([label for label in chosen if label not in saved])
+            changes["dietary"] = [label for label in saved if label in chosen] + new
         if "difficulty" in data:
             difficulty = data["difficulty"] or None
             if difficulty and difficulty not in _difficulties(recipe.difficulty):
