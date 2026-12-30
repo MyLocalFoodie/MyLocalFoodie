@@ -115,3 +115,11 @@ def test_parallel_guesses_cannot_get_ahead_of_the_lock(app):
     with ThreadPoolExecutor(20) as pool:
         allowed = list(pool.map(lambda _: lockout.start_attempt(db, PAYROLL_ID), range(100)))
     assert sum(allowed) == lockout.MAX_ATTEMPTS
+
+
+def test_compact_payroll_sign_in_shares_account_lockout(app):
+    compact = PAYROLL_ID.replace("-", "").lower()
+    assert sign_in(app, compact, PASSWORD) == 200
+    for identifier in [compact, PAYROLL_ID, EMAIL, compact, PAYROLL_ID]:
+        assert sign_in(app, identifier) == 401
+    assert sign_in(app, compact, PASSWORD) == 429
