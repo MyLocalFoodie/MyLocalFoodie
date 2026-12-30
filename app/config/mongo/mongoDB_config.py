@@ -393,7 +393,7 @@ def create_indexes(db: Database) -> None:
         db['venue_recipes'].create_index([('venue_id', ASCENDING)])
         db['venue_recipes'].create_index([('created_at', DESCENDING)])
         
-        db['tags'].create_index([('name', ASCENDING)], unique=True)
+        # Tag owns uniqueness by (name, type). Leave existing name-only indexes intact.
         db['products'].create_index([('product_name', ASCENDING)])
         db['products'].create_index([('category', ASCENDING)])
         # Allergen indexes are managed by the Allergen MongoEngine model
