@@ -161,8 +161,7 @@
     .google-btn:active{transform:translateY(1px)}
     .google-icon{width:20px;height:20px;display:block}
 
-    /* Center the content of forms containing google-btn */
-    form:has(.google-btn){
+    .google-signin-row{
       display:flex;
       justify-content:center;
     }
@@ -172,7 +171,6 @@
     .text-red-300{color:#fca5a5}
     .text-sm{font-size:.875rem}
     .mt-2{margin-top:.5rem}
-    .w-full{width:100%}
 
     /* Loading overlay styles */
     .loading-overlay{
@@ -267,7 +265,7 @@
       <div class="divider">Or continue with</div>
 
       <!-- Google Sign-In (JS-driven via google_auth.js; no form POST) -->
-      <div class="w-full" style="display:flex;justify-content:center;">
+      <div class="google-signin-row">
         <button type="button" id="google-signin-btn" class="google-btn" aria-label="Sign in with Google">
           <!-- Inline Google "G" SVG to avoid 404 and satisfy CSP -->
           <svg class="google-icon" viewBox="0 0 533.5 544.3" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" role="img">
