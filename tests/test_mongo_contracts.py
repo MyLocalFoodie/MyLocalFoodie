@@ -33,3 +33,26 @@ def test_venue_role_permissions(mongo_database, venue, permission, allowed):
     )
     rows = list(db.role_assignments.aggregate(pipeline))
     assert [row["has_permission"] for row in rows] == ([True] if allowed else [])
+
+
+@pytest.mark.parametrize("unique", [False, True])
+def test_startup_preserves_existing_tag_name_index(mongo_database, unique):
+    from app.config.mongo.mongoDB_config import create_indexes
+
+    tags = mongo_database.tags
+    tags.create_index("name", unique=unique)
+    before = tags.index_information()["name_1"]
+    create_indexes(mongo_database)
+    create_indexes(mongo_database)
+    assert tags.index_information()["name_1"] == before
+
+
+def test_startup_does_not_require_globally_unique_tag_names(mongo_database):
+    from app.config.mongo.mongoDB_config import create_indexes
+
+    create_indexes(mongo_database)
+    mongo_database.tags.insert_many([
+        {"name": "local", "type": "Cuisine"},
+        {"name": "local", "type": "Supplier"},
+    ])
+    assert mongo_database.tags.count_documents({"name": "local"}) == 2
