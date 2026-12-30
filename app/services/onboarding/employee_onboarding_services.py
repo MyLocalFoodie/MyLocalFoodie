@@ -28,8 +28,8 @@ Auto-Discovery Compliance:
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
-from datetime import datetime
 from typing import Any, Dict, Optional
 
 from bson import ObjectId
@@ -459,7 +459,7 @@ class EmployeeOnboardingService:
         pay_rate = PayRate(
             hourly_rate=employment_details["hourly_rate"],
             currency=employment_details.get("currency", "AUD"),
-            last_updated=datetime.utcnow(),
+            last_updated=utc_naive(),
         )
 
         emp_details = EmploymentDetails(
@@ -488,7 +488,7 @@ class EmployeeOnboardingService:
         # Step 9: Create security status
         security_status = SecurityStatus(
             password_history=[hashed_password],
-            last_password_change=datetime.utcnow(),
+            last_password_change=utc_naive(),
             failed_login_attempts=0,
             account_locked_until=None,
             mfa_enabled=False,

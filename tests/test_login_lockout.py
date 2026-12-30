@@ -1,6 +1,6 @@
 """Repeated failed sign-ins lock the account, whichever browser they come from."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import mongomock
@@ -9,7 +9,7 @@ import pytest
 import app.utils.auth.login_lockout as lockout
 from app.config.mongo.mongoDB_config import create_indexes
 from app.utils.auth.auth_utils import USERS_COLLECTION
-from tests.test_auth_login import build_test_app
+from tests.support.auth import build_test_app
 
 PASSWORD = "Correct-horse-9!"
 PAYROLL_ID, EMAIL = "DK-123456", "sam@example.com"
@@ -20,7 +20,7 @@ class Clock(datetime):
 
     @classmethod
     def utcnow(cls):
-        return datetime.utcnow() + cls.offset
+        return datetime.now(UTC).replace(tzinfo=None) + cls.offset
 
 
 @pytest.fixture(scope="module")
@@ -34,7 +34,7 @@ def app(request, monkeypatch, hashed):
     app = build_test_app(monkeypatch)
     app.config["MONGO_DB"] = mongomock.MongoClient().db
     create_indexes(app.config["MONGO_DB"])
-    monkeypatch.setattr(lockout, "datetime", Clock)
+    monkeypatch.setattr(lockout, "utc_naive", Clock.utcnow)
     monkeypatch.setattr(Clock, "offset", timedelta())
     user = {"payroll_id": PAYROLL_ID, "work_email": EMAIL, "password": hashed}
     if request.param == "nested":

@@ -21,9 +21,9 @@ Assumptions
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import os
 import logging
-from datetime import datetime
 from typing import Any, Dict, Iterable, Optional
 
 import mongoengine as me
@@ -134,8 +134,8 @@ class Employee(me.Document):
     security_status = me.EmbeddedDocumentField(SecurityStatus, required=True)
 
     # --- Timestamps ---
-    created_at = me.DateTimeField(default=datetime.utcnow)
-    updated_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
+    updated_at = me.DateTimeField(default=utc_naive)
 
     # -----------------------
     # Validation (mirrors original semantics)
@@ -183,7 +183,7 @@ class Employee(me.Document):
             raise me.ValidationError("state must be between 2 and 50 characters")
 
     def save(self, *args, **kwargs):
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return super().save(*args, **kwargs)
 
     # -----------------------
@@ -203,7 +203,7 @@ class Employee(me.Document):
 
         new_hash, _ = pm.hash_password(new_password)
         self.security_status.password_history = [new_hash] + hist[:4]  # keep last 5
-        self.security_status.last_password_change = datetime.utcnow()
+        self.security_status.last_password_change = utc_naive()
         self.hashed_password = new_hash
 
     def check_password_age(self) -> bool:
@@ -324,8 +324,8 @@ class Employee(me.Document):
             accrued_employment=payload.get("accrued_employment"),
             hashed_password=payload.get("hashed_password"),
             security_status=payload.get("security_status"),
-            created_at=payload.get("created_at") or datetime.utcnow(),
-            updated_at=payload.get("updated_at") or datetime.utcnow(),
+            created_at=payload.get("created_at") or utc_naive(),
+            updated_at=payload.get("updated_at") or utc_naive(),
         )
         return obj
 
@@ -360,7 +360,7 @@ class EmployeeCreate:
             # Minimal default SecurityStatus if not provided
             sec = SecurityStatus(  # type: ignore
                 password_history=[new_hash],
-                last_password_change=datetime.utcnow(),
+                last_password_change=utc_naive(),
                 failed_login_attempts=0,
                 account_locked_until=None,
                 mfa_enabled=False,

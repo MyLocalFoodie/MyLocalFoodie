@@ -88,14 +88,15 @@ def _home_context() -> dict:
 
 
 # -----------------------------------------------------------------------------
-# Root → Dashboard
+# Preserve url_for aliases. Main and Resources own request handling.
+sidebar_bp.add_url_rule("/", endpoint="root_redirect", build_only=True)
+for page in ("emergency", "history", "sequence"):
+    sidebar_bp.add_url_rule(
+        f"/resources/venue/{page}", endpoint=f"resources_venue_{page}", build_only=True
+    )
+
+
 # -----------------------------------------------------------------------------
-@sidebar_bp.get("/")
-def root_redirect():
-    """Redirect base path to Dashboard."""
-    return redirect(url_for("navigation.home"))
-
-
 # -----------------------------------------------------------------------------
 # Dashboard
 #   Template: templates/home.html
@@ -234,21 +235,6 @@ def resources():
 @sidebar_bp.get("/resources/venue")
 def resources_venue():
     return render_template("resources/venue/venue_dashboard.html")
-
-
-@sidebar_bp.get("/resources/venue/emergency")
-def resources_venue_emergency():
-    return render_template("resources/venue/emergency.html")
-
-
-@sidebar_bp.get("/resources/venue/history")
-def resources_venue_history():
-    return render_template("resources/venue/history.html")
-
-
-@sidebar_bp.get("/resources/venue/sequence")
-def resources_venue_sequence():
-    return render_template("resources/venue/sequence.html")
 
 
 # -----------------------------------------------------------------------------

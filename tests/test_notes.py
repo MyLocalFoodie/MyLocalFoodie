@@ -1,7 +1,7 @@
 """Notes: private notes stay private, and who can read and post on each notice board."""
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.models.business_entities.companies_models import BusinessEntity
@@ -41,8 +41,7 @@ def flask_app():
 @pytest.fixture
 def db(monkeypatch):
     disconnect()
-    db = connect("notes_test", host="mongodb://localhost",
-                 mongo_client_class=mongomock.MongoClient)["notes_test"]
+    db = connect_mock("notes_test")["notes_test"]
     db.business_users.insert_many([dict(p) for p in STAFF])
     monkeypatch.setattr("app.services.notes.notes_services._get_db", lambda: db)
     yield db

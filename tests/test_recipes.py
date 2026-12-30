@@ -4,9 +4,9 @@ import re
 from datetime import datetime
 from html import unescape
 
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.models.recipe.recipe_models import Recipe
@@ -47,8 +47,7 @@ def flask_app():
 @pytest.fixture
 def db(monkeypatch):
     disconnect()
-    db = connect("recipes_test", host="mongodb://localhost",
-                 mongo_client_class=mongomock.MongoClient)["recipes_test"]
+    db = connect_mock("recipes_test")["recipes_test"]
     db.business_users.insert_many([dict(p) for p in STAFF.values()])
     monkeypatch.setattr("app.services.recipes.recipes_services._get_db", lambda: db)
     yield db

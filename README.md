@@ -212,14 +212,14 @@ GET  /auth/logout               - Session termination
 
 ### Backend
 
-- **Framework**: Flask 2.3.2 with application factory pattern
+- **Framework**: Flask 3.1.3 with application factory pattern
 - **Database**: MongoDB with MongoEngine 0.29.1 ORM
 - **Caching**: Redis 5.0.0 with LangCache integration
 - **Authentication**:
   - Google OAuth (google-auth, google-auth-oauthlib)
   - JWT (PyJWT 2.8.0)
   - bcrypt password hashing
-- **Server**: Gunicorn 21.2.0, Waitress 3.0.2
+- **Server**: Gunicorn 23.0.0, Waitress 3.0.2
 
 ### AI/LLM Integration
 
@@ -254,72 +254,30 @@ GET  /auth/logout               - Session termination
 
 ## Installation
 
-### Prerequisites
+Use Python 3.12.14, Node 22 with npm, and a local MongoDB instance on port 27017.
+CI uses MongoDB 8.0.12. Run from the repository root in a POSIX shell.
 
-- Python 3.8+
-- MongoDB 4.0+
-- Redis 5.0+
-- Node.js 14+ (for Tailwind CSS build)
-- Tesseract OCR (for PDF processing)
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt -c requirements-dev.lock
+python -m pip check
+npm ci
+npm run build:css -- -o /tmp/food.css
+```
 
-### Setup Steps
+Start the local development server with a dedicated database. The app sets up collections
+and indexes on startup. No initialisation script is required.
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd MyLocalFoodie
-   ```
+```sh
+export FLASK_ENV=development FLASK_SKIP_DOTENV=1
+export MONGODB_URI=mongodb://127.0.0.1:27017/food_dev MONGODB_DBNAME=food_dev
+python -m flask --app app:create_app run --no-reload --no-debugger
+```
 
-2. **Create virtual environment**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install Python dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Install Node.js dependencies**
-   ```bash
-   npm install
-   ```
-
-5. **Configure environment variables**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your configuration
-   ```
-
-   Required environment variables:
-   - `MONGODB_URI`: MongoDB connection string
-   - `REDIS_URL`: Redis connection URL
-   - `OPENAI_API_KEY`: OpenAI API key
-   - `VOYAGE_API_KEY`: Voyage AI API key
-   - `GOOGLE_OAUTH_CLIENT_ID`: Google OAuth client ID
-   - `GOOGLE_OAUTH_CLIENT_SECRET`: Google OAuth client secret
-   - `SECRET_KEY`: Flask secret key
-   - `JWT_SECRET_KEY`: JWT signing key
-
-6. **Build Tailwind CSS**
-   ```bash
-   npm run build:css
-   ```
-
-7. **Initialize database**
-   ```bash
-   python -m app.scripts.init_db
-   ```
-
-8. **Run the application**
-   ```bash
-   # Development
-   flask run
-
-   # Production
-   gunicorn -w 4 -b 0.0.0.0:8000 app:app
-   ```
+Check that the root page shows the sign-in form and that GET /readyz returns HTTP 200.
+An empty database has no employee accounts. See the [verification register](docs/status.md)
+for tested workflows and remaining checks.
 
 ## Project Structure
 
@@ -584,117 +542,40 @@ All need a signed-in user. Who can do what is set out in `app/services/recipes/r
 
 ### Environment-Based Configuration
 
-Le Repertoire supports multiple environments with separate configurations:
-
-- **Development**: Debug mode, relaxed security, local services
-- **Testing**: Test database, disabled external services
-- **Production**: Strict security, HTTPS enforcement, optimized caching
-
-### Configuration Files
-
-| File | Purpose |
-|------|---------|
-| `.env` | Environment variables (not in repo) |
-| `app/config/base_config.py` | Base configuration class |
-| `app/config/auth/google_oauth_config.py` | Google OAuth settings |
-| `app/config/mongo/mongoDB_config.py` | MongoDB connection |
-| `app/config/redis_langcache/redis_langcache_config.py` | Redis & LangCache |
-| `app/config/payroll/` | Tax configurations (VIC, NSW, etc.) |
-
-### Key Configuration Options
-
-**Flask Settings:**
-- `SECRET_KEY`: Session encryption key
-- `WTF_CSRF_ENABLED`: CSRF protection toggle
-- `SESSION_COOKIE_SECURE`: HTTPS-only cookies
-- `MAX_CONTENT_LENGTH`: File upload size limit
-
-**MongoDB Settings:**
-- `MONGODB_URI`: Connection string with authentication
-- `MONGODB_DB`: Database name
-- `MONGODB_CONNECT`: Connection pooling settings
-
-**Redis Settings:**
-- `REDIS_URL`: Redis connection URL
-- `CACHE_TYPE`: Cache backend type
-- `CACHE_DEFAULT_TIMEOUT`: Default cache TTL
-
-**OpenAI Settings:**
-- `OPENAI_API_KEY`: API authentication key
-- `OPENAI_MODEL`: Default model (gpt-4, gpt-3.5-turbo)
-- `OPENAI_TEMPERATURE`: Response randomness (0-2)
-
-**Google OAuth Settings:**
-- `GOOGLE_OAUTH_CLIENT_ID`: OAuth client ID
-- `GOOGLE_OAUTH_CLIENT_SECRET`: OAuth client secret
-- `GOOGLE_OAUTH_REDIRECT_URI`: Callback URL
+Use the [configuration reference](docs/configuration.md) and sanitised `.env.example`.
+Keep credentials outside Git. The development runner `python run.py` can load an ignored
+local `.env` when FLASK_SKIP_DOTENV is unset. Existing shell variables take precedence.
+Keep the database name in the URI consistent with MONGODB_DBNAME.
 
 ## Development
 
-### Running in Development Mode
+### Automated checks
 
-```bash
-# Activate virtual environment
-source venv/bin/activate
+Use a disposable local MongoDB server. The test suite creates randomly named databases,
+uses mongomock for isolated business rules and removes its databases after use.
+The registry check and smoke test use dedicated local databases food_registry_test
+and food_smoke_test. Never point these checks at shared business data.
 
-# Set environment
-export FLASK_ENV=development
-export FLASK_APP=app
-
-# Run with auto-reload
-flask run --reload
-
-# Or with debug mode
-python -m flask run --debug
+```sh
+ruff check --select E9,F821 app tests ci run.py
+python ci/registry_gate.py --strict --inventory /tmp/routes.md
+diff -u docs/routes.md /tmp/routes.md
+python -m pytest tests -q --cov=app --cov-report=term --cov-fail-under=50
+ci/business_coverage.sh
+ci/smoke.sh
 ```
 
-### Building Tailwind CSS
+The smoke test needs Chrome or Chromium plus ChromeDriver. Set CHROMEDRIVER to the
+driver executable for offline use. The script starts Gunicorn, verifies the production
+headers, probes and sign-in form, then stops its server. Override PORT if 10000 is busy.
 
-```bash
-# Development (watch mode)
-npm run watch:css
+Use `npm run build:css` to intentionally update tracked CSS. Use the temporary output
+command above for validation. To refresh the resolved dependency sets with uv on Linux
+and Python 3.12, update the appropriate input file, then run both commands and review the diff.
 
-# Production build (minified)
-npm run build:css
-```
-
-### Running Tests
-
-```bash
-# Run all tests
-pytest
-
-# Run with coverage
-pytest --cov=app --cov-report=html
-
-# Run specific test file
-pytest tests/test_auth.py
-
-# Run with verbose output
-pytest -v
-```
-
-### Database Migrations
-
-```bash
-# Initialize database
-python -m app.scripts.init_db
-
-# Seed sample data
-python -m app.scripts.seed_data
-
-# Clear cache
-python -m app.scripts.clear_cache
-```
-
-### RAG PDF Ingestion
-
-```bash
-# Ingest PDFs from directory
-python rag_ingest/ingest_pdfs.py --source ./pdfs --output ./markdown
-
-# Process single PDF
-python rag_ingest/ingest_pdfs.py --file ./pdfs/document.pdf
+```sh
+uv pip compile requirements.txt --no-header --no-annotate -o requirements.lock
+uv pip compile requirements-dev.txt -c requirements.lock --no-header --no-annotate -o requirements-dev.lock
 ```
 
 ### Adding New Features
@@ -789,45 +670,23 @@ app/api/v1/features/your_feature/
 
 ## Deployment
 
-### Production Checklist
+Render runs from the repository root. Set the build command to
+`python -m pip install -r requirements.txt -c requirements.lock && python -m pip check`.
+Use `ci/start.sh` as the start command and `/readyz` as the health check.
+The script selects production and binds Gunicorn to Render's PORT. The Python
+version comes from .python-version unless the service overrides it.
 
-- [ ] Set `FLASK_ENV=production`
-- [ ] Use strong `SECRET_KEY` and `JWT_SECRET_KEY`
-- [ ] Enable HTTPS with valid SSL certificate
-- [ ] Configure production MongoDB with authentication
-- [ ] Set up Redis with password authentication
-- [ ] Configure secure session cookies
-- [ ] Enable CSRF protection
-- [ ] Set up CSP headers
-- [ ] Use Gunicorn or Waitress for production server
-- [ ] Set up reverse proxy (nginx/Apache)
-- [ ] Configure logging and monitoring
-- [ ] Set up database backups
-- [ ] Enable rate limiting
-- [ ] Configure CDN for static assets
+Set SECRET_KEY to a stable random value of at least 64 characters. An optional
+JWT_SECRET_KEY must also have at least 64 characters. Configure MONGODB_URI and
+MONGODB_DBNAME securely with the intended database. Use TLS for remote databases.
+Configure provider settings only for enabled integrations.
 
-### Deployment with Gunicorn
-
-```bash
-gunicorn -w 4 \
-  -b 0.0.0.0:8000 \
-  --timeout 120 \
-  --access-logfile logs/access.log \
-  --error-logfile logs/error.log \
-  app:app
-```
-
-### Docker Deployment
-
-```dockerfile
-FROM python:3.10-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-EXPOSE 8000
-CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:8000", "app:app"]
-```
+Before rollout, record the last healthy commit and service settings. Validate against an
+isolated staging database. Check Render build logs for the Python version and wheel
+installation. Verify /healthz, /readyz and the sign-in page, then check authenticated
+navigation with an approved test account. Watch worker restarts, errors and latency.
+If checks fail, restore the previously healthy deployment and its settings. Never
+restore a retired credential. No data migration is required by this change.
 
 ## Contributing
 

@@ -1,9 +1,9 @@
 #-------------------------------------------------------------------------------#
 #                          utils/allergens_utils.py                             #
 #-------------------------------------------------------------------------------#
+from app.clock import utc_naive
 from typing import Dict, List, Optional, Union
 import logging
-from datetime import datetime
 from bson import ObjectId
 
 logger = logging.getLogger(__name__)
@@ -90,8 +90,8 @@ def create_allergen(db, allergen_data: Dict) -> Dict:
         #                  Add timestamps                  #
         #--------------------------------------------------#
         allergen_data.update({
-            'created_at': datetime.utcnow(),
-            'updated_at': datetime.utcnow()
+            'created_at': utc_naive(),
+            'updated_at': utc_naive()
         })
 
         result = db.allergens.insert_one(allergen_data)
@@ -116,7 +116,7 @@ def update_allergen(db, allergen_id: Union[str, ObjectId], update_data: Dict) ->
         if isinstance(allergen_id, str):
             allergen_id = ObjectId(allergen_id)
 
-        update_data['updated_at'] = datetime.utcnow()
+        update_data['updated_at'] = utc_naive()
         
         result = db.allergens.find_one_and_update(
             {'_id': allergen_id},

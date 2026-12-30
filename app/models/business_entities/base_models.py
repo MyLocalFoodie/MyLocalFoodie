@@ -33,8 +33,8 @@ TODO
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 from typing import Optional, List, Dict, Any, Union
-from datetime import datetime
 import logging
 import re
 
@@ -160,7 +160,7 @@ class PayRate(me.EmbeddedDocument):
 
     hourly_rate = me.FloatField(required=True, min_value=0)
     currency = me.StringField(default="AUD")
-    last_updated = me.DateTimeField(default=datetime.utcnow)
+    last_updated = me.DateTimeField(default=utc_naive)
     tax_threshold_claimed = me.BooleanField(default=True)
     tax_free_threshold = me.FloatField(default=18200.0)
     medicare_levy_exemption = me.BooleanField(default=False)

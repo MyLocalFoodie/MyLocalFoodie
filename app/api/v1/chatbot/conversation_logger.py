@@ -12,8 +12,9 @@ Backward Compatibility:
     - Supports both old (session_id-based) and new (persona/metadata) calling patterns
 """
 
+from app.clock import utc_naive
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 
@@ -234,7 +235,7 @@ class ConversationLogger:
 
             # Update counters
             session.message_count = len(session.messages)
-            session.updated_at = datetime.utcnow()
+            session.updated_at = utc_naive()
 
             # Total tokens
             try:
@@ -328,7 +329,7 @@ class ConversationLogger:
         Returns:
             List of ChatSession objects
         """
-        cutoff_time = datetime.utcnow() - timedelta(hours=hours)
+        cutoff_time = utc_naive() - timedelta(hours=hours)
 
         query = ChatSession.objects(updated_at__gte=cutoff_time)
 
@@ -429,7 +430,7 @@ def store_multi_agent_execution(session_id: str, execution_details: Dict[str, An
         except Exception:
             pass
 
-        session.updated_at = datetime.utcnow()
+        session.updated_at = utc_naive()
         session.save()
 
         logger.info(f"Multi-agent execution stored for session {session_id}")

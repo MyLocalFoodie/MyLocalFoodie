@@ -37,7 +37,7 @@ CONFIGS: Dict[str, Any] = {
         "pool_defaults": {
             "MONGODB_MAX_POOL_SIZE": 50,
             "MONGODB_MIN_POOL_SIZE": 10,
-            "MONGODB_TIMEOUT_MS": 5000,
+            "MONGODB_SERVER_SELECTION_TIMEOUT_MS": 5000,
         },
         "collections": [
             "users",
@@ -474,7 +474,7 @@ class MongoDBManager:
         # Get connection pool settings
         max_pool_size = app.config.get('MONGODB_MAX_POOL_SIZE', 50)
         min_pool_size = app.config.get('MONGODB_MIN_POOL_SIZE', 10)
-        timeout_ms = app.config.get('MONGODB_TIMEOUT_MS', 5000)
+        timeout_ms = app.config.get('MONGODB_SERVER_SELECTION_TIMEOUT_MS', 5000)
 
         # Create client
         self.client = get_mongo_client(

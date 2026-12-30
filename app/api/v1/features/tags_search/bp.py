@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import re
-
 from flask import Blueprint, request, jsonify, current_app
 from mongoengine.queryset.visitor import Q
 
@@ -32,23 +30,13 @@ def suggest():
         type:  str  - optional, case-insensitive Tag.type filter
                       (e.g. 'Dietary', 'Cuisine', 'Cookery Method', 'Supplier')
 
-    Response:
-        {
-          "items": [
-            {
-              "_id": "<mongo_id>",
-              "name": "<tag name>",
-              "type": "<tag type>",
-              "slug": "<tag slug>"
-            },
-            ...
-          ]
-        }
+    Returns a list of {_id, name, type} suggestions. For compatibility,
+    queries shorter than two characters return {"items": []}.
     """
     raw_q = (request.args.get("query") or "").strip()
     try:
         limit = int(request.args.get("limit", 10))
-    except Exception:
+    except ValueError:
         limit = 10
     limit = max(1, min(25, limit))
 
@@ -58,12 +46,7 @@ def suggest():
     # Optional type filter (e.g. Dietary / Cuisine / Cookery Method / Supplier)
     raw_type = (request.args.get("type") or "").strip()
 
-    # Base search: prefix + contains on name, plus prefix on type
-    base_q = (
-        Q(name__istartswith=raw_q)
-        | Q(name__icontains=raw_q)
-        | Q(type__istartswith=raw_q)
-    )
+    base_q = Q(name__icontains=raw_q) | Q(type__istartswith=raw_q)
 
     if raw_type:
         # Case-insensitive match against Tag.type

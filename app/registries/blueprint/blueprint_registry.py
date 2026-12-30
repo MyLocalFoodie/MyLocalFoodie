@@ -398,10 +398,9 @@ class BlueprintRegistry:
                 except Exception as exc:
                     self.logger.warning(f"get_blueprint() raised in {feature_package}.bp: {exc}")
 
-        except (ImportError, AttributeError) as e:
-            self.logger.warning(f"Could not load blueprint from {feature_package}.bp: {e}")
-            import traceback
-            self.logger.debug(f"Import traceback: {traceback.format_exc()}")
+        except (ImportError, AttributeError) as exc:
+            if not isinstance(exc, ModuleNotFoundError) or exc.name != f"{feature_package}.bp":
+                self.logger.warning("Failed loading %s.bp: %s", feature_package, exc)
 
         # Pattern 6/7/8: routes.py
         try:
@@ -427,10 +426,9 @@ class BlueprintRegistry:
                 except Exception as exc:
                     self.logger.warning(f"get_blueprint() raised in {feature_package}.routes: {exc}")
 
-        except (ImportError, AttributeError) as e:
-            self.logger.warning(f"Could not load blueprint from {feature_package}.routes: {e}")
-            import traceback
-            self.logger.debug(f"Import traceback: {traceback.format_exc()}")
+        except (ImportError, AttributeError) as exc:
+            if not isinstance(exc, ModuleNotFoundError) or exc.name != f"{feature_package}.routes":
+                self.logger.warning("Failed loading %s.routes: %s", feature_package, exc)
 
         return None
 

@@ -7,7 +7,7 @@ edited or deleted, only cancelled.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 
 import mongoengine as me
 
@@ -80,7 +80,7 @@ class Payslip(me.Document):
 
     status = me.StringField(choices=(ISSUED, CANCELLED), default=ISSUED)
     issued_by = me.StringField(default="")
-    issued_at = me.DateTimeField(default=datetime.utcnow)
+    issued_at = me.DateTimeField(default=utc_naive)
     cancelled_by = me.StringField(default="")
     cancelled_at = me.DateTimeField(null=True)
     cancel_reason = me.StringField(default="")

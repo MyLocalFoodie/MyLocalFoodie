@@ -3,8 +3,8 @@
 Tests for the Allergen MongoEngine model and DAO helpers.
 """
 import pytest
-from mongoengine import connect, disconnect
-import mongomock
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 from unittest.mock import patch
 
 
@@ -16,12 +16,7 @@ def _clean_mongo():
     mongoengine passing 'background' as duplicate keyword argument.
     """
     disconnect()
-    connect(
-        "test_allergens_model",
-        host="mongodb://localhost",
-        uuidRepresentation="standard",
-        mongo_client_class=mongomock.MongoClient,
-    )
+    connect_mock("test_allergens_model")
     with patch("mongoengine.document.Document.ensure_indexes", return_value=None):
         yield
     disconnect()
@@ -67,9 +62,9 @@ class TestAllergenModel:
         from app.models.allergens.allergens_models import Allergen
         import datetime
         allergen = Allergen(ingredient="Soy")
-        before = datetime.datetime.utcnow()
+        before = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
         allergen.clean()
-        after = datetime.datetime.utcnow()
+        after = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
         assert before <= allergen.updatedAt <= after
 
     def test_symptoms_defaults_to_empty_list(self):

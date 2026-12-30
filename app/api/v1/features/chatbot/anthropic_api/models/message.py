@@ -5,8 +5,8 @@ Represents a single message in a conversation (user or assistant).
 Embedded within ChatConversation documents.
 """
 
+from app.clock import utc_naive
 from mongoengine import EmbeddedDocument, StringField, DictField, DateTimeField
-from datetime import datetime
 
 
 class ChatMessage(EmbeddedDocument):
@@ -22,7 +22,7 @@ class ChatMessage(EmbeddedDocument):
 
     role = StringField(required=True, choices=['user', 'assistant'])
     content = StringField(required=True)
-    timestamp = DateTimeField(default=datetime.utcnow, required=True)
+    timestamp = DateTimeField(default=utc_naive, required=True)
 
     # Metadata for RAG sources, performance metrics, etc.
     metadata = DictField(default=dict)

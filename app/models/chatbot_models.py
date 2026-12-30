@@ -24,7 +24,7 @@ Assumptions
 
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 from typing import Any, Dict, List, Optional
 
 import mongoengine as me
@@ -68,7 +68,7 @@ class MultiAgentExecution(me.EmbeddedDocument):
 
     meta = {"strict": False}
 
-    timestamp = me.DateTimeField(required=True, default=datetime.utcnow)
+    timestamp = me.DateTimeField(required=True, default=utc_naive)
     task_type = me.StringField(required=True, min_length=1, max_length=100)
     agents_used = me.ListField(me.StringField(max_length=100), default=list)
     execution_phases = me.ListField(me.DictField(), default=list)
@@ -107,7 +107,7 @@ class ConversationMessage(me.EmbeddedDocument):
 
     meta = {"strict": False}
 
-    timestamp = me.DateTimeField(required=True, default=datetime.utcnow)
+    timestamp = me.DateTimeField(required=True, default=utc_naive)
     role = me.StringField(
         required=True,
         choices=['user', 'assistant', 'system'],
@@ -188,8 +188,8 @@ class ChatSession(me.Document):
     user_id = me.StringField(required=False, null=True, max_length=200)
 
     # Timestamps
-    created_at = me.DateTimeField(required=True, default=datetime.utcnow)
-    updated_at = me.DateTimeField(required=True, default=datetime.utcnow)
+    created_at = me.DateTimeField(required=True, default=utc_naive)
+    updated_at = me.DateTimeField(required=True, default=utc_naive)
 
     # Active context
     active_persona = me.StringField(required=False, null=True, max_length=100)
@@ -215,7 +215,7 @@ class ChatSession(me.Document):
         """
         if not kwargs.get("clean", True):
             kwargs["clean"] = True
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return super().save(*args, **kwargs)
 
     def clean(self) -> None:
@@ -266,7 +266,7 @@ class ChatSession(me.Document):
             The newly created message
         """
         message = ConversationMessage(
-            timestamp=datetime.utcnow(),
+            timestamp=utc_naive(),
             role=role,
             content=content,
             persona=persona or self.active_persona,
@@ -277,7 +277,7 @@ class ChatSession(me.Document):
         self.messages.append(message)
         self.message_count += 1
         self.total_tokens_used += token_count
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return message
 
     def add_execution(
@@ -319,7 +319,7 @@ class ChatSession(me.Document):
             The newly created execution record
         """
         execution = MultiAgentExecution(
-            timestamp=datetime.utcnow(),
+            timestamp=utc_naive(),
             task_type=task_type,
             agents_used=agents_used or [],
             execution_phases=execution_phases or [],
@@ -331,7 +331,7 @@ class ChatSession(me.Document):
         )
         self.multi_agent_executions.append(execution)
         self.total_tokens_used += token_usage
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return execution
 
     # -----------------------

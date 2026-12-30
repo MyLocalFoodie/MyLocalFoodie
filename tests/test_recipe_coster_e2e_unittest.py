@@ -1,10 +1,10 @@
 import unittest
 from unittest.mock import patch
 
-import mongomock
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect, generate_csrf
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app.api.v1.features.recipe_coster.bp import bp as recipe_coster_bp
 from app.models.recipe.recipe_models import Recipe
@@ -15,12 +15,7 @@ class RecipeCosterE2ETests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         disconnect()
-        connect(
-            "recipe_coster_e2e",
-            host="mongodb://localhost",
-            mongo_client_class=mongomock.MongoClient,
-            uuidRepresentation="standard",
-        )
+        connect_mock("recipe_coster_e2e")
 
     @classmethod
     def tearDownClass(cls):

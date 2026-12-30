@@ -45,7 +45,8 @@ if not log.handlers:
 # Environment / configuration
 # -----------------------------------------------------------------------------
 
-load_dotenv()  # load .env at startup
+if __name__ == "__main__":
+    load_dotenv()  # load .env at startup
 
 
 def _find_project_root() -> Path:

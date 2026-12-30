@@ -1,7 +1,7 @@
 """Rosters: who can see and change shifts, and which shifts are accepted."""
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.models.business_entities.venues_models import Venue
@@ -37,8 +37,7 @@ def flask_app():
 @pytest.fixture
 def api(flask_app, monkeypatch):
     disconnect()
-    db = connect("roster_test", host="mongodb://localhost",
-                 mongo_client_class=mongomock.MongoClient)["roster_test"]
+    db = connect_mock("roster_test")["roster_test"]
     db.business_users.insert_many([dict(p) for p in STAFF])
     monkeypatch.setattr("app.services.rostering.rostering_services._get_db", lambda: db)
 

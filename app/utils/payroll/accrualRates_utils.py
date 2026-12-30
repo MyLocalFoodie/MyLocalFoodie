@@ -21,6 +21,7 @@ Enhancements:
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timedelta
 from typing import Dict, Union, Any, List, Optional, Tuple
@@ -139,7 +140,7 @@ def calculate_service_period(hired_date: datetime) -> Decimal:
         Decimal: Years of service (2 dp)
     """
     # Calculate days since hired
-    days_employed = (datetime.utcnow() - hired_date).days
+    days_employed = (utc_naive() - hired_date).days
     # Convert to years (using 365.25 to account for leap years)
     years_employed = _to_decimal(days_employed) / Decimal('365.25')
     return _q2(years_employed)

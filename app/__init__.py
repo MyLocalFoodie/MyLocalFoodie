@@ -62,9 +62,18 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         config_name = os.environ.get('FLASK_ENV', 'development')
 
     # Load configuration
-    from app.config.base_config import get_config
+    from app.config.base_config import get_config, validate_flask_config
+    from app.health import register_probes
     config_class = get_config(config_name)
     app.config.from_object(config_class)
+    app.config["ENV"] = config_name
+    app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
+
+    if config_name == "production":
+        if not validate_flask_config(app, config_class) or not app.config.get("MONGODB_DBNAME"):
+            raise RuntimeError("Check production SECRET_KEY, JWT_SECRET_KEY and MongoDB settings")
+        app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+    register_probes(app)
 
     logger.info(f"Loading application with config: {config_class.__name__}")
     logger.info(f"Templates mapped to: {os.path.abspath(app.template_folder)}")
@@ -100,6 +109,7 @@ def create_app(config_name: Optional[str] = None) -> Flask:
                 db=mongo_db,
                 host=mongo_uri,
                 alias='default',
+                uuidRepresentation='pythonLegacy',  # Preserve existing BSON representation.
                 connect=False,  # Lazy connection matching PyMongo behavior
                 maxPoolSize=app.config.get('MONGODB_MAX_POOL_SIZE', 50),
                 minPoolSize=app.config.get('MONGODB_MIN_POOL_SIZE', 10),
@@ -108,34 +118,14 @@ def create_app(config_name: Optional[str] = None) -> Flask:
             logger.info("MongoEngine initialized successfully")
 
    
-      # ---------------- ModelRegistry auto-attachment & model registration ----------------
-            try:
-                # Preferred, actual location of ModelRegistry helpers
-                from app.registries.models.models_registry import attach_registry
-            except ImportError as mr_import_err:
-                # If this import fails, we log and skip cleanly (no shim module)
-                logger.debug("ModelRegistry attach skipped (import failed): %s", mr_import_err)
-            else:
-                try:
-                    # Attach the global ModelRegistry to the Flask app
-                    attach_registry(app)
-
-                    # Optionally auto-register models that expose a registrar
-                    try:
-                        from app.models import auto_register_models
-                        auto_register_models(app)
-                        logger.info("Models registered into ModelRegistry")
-                    except Exception as reg_err:
-                        logger.debug("Model auto-registration skipped/failed: %s", reg_err)
-                except Exception as mr_err:
-                    logger.debug("ModelRegistry attach skipped: %s", mr_err)
-                    
         except Exception as me_error:
             logger.error(f"Failed to initialize MongoEngine: {str(me_error)}")
             if config_name == 'production':
                 raise
 
     except ImportError as e:
+        if config_name == "production":
+            raise
         logger.warning(f"MongoDB module import failed (this may be due to missing system dependencies): {str(e)}")
         logger.warning("Continuing without MongoDB - some features will be unavailable")
     except Exception as e:
@@ -143,13 +133,17 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         if config_name == 'production':
             raise
 
+    # Model metadata is independent of database availability.
+    from app.models import auto_register_models
+    auto_register_models(app)
+
     # Initialize Redis & LangCache (optional)
-    try:
-        from app.config.redis_langcache.redis_langcache_config import init_app as init_redis
-        init_redis(app)
-        logger.info("Redis/LangCache initialized successfully")
-    except Exception as e:
-        logger.warning(f"Redis initialization failed (non-critical): {str(e)}")
+    if not app.testing and os.getenv("REDIS_HOST"):
+        try:
+            from app.config.redis_langcache.redis_langcache_config import init_app as init_redis
+            init_redis(app)
+        except Exception as exc:
+            logger.warning("Optional Redis unavailable (%s)", type(exc).__name__)
 
     # Initialize Content Security Policy
     try:
@@ -157,6 +151,8 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         init_csp(app)
         logger.info("CSP initialized successfully")
     except Exception as e:
+        if config_name == "production":
+            raise
         logger.warning(f"CSP initialization failed: {str(e)}")
 
     # Initialize CSRF Protection (Flask-WTF)
@@ -167,8 +163,12 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         app.extensions['csrf'] = csrf
         logger.info(f"CSRF Protection initialized (enabled: {app.config.get('WTF_CSRF_ENABLED', False)})")
     except ImportError as e:
+        if config_name == "production":
+            raise
         logger.warning(f"Flask-WTF not available - CSRF protection disabled: {str(e)}")
     except Exception as e:
+        if config_name == "production":
+            raise
         logger.warning(f"CSRF Protection initialization failed: {str(e)}")
 
     # Auto-load configuration registry

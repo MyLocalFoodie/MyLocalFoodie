@@ -6,7 +6,7 @@ import pytest
 
 from app.models.roster.roster_models import Shift
 from app.services.payslips.au_tax import withholding
-from tests.test_payslips import api, db, flask_app, issue, person  # noqa: F401  (fixtures)
+from tests.support.payroll import api, db, flask_app, issue, person  # noqa: F401  (fixtures)
 
 PAID = datetime(2026, 12, 22)
 SCALES = ("not_claimed", "claimed", "foreign", "medicare_full", "medicare_half")

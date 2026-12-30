@@ -255,12 +255,12 @@
       <!-- Login form -->
       <form id="login-form" class="auth-form" method="post" action="{{ url_for('auth_bp.login') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <input class="input-field" type="text" name="user_id" placeholder="Payroll ID or Email" autocomplete="username" required />
-        <input class="input-field" type="password" name="password" placeholder="Password" autocomplete="current-password" autocorrect="off" spellcheck="false" required />
+        <input class="input-field" type="text" name="user_id" aria-label="Payroll ID or Email" placeholder="Payroll ID or Email" autocomplete="username" required />
+        <input class="input-field" type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" autocorrect="off" spellcheck="false" required />
         <button type="submit" class="login-btn">Login</button>
       </form>
 
-      <div id="login-errors" class="hidden text-red-300 text-sm mt-2">
+      <div id="login-errors" role="alert" class="hidden text-red-300 text-sm mt-2">
         <p></p>
       </div>
 

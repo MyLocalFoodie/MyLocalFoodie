@@ -904,7 +904,7 @@ class InvitationService:
         ctx = _to_user_context(user)
 
         try:
-            invitation = Invitation.objects.get(id=invitation_id)
+            invitation = Invitation.objects.get(id=invitation_id, company_id=ctx.company_id)
         except DoesNotExist:
             raise NotFoundError(f"Invitation {invitation_id} not found")
 
@@ -948,7 +948,7 @@ class InvitationService:
         ctx = _to_user_context(user)
 
         try:
-            invitation = Invitation.objects.get(id=invitation_id)
+            invitation = Invitation.objects.get(id=invitation_id, company_id=ctx.company_id)
         except DoesNotExist:
             raise NotFoundError(f"Invitation {invitation_id} not found")
 
@@ -993,7 +993,7 @@ class InvitationService:
         ctx = _to_user_context(user)
 
         try:
-            invitation = Invitation.objects.get(id=invitation_id)
+            invitation = Invitation.objects.get(id=invitation_id, company_id=ctx.company_id)
         except DoesNotExist:
             raise NotFoundError(f"Invitation {invitation_id} not found")
 
@@ -1068,7 +1068,7 @@ class InvitationService:
             PermissionError: If user is not the guest
         """
         # Fetch invitation
-        invitation = Invitation.objects.get(id=invitation_id)
+        invitation = Invitation.objects.get(id=invitation_id, company_id=user.company_id)
 
         # Check user is the guest
         if invitation.guest_payroll_id != user.payroll_id:
@@ -1109,7 +1109,7 @@ class InvitationService:
             PermissionError: If user is not the organizer
         """
         # Fetch invitation
-        invitation = Invitation.objects.get(id=invitation_id)
+        invitation = Invitation.objects.get(id=invitation_id, company_id=user.company_id)
 
         # Check user is the organizer
         if invitation.organizer_payroll_id != user.payroll_id:
@@ -1121,7 +1121,7 @@ class InvitationService:
 
         # Remove guest from event
         try:
-            event = CalendarEvent.objects.get(id=invitation.event_id)
+            event = CalendarEvent.objects.get(id=invitation.event_id, company_id=user.company_id)
             event.remove_guest(invitation.guest_payroll_id)
             event.save()
         except DoesNotExist:

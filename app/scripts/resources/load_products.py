@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -49,7 +49,7 @@ def read() -> List[Dict[str, Any]]:
 
 
 def load(collection, save: bool = False) -> Dict[str, List[str]]:
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     result: Dict[str, List[str]] = {"added": [], "left alone": []}
     for product in read():
         label = f"{product['name']} {product['PU']}"

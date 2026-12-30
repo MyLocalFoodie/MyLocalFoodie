@@ -12,7 +12,7 @@ hardcode any DB names.
 
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 from typing import List, Dict
 
 from .config_from_registry import rag_memory_collection
@@ -33,7 +33,7 @@ def store_chat_message(session_id: str, role: str, content: str) -> None:
         "session_id": session_id,
         "role": role,
         "content": content,
-        "timestamp": datetime.utcnow(),
+        "timestamp": utc_naive(),
     }
     rag_memory_collection.insert_one(doc)
 

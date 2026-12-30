@@ -235,7 +235,9 @@ def get_config(config_name=None):
     """Return the config class for a given name."""
     if config_name is None:
         config_name = os.environ.get('FLASK_ENV', 'development')
-    return config.get(config_name, config['default'])
+    if config_name not in config:
+        raise ValueError("Unknown FLASK_ENV. Use development, testing or production")
+    return config[config_name]
 
 
 def register_config(app: "Flask", registry: "ConfigRegistry") -> None:

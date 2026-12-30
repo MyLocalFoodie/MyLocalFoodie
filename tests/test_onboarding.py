@@ -1,9 +1,9 @@
 """Onboarding: register a company, add a venue and add staff, end to end."""
 import re
 
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.models.business_entities.companies_models import BusinessEntity
@@ -22,10 +22,7 @@ def app():
     app = create_app("testing")
     app.config["WTF_CSRF_ENABLED"] = False
     disconnect()
-    client = connect(
-        "onboarding_test", host="mongodb://localhost",
-        mongo_client_class=mongomock.MongoClient, uuidRepresentation="standard",
-    )
+    client = connect_mock("onboarding_test")
     app.mongo = type("Mongo", (), {"db": client["onboarding_test"]})
     yield app
     disconnect()

@@ -10,7 +10,7 @@ enabling advanced analytics, session management, and multi-agent orchestration t
 
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 from typing import Any, Dict, List, Optional
 
 import mongoengine as me
@@ -28,7 +28,7 @@ class ConversationMessage(me.EmbeddedDocument):
 
     role = me.StringField(required=True, choices=["user", "assistant", "system"])
     content = me.StringField(required=True)
-    timestamp = me.DateTimeField(default=datetime.utcnow)
+    timestamp = me.DateTimeField(default=utc_naive)
     persona = me.StringField()  # Active persona when message was sent
     sources = me.ListField(me.DictField(), default=list)  # Web pages the answer cites: url, title
 
@@ -58,7 +58,7 @@ class MultiAgentExecution(me.EmbeddedDocument):
     """
     meta = {"strict": False}
 
-    timestamp = me.DateTimeField(default=datetime.utcnow)
+    timestamp = me.DateTimeField(default=utc_naive)
     task_type = me.StringField()  # e.g., "code_review", "feature_development"
     agents_used = me.ListField(me.StringField(), default=list)
     execution_phases = me.ListField(me.DictField(), default=list)  # Phase-by-phase breakdown
@@ -113,8 +113,8 @@ class ChatSession(me.Document):
 
     # Session metadata
     active_persona = me.StringField()  # Current persona in use
-    created_at = me.DateTimeField(default=datetime.utcnow)
-    updated_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
+    updated_at = me.DateTimeField(default=utc_naive)
 
     # Conversation data
     messages = me.EmbeddedDocumentListField(ConversationMessage, default=list)
@@ -138,7 +138,7 @@ class ChatSession(me.Document):
         self.message_count = len(self.messages)
 
         # Update timestamp
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
 
     def to_dict(self, include_messages: bool = True, message_limit: int = None) -> Dict[str, Any]:
         """
@@ -186,7 +186,7 @@ class ChatSession(me.Document):
         msg = ConversationMessage(role=role, content=content, **kwargs)
         self.messages.append(msg)
         self.message_count = len(self.messages)
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return msg
 
     def __repr__(self):

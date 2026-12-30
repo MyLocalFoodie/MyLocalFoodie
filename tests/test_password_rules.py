@@ -1,10 +1,10 @@
 """New passwords must meet the PASSWORD_POLICY_* settings, and pay and leave lookups must load."""
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app.models.business_entities.employees_models import Employee, EmployeeCreate
 from app.models.business_entities.base_models import SecurityStatus
@@ -70,12 +70,11 @@ def test_google_settings_load():
 @pytest.fixture
 def staff(monkeypatch):
     disconnect()
-    connect("password_rules_test", host="mongodb://localhost",
-            mongo_client_class=mongomock.MongoClient, uuidRepresentation="standard")
+    connect_mock("password_rules_test")
     user = {
         "payroll_id": "DK-123456", "company_id": "C-1", "status": "active",
         "employment_details": {
-            "employment_type": "full time", "hired_date": datetime.utcnow() - timedelta(days=400),
+            "employment_type": "full time", "hired_date": datetime.now(UTC).replace(tzinfo=None) - timedelta(days=400),
             "pay_rate": {"per_annum_rate": 78000},
         },
         "leave_entitlements": {"holiday_accrued": 40, "holiday_taken": 8},

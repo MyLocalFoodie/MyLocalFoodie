@@ -22,6 +22,7 @@ Enhancements:
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import re
 import uuid
 import time
@@ -134,7 +135,7 @@ def generate_sequential_recipe_id(db: Any, collection_name: str, prefix: str = "
             from pymongo import ReturnDocument  # local import to avoid hard dep if not present
             doc = counters.find_one_and_update(
                 {"_id": key},
-                {"$inc": {"seq": 1}, "$setOnInsert": {"created_at": datetime.utcnow()}},
+                {"$inc": {"seq": 1}, "$setOnInsert": {"created_at": utc_naive()}},
                 upsert=True,
                 return_document=ReturnDocument.AFTER,
             )

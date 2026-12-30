@@ -1,7 +1,7 @@
 """The Coles product list, loading it, and finding its products."""
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.scripts.resources import load_products
@@ -10,8 +10,7 @@ from app.scripts.resources import load_products
 @pytest.fixture
 def collection():
     disconnect()
-    yield connect("products_test", host="mongodb://localhost",
-                  mongo_client_class=mongomock.MongoClient)["products_test"].products_list
+    yield connect_mock("products_test")["products_test"].products_list
     disconnect()
 
 
@@ -41,7 +40,7 @@ def test_loading_twice_keeps_changed_prices(collection):
 def test_products_can_be_searched(collection):
     app = create_app("testing")
     disconnect()
-    db = connect("products_test", host="mongodb://localhost", mongo_client_class=mongomock.MongoClient)["products_test"]
+    db = connect_mock("products_test")["products_test"]
     load_products.load(db.products_list, save=True)
     data = app.test_client().get("/api/v1/product-search/search?q=kangaroo&supplier=Coles").get_json()
     assert data["total"] == 9

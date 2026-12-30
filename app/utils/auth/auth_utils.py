@@ -35,10 +35,11 @@ USERS_COLLECTION = "business_users"
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 from typing import Any, Dict, Optional, Tuple, Iterable
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from flask import current_app, session, g
 from bson import ObjectId
@@ -202,7 +203,7 @@ def generate_token(user_data: Dict[str, Any], expiry: Optional[timedelta] = None
 
     sanitized = sanitize_for_session(user_data)
     exp_delta = expiry or _jwt_default_expiry()
-    now = datetime.utcnow()
+    now = utc_naive()
     payload = {
         "payroll_id": get_user_field_value(sanitized, "payroll_id",
                      get_user_field_value(sanitized, "pay_details.payroll_id")),
@@ -390,7 +391,7 @@ class AuthUtils:
                 creds_key = getattr(GoogleOAuthConfig.SESSION_KEYS, "credentials", "google_credentials")
                 refresh_key = getattr(GoogleOAuthConfig.SESSION_KEYS, "last_refresh", "google_last_refresh")
                 session[creds_key] = sanitize_for_session(google_credentials)
-                session[refresh_key] = datetime.utcnow().isoformat()
+                session[refresh_key] = utc_naive().isoformat()
 
             g.user = session["user"]
             log_security_event("login", session["user"]["payroll_id"], "Session initialized", success=True)

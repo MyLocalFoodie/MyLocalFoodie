@@ -17,7 +17,8 @@ from typing import Any, Dict
 
 from pymongo import MongoClient
 from openai import OpenAI
-import voyageai
+import logging
+import os
 
 from app.config.chatbot.maestro_config import load_maestro_config
 
@@ -73,7 +74,6 @@ RAG_LLM_MODEL: str = MAESTRO_CFG.get("rag_llm_model") or MAESTRO_MODEL
 # - If your project already has a shared MongoClient or OpenAI client,
 #   you can import those instead and remove this duplication.
 
-import os
 
 MONGODB_URI = os.getenv("MONGODB_URI", "")
 if not MONGODB_URI:
@@ -104,14 +104,13 @@ rag_memory_collection = rag_db[RAG_MEMORY_COLLECTION_NAME]
 voyage_client = None
 if VOYAGE_PROVIDER_ENABLED:
     try:
+        import voyageai
         voyage_client = voyageai.Client(api_key=VOYAGE_API_KEY)
-        import logging
         logging.getLogger(__name__).info(f"VoyageAI client initialized (provider: {MAESTRO_EMBED_PROVIDER})")
     except Exception as e:
         logging.getLogger(__name__).error(f"Failed to initialize VoyageAI client: {e}")
         raise RuntimeError(f"VoyageAI provider selected but client initialization failed: {e}")
 else:
-    import logging
     logging.getLogger(__name__).info(f"VoyageAI client not initialized (provider: {MAESTRO_EMBED_PROVIDER})")
 
 openai_client = OpenAI(api_key=OPENAI_API_KEY)

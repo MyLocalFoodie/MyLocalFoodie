@@ -15,7 +15,7 @@ Draft shifts are only visible to people who can change them.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from bson import ObjectId
@@ -223,7 +223,7 @@ class RosterService:
         if linking_id:
             self._check_for_clash(shift, name or "This person")
         shift.updated_by = self.viewer["payroll_id"]
-        shift.updated_at = datetime.utcnow()
+        shift.updated_at = datetime.now(UTC).replace(tzinfo=None)
         shift.save()
         return {**shift.to_dict(), "can_edit": True}
 
