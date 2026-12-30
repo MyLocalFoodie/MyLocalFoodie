@@ -1,9 +1,9 @@
 """Job descriptions: who reads and writes them, and confirming they've been read."""
 import json
 
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.models.job_descriptions.job_descriptions_models import JobDescription, JobDescriptionConfirmation
@@ -39,7 +39,7 @@ def flask_app():
 @pytest.fixture
 def db(monkeypatch):
     disconnect()
-    db = connect("jobs_test", host="mongodb://localhost", mongo_client_class=mongomock.MongoClient)["jobs_test"]
+    db = connect_mock("jobs_test")["jobs_test"]
     db.business_users.insert_many([dict(p) for p in STAFF])
     monkeypatch.setattr(services, "_get_db", lambda: db)
     yield db

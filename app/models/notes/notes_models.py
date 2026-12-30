@@ -1,7 +1,7 @@
 """A private note, or a notice on a venue's or work area's notice board."""
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 
 import mongoengine as me
 
@@ -20,8 +20,8 @@ class Note(me.Document):
     title = me.StringField(required=True, max_length=100)
     text = me.StringField(default="", max_length=5000)
     editor_name = me.StringField(default="")  # who last changed it, once edited
-    created_at = me.DateTimeField(default=datetime.utcnow)
-    updated_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
+    updated_at = me.DateTimeField(default=utc_naive)
 
     meta = {
         # Not beta's "user_notes": its notes have no owner, so can't be shown safely

@@ -32,7 +32,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 try:
     from dotenv import load_dotenv  # type: ignore
     env_path = PROJECT_ROOT / '.env'
-    if env_path.exists():
+    if env_path.exists() and not os.getenv("FLASK_SKIP_DOTENV") and os.getenv("FLASK_ENV") != "testing":
         load_dotenv(env_path)
         print(f"[OK] Loaded environment from {env_path}")
     else:
@@ -93,7 +93,7 @@ config_name = os.environ.get('FLASK_ENV', 'development')
 app = create_app(config_name)
 
 # Run import verification after app factory (so sys.path/config are ready)
-DEBUG_DEFAULT = os.environ.get('FLASK_DEBUG', 'True').strip().lower() in ('1', 'true', 'yes')
+DEBUG_DEFAULT = app.debug and os.environ.get('FLASK_DEBUG', 'true').lower() in ('1', 'true', 'yes')
 if should_verify_imports(DEBUG_DEFAULT):
     all_ok = verify_imports(PRESTART_MODULES)
     strict = os.environ.get("STRICT_IMPORT_VERIFY", "0").strip().lower() in ("1", "true", "yes", "on")
@@ -103,8 +103,8 @@ if should_verify_imports(DEBUG_DEFAULT):
 
 # ------------------------------- Dev server run ------------------------------
 if __name__ == '__main__':
-    host = os.environ.get('FLASK_HOST', '0.0.0.0')
-    port = int(os.environ.get('FLASK_PORT', 5000))
+    host = os.environ.get('FLASK_HOST', '127.0.0.1')
+    port = int(os.getenv('PORT') or os.getenv('FLASK_PORT', 5000))
     debug = DEBUG_DEFAULT
 
     print(f"""

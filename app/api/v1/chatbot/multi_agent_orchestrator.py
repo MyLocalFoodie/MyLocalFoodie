@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from logging import getLogger
 
-from .responses import generate_response, ChatMessage, ChatResponse
+from . import responses
 
 log = getLogger(__name__)
 
@@ -440,7 +440,7 @@ class AgentTask:
 class AgentExecution:
     """Result of a single agent execution"""
     agent_id: str
-    response: ChatResponse
+    response: responses.ChatResponse
     execution_time: float
     token_usage: int = 0
     success: bool = True
@@ -473,6 +473,8 @@ class MultiAgentOrchestrator:
     - Efficient token budgets
     """
     
+    provider = responses
+
     def __init__(
         self,
         persona_loader: PersonaLoader,
@@ -621,14 +623,14 @@ class MultiAgentOrchestrator:
         messages = []
         if history:
             for msg in history[-3:]:
-                messages.append(ChatMessage(
+                messages.append(self.provider.ChatMessage(
                     role=msg.get('role', 'user'),
                     content=msg.get('content', '')
                 ))
-        messages.append(ChatMessage(role='user', content=user_message))
+        messages.append(self.provider.ChatMessage(role='user', content=user_message))
 
         # Execute
-        response = generate_response(
+        response = self.provider.generate_response(
             messages=messages,
             system_prompt=system_prompt,
             model=model or (persona_def.model if persona_def else None),
@@ -672,14 +674,14 @@ class MultiAgentOrchestrator:
             messages = []
             if history:
                 for msg in history[-3:]:
-                    messages.append(ChatMessage(
+                    messages.append(self.provider.ChatMessage(
                         role=msg.get('role', 'user'),
                         content=msg.get('content', '')
                     ))
-            messages.append(ChatMessage(role='user', content=task.prompt))
+            messages.append(self.provider.ChatMessage(role='user', content=task.prompt))
 
             # Execute
-            response = generate_response(
+            response = self.provider.generate_response(
                 messages=messages,
                 system_prompt=system_prompt,
                 model=model or task.persona_def.model,
@@ -703,7 +705,7 @@ class MultiAgentOrchestrator:
             execution_time = time.perf_counter() - start_time
             return AgentExecution(
                 agent_id=task.agent_name,
-                response=ChatResponse(text="", finish_reason="error"),
+                response=self.provider.ChatResponse(text="", finish_reason="error"),
                 execution_time=execution_time,
                 success=False,
                 error=str(e)
@@ -793,7 +795,7 @@ CONTENT TO REVIEW:
                     log.error(f"Task {task.agent_name} generated exception: {e}")
                     executions.append(AgentExecution(
                         agent_id=task.agent_name,
-                        response=ChatResponse(text="", finish_reason="error"),
+                        response=self.provider.ChatResponse(text="", finish_reason="error"),
                         execution_time=0.0,
                         success=False,
                         error=str(e)
@@ -840,11 +842,12 @@ def create_orchestrator(
     system_dir: Optional[Path] = None,
     max_workers: int = 4,
     token_budget: int = 150000,
-    enable_parallel: bool = True
+    enable_parallel: bool = True,
+    *, orchestrator_class=MultiAgentOrchestrator,
 ) -> MultiAgentOrchestrator:
     """Factory function to create orchestrator with persona loader"""
     persona_loader = PersonaLoader(personas_dir=personas_dir, system_dir=system_dir)
-    return MultiAgentOrchestrator(
+    return orchestrator_class(
         persona_loader=persona_loader,
         max_workers=max_workers,
         token_budget=token_budget,
@@ -861,7 +864,8 @@ def orchestrate_multi_agent_response(
     personas_dir: Path,
     system_dir: Path,
     token_budget: int,
-    max_parallel: int = 4
+    max_parallel: int = 4,
+    *, orchestrator_class=MultiAgentOrchestrator,
 ) -> Tuple[str, Dict[str, Any]]:
     """
     Wrapper function for multi-agent orchestration.
@@ -888,6 +892,7 @@ def orchestrate_multi_agent_response(
     try:
         # Create orchestrator with provided configuration
         orchestrator = create_orchestrator(
+            orchestrator_class=orchestrator_class,
             personas_dir=personas_dir,
             system_dir=system_dir,
             max_workers=max_parallel,

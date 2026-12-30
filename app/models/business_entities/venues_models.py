@@ -19,10 +19,10 @@ Assumptions
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 import os
 import re
-from datetime import datetime
 from typing import Iterable, Optional, Dict, Any
 
 import mongoengine as me
@@ -68,8 +68,8 @@ class Venue(me.Document):
     )
 
     # Optional timestamps (non-breaking, useful for auditing)
-    created_at = me.DateTimeField(default=datetime.utcnow)
-    updated_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
+    updated_at = me.DateTimeField(default=utc_naive)
 
     # -----------------------
     # Validation (mirrors original semantics)
@@ -100,9 +100,9 @@ class Venue(me.Document):
             )
 
     def save(self, *args, **kwargs):
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         if not self.created_at:
-            self.created_at = datetime.utcnow()
+            self.created_at = utc_naive()
         return super().save(*args, **kwargs)
 
     # -----------------------
@@ -148,8 +148,8 @@ class Venue(me.Document):
             venue_manager_name=payload.get("venue_manager_name"),
             location=location,
             workareas=workareas,
-            created_at=payload.get("created_at") or datetime.utcnow(),
-            updated_at=payload.get("updated_at") or datetime.utcnow(),
+            created_at=payload.get("created_at") or utc_naive(),
+            updated_at=payload.get("updated_at") or utc_naive(),
         )
         return obj
 

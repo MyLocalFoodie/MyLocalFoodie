@@ -12,11 +12,15 @@ This script:
 Usage:
     python replace_print_with_logger.py [directory]
 """
+import logging
 import re
 import os
 import sys
 from pathlib import Path
 from typing import List, Tuple
+
+
+logger = logging.getLogger(__name__)
 
 
 def has_logger_import(content: str) -> bool:

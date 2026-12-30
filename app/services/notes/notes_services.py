@@ -16,7 +16,7 @@ written by someone at a lower level, but not those of their own level or above.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 from typing import Any, Dict, List, Optional, Tuple
 
 from bson import ObjectId
@@ -121,7 +121,7 @@ class NotesService:
         for field, value in self._content(data).items():
             setattr(note, field, value)
         note.editor_name = self.name
-        note.updated_at = datetime.utcnow()
+        note.updated_at = utc_naive()
         note.save()
         return self._to_dict(note)
 

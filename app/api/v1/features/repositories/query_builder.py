@@ -428,7 +428,7 @@ class UserQueryBuilder:
                     "input": "$sessions",
                     "as": "session",
                     "cond": {
-                        "$gt": ["$$session.expires_at", {"$date": datetime.utcnow()}]
+                        "$gt": ["$$session.expires_at", "$$NOW"]
                     }
                 }
             }
@@ -609,7 +609,7 @@ class PermissionQueryBuilder:
         # Project final result (just need to know if any matching documents exist)
         builder.project({
             "_id": 0,
-            "has_permission": {"$literal": true},
+            "has_permission": {"$literal": True},
             "role_name": "$role.role_name",
             "context": 1
         })

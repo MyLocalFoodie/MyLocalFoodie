@@ -1,5 +1,5 @@
 """Who may use Maestro chat, how much they may spend, and what they have spent."""
-from datetime import datetime
+from app.clock import utc_naive
 
 import mongoengine as me
 
@@ -11,7 +11,7 @@ class MaestroPersonSetting(me.Document):
     enabled = me.BooleanField(null=True)
     monthly_limit = me.FloatField(null=True)
     changed_by = me.StringField(required=True)  # linking_id
-    changed_at = me.DateTimeField(default=datetime.utcnow)
+    changed_at = me.DateTimeField(default=utc_naive)
 
     meta = {"collection": "maestro_person_settings", "strict": False}
 
@@ -21,7 +21,7 @@ class MaestroVenueBudget(me.Document):
     venue_id = me.StringField(default="")  # empty for people with no venue
     monthly_limit = me.FloatField(required=True)
     changed_by = me.StringField(required=True)  # linking_id
-    changed_at = me.DateTimeField(default=datetime.utcnow)
+    changed_at = me.DateTimeField(default=utc_naive)
 
     meta = {
         "collection": "maestro_venue_budgets",
@@ -38,7 +38,7 @@ class MaestroUsage(me.Document):
     month = me.StringField(required=True)  # e.g. "2027-01"
     agent = me.StringField(default="")
     cost = me.FloatField(required=True)
-    created_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
 
     meta = {
         "collection": "maestro_usage",

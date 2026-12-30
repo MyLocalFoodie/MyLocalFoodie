@@ -21,6 +21,7 @@ Public API
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -258,13 +259,13 @@ class BusinessUserModel:
             # Prepare payload
             payload = dict(user_data)
             payload["password"] = hash_password(payload["password"])
-            payload["created_at"] = datetime.utcnow()
+            payload["created_at"] = utc_naive()
             payload["status"] = payload.get("status", "active")
 
             # Defaults (parity with legacy)
             payload.setdefault(
                 "employment_details",
-                {"hired_date": datetime.utcnow(), "employment_type": "full time", "pay_type": "salary", "pay_rate": {}},
+                {"hired_date": utc_naive(), "employment_type": "full time", "pay_type": "salary", "pay_rate": {}},
             )
             payload.setdefault(
                 "leave_entitlements",
@@ -311,7 +312,7 @@ class BusinessUserModel:
 
                 data["password"] = hash_password(data["password"])
 
-            data["updated_at"] = datetime.utcnow()
+            data["updated_at"] = utc_naive()
             res = self.collection.update_one({"_id": oid}, {"$set": data})
             return res.modified_count > 0
         except Exception as e:
@@ -329,7 +330,7 @@ class BusinessUserModel:
 
                 data["password"] = hash_password(data["password"])
 
-            data["updated_at"] = datetime.utcnow()
+            data["updated_at"] = utc_naive()
             res = self.collection.update_one({"payroll_id": payroll_id}, {"$set": data})
             return res.modified_count > 0
         except Exception as e:
@@ -340,7 +341,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"employment_details": employment_details, "updated_at": datetime.utcnow()}},
+                {"$set": {"employment_details": employment_details, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -351,7 +352,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"leave_entitlements": leave_entitlements, "updated_at": datetime.utcnow()}},
+                {"$set": {"leave_entitlements": leave_entitlements, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -362,7 +363,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"accrued_employment": accrued_employment, "updated_at": datetime.utcnow()}},
+                {"$set": {"accrued_employment": accrued_employment, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -373,7 +374,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"status": "inactive", "deactivated_at": datetime.utcnow(), "updated_at": datetime.utcnow()}},
+                {"$set": {"status": "inactive", "deactivated_at": utc_naive(), "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -385,7 +386,7 @@ class BusinessUserModel:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
                 {
-                    "$set": {"status": "active", "reactivated_at": datetime.utcnow(), "updated_at": datetime.utcnow()},
+                    "$set": {"status": "active", "reactivated_at": utc_naive(), "updated_at": utc_naive()},
                     "$unset": {"deactivated_at": ""},
                 },
             )
@@ -412,7 +413,7 @@ class BusinessUserModel:
             hpw = hash_password(new_password)
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"password": hpw, "password_updated_at": datetime.utcnow(), "updated_at": datetime.utcnow()}},
+                {"$set": {"password": hpw, "password_updated_at": utc_naive(), "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -422,7 +423,7 @@ class BusinessUserModel:
     def update_last_login(self, payroll_id: str) -> bool:
         try:
             res = self.collection.update_one(
-                {"payroll_id": payroll_id}, {"$set": {"last_login": datetime.utcnow()}}
+                {"payroll_id": payroll_id}, {"$set": {"last_login": utc_naive()}}
             )
             return res.modified_count > 0
         except Exception as e:
@@ -436,7 +437,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$addToSet": {"permissions": permission}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$addToSet": {"permissions": permission}, "$set": {"updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -447,7 +448,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$pull": {"permissions": permission}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$pull": {"permissions": permission}, "$set": {"updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -469,7 +470,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"venue_id": venue_id, "venue_name": venue_name, "updated_at": datetime.utcnow()}},
+                {"$set": {"venue_id": venue_id, "venue_name": venue_name, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -480,7 +481,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"work_area_id": work_area_id, "work_area_name": work_area_name, "updated_at": datetime.utcnow()}},
+                {"$set": {"work_area_id": work_area_id, "work_area_name": work_area_name, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -491,7 +492,7 @@ class BusinessUserModel:
         try:
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"role_id": role_id, "role_name": role_name, "updated_at": datetime.utcnow()}},
+                {"$set": {"role_id": role_id, "role_name": role_name, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -612,7 +613,7 @@ class BusinessUserModel:
             amount_float = float(self._to_decimal(amount))
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$inc": {"accrued_employment.salary_ytd": amount_float}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$inc": {"accrued_employment.salary_ytd": amount_float}, "$set": {"updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -624,7 +625,7 @@ class BusinessUserModel:
             amount_float = float(self._to_decimal(amount))
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$inc": {"accrued_employment.tax_withheld_ytd": amount_float}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$inc": {"accrued_employment.tax_withheld_ytd": amount_float}, "$set": {"updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -640,7 +641,7 @@ class BusinessUserModel:
             field = f"leave_entitlements.{leave_type}_accrued"
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$inc": {field: hours_float}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$inc": {field: hours_float}, "$set": {"updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -656,7 +657,7 @@ class BusinessUserModel:
             field = f"leave_entitlements.{leave_type}_taken"
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$inc": {field: hours_float}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$inc": {field: hours_float}, "$set": {"updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -682,10 +683,10 @@ class BusinessUserModel:
                 logger.error(f"[BusinessUserModel.update_days_employed] Invalid date format: {e}")
                 return False
 
-            days_employed = (datetime.utcnow() - hired_date).days
+            days_employed = (utc_naive() - hired_date).days
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$set": {"accrued_employment.days_employed": days_employed, "updated_at": datetime.utcnow()}},
+                {"$set": {"accrued_employment.days_employed": days_employed, "updated_at": utc_naive()}},
             )
             return res.modified_count > 0
         except Exception as e:
@@ -749,12 +750,12 @@ class BusinessUserModel:
                         bi_weekly = accrual / 26
                         update_inc[f"leave_entitlements.{db_field}_accrued"] = float(bi_weekly)
 
-                    days_employed = (datetime.utcnow() - hired_date).days
+                    days_employed = (utc_naive() - hired_date).days
 
                     bulk_ops.append(
                         {
                             "filter": {"payroll_id": payroll_id},
-                            "update": {"$inc": update_inc, "$set": {"accrued_employment.days_employed": days_employed, "updated_at": datetime.utcnow()}},
+                            "update": {"$inc": update_inc, "$set": {"accrued_employment.days_employed": days_employed, "updated_at": utc_naive()}},
                         }
                     )
                     success_count += 1
@@ -856,11 +857,11 @@ class BusinessUserModel:
                 return False
 
             payment = dict(payment_data)
-            payment["recorded_at"] = datetime.utcnow()
+            payment["recorded_at"] = utc_naive()
 
             res = self.collection.update_one(
                 {"payroll_id": payroll_id},
-                {"$push": {"payments": payment}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$push": {"payments": payment}, "$set": {"updated_at": utc_naive()}},
             )
             if res.modified_count > 0:
                 # Update YTD amounts as side-effect, parity with legacy

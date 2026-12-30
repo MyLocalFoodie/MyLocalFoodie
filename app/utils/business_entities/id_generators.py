@@ -19,9 +19,9 @@ Falls back to collection scanning if counters are unavailable.
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 import re
-from datetime import datetime
 from typing import Any, Optional
 
 from pymongo import ReturnDocument
@@ -82,7 +82,7 @@ def _atomic_increment(db: Any, counter_key: str, max_retries: int = 3) -> int:
                 {"_id": counter_key},
                 {
                     "$inc": {"seq": 1},
-                    "$setOnInsert": {"created_at": datetime.utcnow()}
+                    "$setOnInsert": {"created_at": utc_naive()}
                 },
                 upsert=True,
                 return_document=ReturnDocument.AFTER,

@@ -9,7 +9,7 @@ Tools for Maestro agent:
 
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 from typing import List, Dict, Any, Literal, Optional
 
 from app.extensions.maestro_vector import (
@@ -90,7 +90,7 @@ def store_chat_message(
         "role": role,
         "content": content,
         "persona": persona,
-        "timestamp": datetime.utcnow(),
+        "timestamp": utc_naive(),
     }
     if metadata:
         doc["meta"] = metadata

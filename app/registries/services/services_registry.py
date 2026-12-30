@@ -65,7 +65,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import logging
-import pkgutil
+from pathlib import Path
 from types import ModuleType
 from typing import Any, Callable, Dict, Iterator, List, Optional, Set, Type
 
@@ -276,9 +276,7 @@ def autoload_services(app: Flask) -> int:
         for mod in _iter_service_modules(pkg_name, exclude):
             modules_scanned += 1
 
-            # Default key: module's qualified name
-            module_key = mod.__name__
-            reg.register_module(module_key)
+            reg.register_module(mod)
             mods_registered += 1
 
             # Determine namespace (optional)
@@ -306,7 +304,7 @@ def autoload_services(app: Flask) -> int:
                 for name, obj in vars(mod).items():
                     if name.startswith("_"):
                         continue
-                    if inspect.isclass(obj) or inspect.isfunction(obj):
+                    if (inspect.isclass(obj) or inspect.isfunction(obj)) and obj.__module__ == mod.__name__:
                         _register_object(reg, f"{ns_prefix}{name}", obj, log)
 
             # 4) Optional per-module initializer
@@ -330,60 +328,30 @@ def _set_logger_level(log: logging.Logger, level: str) -> None:
 
 
 def _iter_service_modules(package_name: str, exclude: Set[str]) -> Iterator[ModuleType]:
-    """
-    Walk a package and import modules whose:
-    - basename ends with `_services`, OR
-    - parent directory is named 'services'
-
-    Results are sorted for determinism.
-    """
-    log = logging.getLogger(__name__)
-
+    """Find service modules without executing package initializers for unrelated tools."""
     try:
-        pkg = importlib.import_module(package_name)
-    except Exception as e:
-        log.debug(f"[services-registry] skip package {package_name}: {e}")
-        return iter(())
+        package = importlib.import_module(package_name)
+    except ModuleNotFoundError as exc:
+        if package_name == exc.name or package_name.startswith(f"{exc.name}."):
+            return
+        raise
 
-    # If it's a plain module (not a package), consider it if it matches pattern
-    if not hasattr(pkg, "__path__"):
-        base = package_name.rsplit(".", 1)[-1]
-        if base.endswith("_services") or base == "services":
-            yield pkg
-        return iter(())
+    suffixes = ("_service", "_services")
+    if not hasattr(package, "__path__"):
+        if package_name.endswith(suffixes) or package_name.endswith(".services"):
+            yield package
+        return
 
-    # Walk submodules (sorted for determinism)
-    found: List[ModuleType] = []
-    modules = sorted(
-        pkgutil.walk_packages(pkg.__path__, prefix=pkg.__name__ + "."),
-        key=lambda x: x[1]
-    )
-    for _, name, _ in modules:
-        base = name.rsplit(".", 1)[-1]
-        if base in exclude:
-            continue
-
-        # Check if module ends with _services OR is in a 'services' directory
-        parts = name.split(".")
-        is_services_dir = "services" in parts
-        is_services_file = base.endswith("_services")
-
-        if not (is_services_file or is_services_dir):
-            continue
-
-        # Skip __init__.py of services directories (we want the actual service modules)
-        if base == "services":
-            continue
-
-        try:
-            mod = importlib.import_module(name)
-            found.append(mod)
-        except Exception as e:
-            log.warning(f"[services-registry] failed importing {name}: {e}")
-
-    # Yield in import order for stability
-    for mod in found:
-        yield mod
+    for root in package.__path__:
+        for file in sorted(Path(root).rglob("*.py")):
+            parts = file.relative_to(root).with_suffix("").parts
+            if not file.stem.endswith(suffixes) or exclude.intersection(parts):
+                continue
+            name = ".".join((package_name, *parts))
+            try:
+                yield importlib.import_module(name)
+            except ImportError as exc:
+                logger.warning("Failed importing service %s (%s)", name, exc.name)
 
 
 def _register_object(

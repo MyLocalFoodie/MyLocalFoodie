@@ -12,10 +12,24 @@ Provides:
 - User context fixtures for authorization testing
 """
 
+import os
+from uuid import uuid4
+
+# Configure before importing application modules. Never inherit a live database.
+_test_db = "food_test_" + uuid4().hex
+os.environ.update(
+    FLASK_ENV="testing",
+    FLASK_SKIP_DOTENV="1",
+    MONGODB_URI=f"mongodb://127.0.0.1:27017/{_test_db}",
+    MONGODB_DBNAME=_test_db,
+    MONGO_DBNAME=_test_db,
+)
+
 import pytest
 import mongomock
 from datetime import datetime, timedelta, timezone
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 # Import models
 from app.models.calendar.calendar_models import (
@@ -25,13 +39,7 @@ from app.models.calendar.calendar_models import (
 )
 
 # Import services
-try:
-    from app.services.calendar.calendar_services import UserContext
-except Exception:
-    class UserContext:
-        def __init__(self, **kwargs):
-            self.__dict__.update(kwargs)
-
+from app.services.calendar.calendar_services import UserContext
 
 
 # ============================================================================
@@ -46,12 +54,7 @@ def db():
     disconnect()
 
     # Connect to mongomock (in-memory MongoDB)
-    connect(
-        "test_calendar",
-        host="mongodb://localhost",
-        uuidRepresentation="standard",
-        mongo_client_class=mongomock.MongoClient,
-    )
+    connect_mock("test_calendar")
 
     yield
 
@@ -467,3 +470,26 @@ def tomorrow():
 def next_week():
     """Next week's date in UTC."""
     return datetime.now(timezone.utc) + timedelta(days=7)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_test_database():
+    """Drop only the random local database created for this pytest session."""
+    yield
+    from pymongo import MongoClient
+
+    with MongoClient("mongodb://127.0.0.1:27017", serverSelectionTimeoutMS=2000) as client:
+        client.drop_database(_test_db)
+
+
+@pytest.fixture
+def mongo_database():
+    """Function-scoped real MongoDB for operations mongomock cannot emulate."""
+    from pymongo import MongoClient
+
+    name = "food_integration_" + uuid4().hex
+    with MongoClient("mongodb://127.0.0.1:27017", serverSelectionTimeoutMS=2000) as client:
+        try:
+            yield client[name]
+        finally:
+            client.drop_database(name)

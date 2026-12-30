@@ -5,7 +5,8 @@ Uses mongomock for in-memory MongoDB — never connects to a real database.
 """
 import pytest
 import mongomock
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 from unittest.mock import patch
 
 
@@ -17,12 +18,7 @@ def mongo_db():
     where mongoengine passes 'background' both as explicit kwarg and in **opts.
     """
     disconnect()
-    connect(
-        "test_allergens",
-        host="mongodb://localhost",
-        uuidRepresentation="standard",
-        mongo_client_class=mongomock.MongoClient,
-    )
+    connect_mock("test_allergens")
     # Patch ensure_indexes to avoid mongomock's duplicate keyword argument issue
     with patch("mongoengine.document.Document.ensure_indexes", return_value=None):
         yield

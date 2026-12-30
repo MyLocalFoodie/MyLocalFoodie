@@ -11,6 +11,7 @@ Roles, venues and pay aren't changed here, because they decide access and wages.
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional, Tuple
 
@@ -133,7 +134,7 @@ class ProfilesService:
         if data.keys() & IN_EMPLOYMENT and not isinstance(person.get("employment_details"), dict):
             raise ValueError("This person has no employment record to change")
 
-        changes.update(updated_at=datetime.utcnow(), updated_by=self.viewer["payroll_id"])
+        changes.update(updated_at=utc_naive(), updated_by=self.viewer["payroll_id"])
         who = {"payroll_id": person["payroll_id"], "company_id": person["company_id"]}
         self.db[EMPLOYEES_COLLECTION].update_one(who, {"$set": changes})
         self.db[USERS_COLLECTION].update_one(who, {"$set": changes})
@@ -152,7 +153,7 @@ class ProfilesService:
         self.db[PHOTOS_COLLECTION].replace_one(
             {"_id": person["payroll_id"]},
             {"_id": person["payroll_id"], "company_id": person["company_id"], "data": Binary(data), "type": kind,
-             "updated_at": datetime.utcnow(), "updated_by": self.viewer["payroll_id"]},
+             "updated_at": utc_naive(), "updated_by": self.viewer["payroll_id"]},
             upsert=True)
         return self._to_dict(person)
 
@@ -213,9 +214,9 @@ class ProfilesService:
                 "contact": _phone(value.get("contact"), "Emergency contact's phone"),
             }
         if field == "date_of_birth":
-            return _date(value, "Date of birth", datetime.utcnow())
+            return _date(value, "Date of birth", utc_naive())
         if field == "hired_date":
-            return _date(value, "Start date", datetime.utcnow() + timedelta(days=366))
+            return _date(value, "Start date", utc_naive() + timedelta(days=366))
         if value not in EMPLOYMENT_TYPES:
             raise ValueError("Choose full time, part time or casual")
         return value

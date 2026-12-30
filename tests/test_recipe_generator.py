@@ -3,10 +3,10 @@ import copy
 import json
 from types import SimpleNamespace
 
-import mongomock
 import pytest
 from bson import ObjectId
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.services.recipe_generator import recipe_generator_services as svc
@@ -28,8 +28,7 @@ DRAFT = {
 def app(monkeypatch):
     app = create_app("testing")
     disconnect()
-    connect("test_recipes", host="mongodb://localhost", uuidRepresentation="standard",
-            mongo_client_class=mongomock.MongoClient)
+    connect_mock("test_recipes")
     monkeypatch.setattr(svc.RecipeGeneratorService, "_call_model",
                         staticmethod(lambda prompt: copy.deepcopy(DRAFT)))
     yield app

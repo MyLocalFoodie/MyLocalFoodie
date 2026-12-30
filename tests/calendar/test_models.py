@@ -10,9 +10,9 @@ Run with:
 """
 
 import pytest
-import mongomock
 from datetime import datetime, timezone, timedelta
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app.models.calendar.calendar_models import (
     Calendar,
@@ -28,12 +28,7 @@ from app.models.calendar.calendar_models import (
 def db_connection():
     """Setup test database connection."""
     disconnect()  # Disconnect any existing connections
-    connect(
-        'mongoenginetest',
-        host='mongodb://localhost',
-        alias='default',
-        mongo_client_class=mongomock.MongoClient,
-    )
+    connect_mock("mongoenginetest")
     yield
     disconnect()
 

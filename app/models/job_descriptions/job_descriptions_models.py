@@ -1,7 +1,7 @@
 """A company's description of one role, and who has confirmed they've read it."""
 from __future__ import annotations
 
-from datetime import datetime
+from app.clock import utc_naive
 
 import mongoengine as me
 
@@ -23,8 +23,8 @@ class JobDescription(me.Document):
     performance_goals = me.ListField(me.StringField())
     version = me.IntField(default=1)  # goes up with each change, so staff confirm the new one
     updated_by = me.StringField(default="")
-    created_at = me.DateTimeField(default=datetime.utcnow)
-    updated_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
+    updated_at = me.DateTimeField(default=utc_naive)
 
     meta = {
         # Not "job_descriptions": that template's unique slug would allow one company per title
@@ -41,7 +41,7 @@ class JobDescriptionConfirmation(me.Document):
     role_id = me.StringField(required=True)
     version = me.IntField(required=True)
     content = me.DictField()  # what the description said at the time
-    confirmed_at = me.DateTimeField(default=datetime.utcnow)
+    confirmed_at = me.DateTimeField(default=utc_naive)
 
     meta = {
         "collection": "job_description_confirmations",

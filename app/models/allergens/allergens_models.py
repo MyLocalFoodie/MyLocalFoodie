@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-import datetime
+from app.clock import utc_naive
 import logging
 from typing import Optional, List, Sequence
 
@@ -146,8 +146,8 @@ class Allergen(Document):
     img_url = URLField(required=False)
 
     # ---- Timestamps ----
-    createdAt = DateTimeField(default=datetime.datetime.utcnow)
-    updatedAt = DateTimeField(default=datetime.datetime.utcnow)
+    createdAt = DateTimeField(default=utc_naive)
+    updatedAt = DateTimeField(default=utc_naive)
 
     # -------------------------------------------------------------------------
     # Validation & Normalization
@@ -160,7 +160,7 @@ class Allergen(Document):
         - Derive `ingredient_key` (lowercased) when `ingredient` is present and non-empty
         - Remove empty strings -> missing fields (prevents storing "")
         """
-        now = datetime.datetime.utcnow()
+        now = utc_naive()
         self.updatedAt = now
         if not self.createdAt:
             self.createdAt = now
@@ -201,7 +201,7 @@ class Allergen(Document):
         Ensure timestamps & normalized key are correct just before persist.
         This double-guards against partial updates that bypass clean().
         """
-        document.updatedAt = datetime.datetime.utcnow()
+        document.updatedAt = utc_naive()
         ing = getattr(document, "ingredient", None)
         if isinstance(ing, str):
             stripped = ing.strip()

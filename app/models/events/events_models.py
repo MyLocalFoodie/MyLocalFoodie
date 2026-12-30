@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from app.clock import utc_naive
 import re
-from datetime import datetime
 from enum import Enum
 
 from mongoengine import Document, StringField, DateTimeField, signals
@@ -49,8 +49,8 @@ class Event(Document):
     category = StringField(required=True, choices=[c.value for c in EventCategory], default=EventCategory.GENERAL.value)
     created_by = StringField()  # User ID who created the event
     venue_id = StringField()  # Optional venue association
-    created_at = DateTimeField(default=datetime.utcnow)
-    updated_at = DateTimeField(default=datetime.utcnow)
+    created_at = DateTimeField(default=utc_naive)
+    updated_at = DateTimeField(default=utc_naive)
 
     def clean(self):
         """Validate and normalize event data before save."""
@@ -89,7 +89,7 @@ class Event(Document):
     @classmethod
     def pre_save(cls, sender, document, **kwargs):
         """Update timestamp before save."""
-        document.updated_at = datetime.utcnow()
+        document.updated_at = utc_naive()
 
     @classmethod
     def find_upcoming(cls, limit=10, category=None):
@@ -103,7 +103,7 @@ class Event(Document):
         Returns:
             QuerySet: Upcoming events ordered by date
         """
-        query = cls.objects(event_date__gte=datetime.utcnow())
+        query = cls.objects(event_date__gte=utc_naive())
 
         if category:
             query = query.filter(category=category)
@@ -144,6 +144,6 @@ def register_models(app) -> None:
     Register Event with the global ModelRegistry.
     Call this once during app startup after MongoEngine init.
     """
-    from app.registries.models import get_registry
+    from app.registries.models.models_registry import get_registry
     reg = get_registry(app)
     reg.register("Event", Event)

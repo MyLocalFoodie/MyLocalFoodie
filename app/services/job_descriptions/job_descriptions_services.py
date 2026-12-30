@@ -14,8 +14,8 @@ see who has confirmed it.
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import json
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -162,7 +162,7 @@ class JobDescriptionService:
             raise ValueError("Someone else has changed this job description. Copy your changes and reload the page.")
         if found and content == self._content_of(found):
             return self.get(role_id)
-        details = {**content, "updated_by": _name(self.viewer), "updated_at": datetime.utcnow()}
+        details = {**content, "updated_by": _name(self.viewer), "updated_at": utc_naive()}
         if not found:
             try:
                 JobDescription(company_id=self.company_id, role_id=role_id, **details).save()

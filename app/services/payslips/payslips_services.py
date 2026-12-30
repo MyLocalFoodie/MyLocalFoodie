@@ -10,6 +10,7 @@ the person issuing the payslip has the final say on every figure.
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 import re
 from datetime import datetime, timedelta
@@ -333,7 +334,7 @@ class PayslipService:
         payslip.status = CANCELLED
         payslip.cancel_reason = reason
         payslip.cancelled_by = _name(self.viewer)
-        payslip.cancelled_at = datetime.utcnow()
+        payslip.cancelled_at = utc_naive()
         payslip.save()
         logger.info("Payslip %s cancelled by %s", payslip.id, self.viewer["linking_id"])
         return self.get_payslip(payslip_id)

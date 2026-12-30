@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, Iterable, List, Optional
 
@@ -45,8 +45,8 @@ class Tag(Document):
 
     name = StringField(required=True, max_length=64)
     type = StringField(required=True, choices=[t.value for t in TagType])
-    created_at = DateTimeField(default=datetime.utcnow)
-    updated_at = DateTimeField(default=datetime.utcnow)
+    created_at = DateTimeField(default=lambda: datetime.now(UTC))
+    updated_at = DateTimeField(default=lambda: datetime.now(UTC))
 
     def clean(self):
         if self.name:
@@ -58,7 +58,7 @@ class Tag(Document):
 
     @classmethod
     def pre_save(cls, sender, document, **kwargs):
-        document.updated_at = datetime.utcnow()
+        document.updated_at = datetime.now(UTC)
 
 signals.pre_save.connect(Tag.pre_save, sender=Tag)
 
@@ -71,6 +71,6 @@ def register_models(app) -> None:
     Register Tag with the global ModelRegistry.
     Call this once during app startup after MongoEngine init.
     """
-    from app.registries.models_registry import get_registry
+    from app.registries.models.models_registry import get_registry
     reg = get_registry(app)
     reg.register("Tag", Tag)

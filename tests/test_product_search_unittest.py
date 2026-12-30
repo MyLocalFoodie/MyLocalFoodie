@@ -1,8 +1,8 @@
 import unittest
 
-import mongomock
 from flask import Flask
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 from mongoengine.context_managers import switch_collection
 
 from app.api.v1.features.product_search.bp import Product, bp as product_search_bp
@@ -11,12 +11,7 @@ from app.api.v1.features.product_search.bp import Product, bp as product_search_
 class ProductSearchApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        connect(
-            db="test_product_search",
-            host="mongodb://localhost",
-            mongo_client_class=mongomock.MongoClient,
-            alias="default",
-        )
+        connect_mock("test_product_search")
 
     @classmethod
     def tearDownClass(cls):

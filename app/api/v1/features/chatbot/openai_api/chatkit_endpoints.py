@@ -32,6 +32,7 @@ Security:
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import os
 from typing import Any, Dict, Optional
 from logging import getLogger
@@ -188,7 +189,7 @@ def store_chatkit_session(
         ttl_minutes: Time to live in minutes
     """
     store = get_or_create_session_store()
-    now = datetime.utcnow()
+    now = utc_naive()
     expires = now + timedelta(minutes=ttl_minutes)
 
     store[session_id] = {
@@ -307,7 +308,7 @@ def start_session():
             "client_secret": client_secret,  # Return only once!
             "workflow_id": workflow_id,
             "expires_in": expires_in,
-            "created_at": datetime.utcnow().isoformat() + "Z",
+            "created_at": utc_naive().isoformat() + "Z",
         }), 201
 
     except ValueError as ve:
@@ -400,7 +401,7 @@ def refresh_session():
             "session_id": session_id,
             "client_secret": new_client_secret,
             "expires_in": expires_in,
-            "refreshed_at": datetime.utcnow().isoformat() + "Z",
+            "refreshed_at": utc_naive().isoformat() + "Z",
         }), 200
 
     except Exception as e:
@@ -513,7 +514,7 @@ def session_status():
         session_id = request.args.get("session_id")
         store = get_or_create_session_store()
 
-        now = datetime.utcnow()
+        now = utc_naive()
         sessions = []
 
         if session_id:

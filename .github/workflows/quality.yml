@@ -1,0 +1,66 @@
+name: Application quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '20 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongodb:
+        image: mongo:8.0.12
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt -c requirements-dev.lock
+          python -m pip check
+          python -m venv "$RUNNER_TEMP/production"
+          "$RUNNER_TEMP/production/bin/pip" install -r requirements.txt -c requirements.lock
+          "$RUNNER_TEMP/production/bin/pip" check
+          npm ci --no-fund --no-audit
+      - name: Check application and compiled CSS
+        run: |
+          ruff check --select E9,F821 app ci tests run.py
+          npm run build:css -- -o "$RUNNER_TEMP/food.css"
+          test -s "$RUNNER_TEMP/food.css"
+          python ci/registry_gate.py --strict --inventory "$RUNNER_TEMP/routes.md"
+          diff -u docs/routes.md "$RUNNER_TEMP/routes.md"
+      - name: Run tests and collect coverage
+        run: python -m pytest tests -q --durations=10 --cov=app --cov-report=term --cov-report=xml --cov-fail-under=50
+      - name: Verify critical service coverage
+        run: ci/business_coverage.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+      - name: Smoke test Gunicorn and sign-in
+        run: PRODUCTION_BIN="$RUNNER_TEMP/production/bin" ci/smoke.sh
+      - name: Report outdated packages
+        if: github.event_name == 'schedule'
+        run: |
+          python -m pip list --outdated
+          npm outdated || test "$?" -eq 1

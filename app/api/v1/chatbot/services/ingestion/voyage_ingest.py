@@ -93,7 +93,8 @@ PROJECT_ROOT = _find_project_root()
 # ---------------------------------------------------------------------------
 
 # Ensure .env is loaded if present
-load_dotenv()
+if __name__ == "__main__":
+    load_dotenv()
 
 LOG_LEVEL = os.getenv("VOYAGE_INGEST_LOG_LEVEL", os.getenv("LOG_LEVEL", "INFO")).upper()
 

@@ -6,6 +6,7 @@ reaching a different server process doesn't reset the count.
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 from datetime import datetime, timedelta
 from typing import Optional
@@ -64,7 +65,7 @@ def start_attempt(db, account: str) -> bool:
     Attempts are counted before the password is checked, so many requests sent
     at once can't all get in ahead of the lock. Call clear_attempts() on success.
     """
-    attempts, key, now = _collection(db), _key(account), datetime.utcnow()
+    attempts, key, now = _collection(db), _key(account), utc_naive()
     recent = _record_attempt(attempts, key, now)
     if recent == MAX_ATTEMPTS:
         # Later attempts don't match the record while it's locked, so can't extend this

@@ -27,6 +27,7 @@ Rotation (days):
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import os
 import re
 import logging
@@ -233,7 +234,7 @@ class PasswordManager:
             return True  # enforce rotation if unknown
 
         days = max(1, int(self._policy["rotation_days"]))  # never 0
-        return (datetime.utcnow() - last_change) > timedelta(days=days)
+        return (utc_naive() - last_change) > timedelta(days=days)
 
 
 # -----------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 """The saved recipe page shows recipes from the Recipe Coster and the generator."""
-import mongomock
 import pytest
-from mongoengine import connect, disconnect, get_db
+from tests.support.database import connect_mock
+from mongoengine import disconnect, get_db
 
 from app import create_app
 from app.models.recipe.recipe_models import Recipe
@@ -12,8 +12,7 @@ from app.services.recipes.recipes_services import html_to_lines
 def show(monkeypatch):
     app = create_app("testing")
     disconnect()
-    connect("test_recipe_detail", host="mongodb://localhost", uuidRepresentation="standard",
-            mongo_client_class=mongomock.MongoClient)
+    connect_mock("test_recipe_detail")
     monkeypatch.setattr("app.services.recipes.recipes_services._get_db", get_db)
 
     def _show(**fields):

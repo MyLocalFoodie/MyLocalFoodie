@@ -5,8 +5,8 @@ Represents a conversation between a user and an AI persona with full message his
 Uses Amazon Bedrock RAG for context-enhanced responses.
 """
 
+from app.clock import utc_naive
 from mongoengine import Document, StringField, ListField, EmbeddedDocumentField, DateTimeField
-from datetime import datetime
 from .message import ChatMessage
 
 
@@ -45,8 +45,8 @@ class ChatConversation(Document):
     messages = ListField(EmbeddedDocumentField(ChatMessage), default=list)
 
     # Timestamps
-    created_at = DateTimeField(default=datetime.utcnow, required=True)
-    updated_at = DateTimeField(default=datetime.utcnow, required=True)
+    created_at = DateTimeField(default=utc_naive, required=True)
+    updated_at = DateTimeField(default=utc_naive, required=True)
     deleted_at = DateTimeField(null=True)  # Soft delete support
 
     def add_message(self, role: str, content: str, metadata: dict = None):
@@ -65,11 +65,11 @@ class ChatConversation(Document):
         message = ChatMessage(
             role=role,
             content=content,
-            timestamp=datetime.utcnow(),
+            timestamp=utc_naive(),
             metadata=metadata or {}
         )
         self.messages.append(message)
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         self.save()
         return message
 

@@ -17,9 +17,9 @@ Models support:
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 import uuid
-from datetime import datetime
 from typing import Any, Dict, List, Optional, Union
 
 from flask import g
@@ -311,7 +311,7 @@ class Recipe(Document):
     # storage / meta
     storage = StringField()
     shelf_life = StringField()
-    created_at = DateTimeField(default=datetime.utcnow)
+    created_at = DateTimeField(default=utc_naive)
     updated_at = DateTimeField()
     display_url = StringField()
     img_url = StringField()
@@ -377,7 +377,7 @@ class Recipe(Document):
 
             storage=data.get("storage"),
             shelf_life=data.get("shelf_life"),
-            created_at=data.get("created_at") or datetime.utcnow(),
+            created_at=data.get("created_at") or utc_naive(),
             display_url=data.get("display_url"),
             img_url=data.get("img_url"),
             tags=data.get("tags") or [],
@@ -481,7 +481,7 @@ class Recipe(Document):
             self.venue_name = self.venue_name or "Le Repertoire"
 
         # update modified timestamp
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
 
         # Persist to primary collection via MongoEngine
         super().save(*args, **kwargs)

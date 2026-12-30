@@ -15,6 +15,7 @@ the monthly limits, are in maestro_access_services.py.
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import logging
 import os
 import time
@@ -412,7 +413,7 @@ class MaestroService:
         if chat_id:
             updated = self._chats().filter(session_id=str(chat_id)).update_one(
                 push_all__messages=turn, inc__message_count=2,
-                set__active_persona=agent_id, set__updated_at=datetime.utcnow())
+                set__active_persona=agent_id, set__updated_at=utc_naive())
             if updated:
                 return chat_id
             raise LookupError("The chat was deleted while it was being answered")

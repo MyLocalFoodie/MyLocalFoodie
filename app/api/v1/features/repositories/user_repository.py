@@ -5,6 +5,7 @@
 User repository implementing the repository pattern.
 Provides data access methods for user-related operations.
 """
+from app.clock import utc_naive
 from typing import Dict, Optional, List, Any, Union
 import logging
 from datetime import datetime, timedelta
@@ -211,7 +212,7 @@ class UserRepository:
         try:
             # Ensure created_at is set
             if 'created_at' not in user_data:
-                user_data['created_at'] = datetime.utcnow()
+                user_data['created_at'] = utc_naive()
             
             # Insert user
             result = self.users_collection.insert_one(user_data)
@@ -240,7 +241,7 @@ class UserRepository:
                 obj_id = user_id
             
             # Add updated_at timestamp
-            update_data['updated_at'] = datetime.utcnow()
+            update_data['updated_at'] = utc_naive()
             
             # Update user
             result = self.users_collection.update_one(
@@ -306,7 +307,7 @@ class UserRepository:
                 {
                     "$set": {
                         "password": hashed_password,
-                        "password_changed_at": datetime.utcnow()
+                        "password_changed_at": utc_naive()
                     }
                 }
             )
@@ -364,7 +365,7 @@ class UserRepository:
                 {
                     "$set": {
                         "status": "inactive",
-                        "deactivated_at": datetime.utcnow()
+                        "deactivated_at": utc_naive()
                     }
                 }
             )
@@ -397,7 +398,7 @@ class UserRepository:
                 {
                     "$set": {
                         "status": "active",
-                        "reactivated_at": datetime.utcnow()
+                        "reactivated_at": utc_naive()
                     },
                     "$unset": {
                         "deactivated_at": ""
@@ -521,8 +522,8 @@ class UserRepository:
             token_doc = {
                 'user_id': str(obj_id),
                 'token': token,
-                'created_at': datetime.utcnow(),
-                'expires_at': datetime.utcnow() + timedelta(hours=24),
+                'created_at': utc_naive(),
+                'expires_at': utc_naive() + timedelta(hours=24),
                 'used': False
             }
             
@@ -549,7 +550,7 @@ class UserRepository:
             token_doc = self.reset_tokens_collection.find_one({
                 'token': token,
                 'used': False,
-                'expires_at': {'$gt': datetime.utcnow()}
+                'expires_at': {'$gt': utc_naive()}
             })
             
             return token_doc
@@ -571,7 +572,7 @@ class UserRepository:
             # Update token
             result = self.reset_tokens_collection.update_one(
                 {'token': token},
-                {'$set': {'used': True, 'used_at': datetime.utcnow()}}
+                {'$set': {'used': True, 'used_at': utc_naive()}}
             )
             
             return result.modified_count > 0

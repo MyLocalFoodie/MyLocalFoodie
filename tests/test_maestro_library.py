@@ -218,7 +218,7 @@ def test_documents_lists_what_is_loaded_for_an_agent(db, monkeypatch):
 
 
 # --- In answers ------------------------------------------------------------
-from tests.test_maestro import answer, claude, reply, text  # noqa: E402,F401
+from tests.support.maestro import answer, claude, reply, text  # noqa: E402,F401
 
 CALL = ({"type": "tool_use", "id": "t1", "name": "search_library", "input": {}},
         {"type": "input_json_delta", "partial_json": '{"query": "notice period"}'})

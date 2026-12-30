@@ -157,7 +157,7 @@ def stream_response(conversation_id):
     except Exception as e:
         logger.error(f"Error initializing stream: {e}")
 
-        def error_gen():
-            yield _get_stream_service().error_message(e)
+        def error_gen(error=e):
+            yield _get_stream_service().error_message(error)
 
         return Response(error_gen(), mimetype='text/event-stream')

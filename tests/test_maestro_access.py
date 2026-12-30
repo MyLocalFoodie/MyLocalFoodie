@@ -3,9 +3,9 @@ import importlib
 import json
 
 import mongoengine
-import mongomock
 import pytest
-from mongoengine import connect, disconnect
+from tests.support.database import connect_mock
+from mongoengine import disconnect
 
 from app import create_app
 from app.models.chatbot.maestro_models import MaestroPersonSetting, MaestroUsage, MaestroVenueBudget
@@ -37,7 +37,7 @@ def flask_app():
 @pytest.fixture(autouse=True)
 def database(monkeypatch):
     disconnect()
-    connect("maestro_access_test", host="mongodb://localhost", mongo_client_class=mongomock.MongoClient)
+    connect_mock("maestro_access_test")
     db = mongoengine.connection.get_db()
     for name in db.list_collection_names():
         db.drop_collection(name)

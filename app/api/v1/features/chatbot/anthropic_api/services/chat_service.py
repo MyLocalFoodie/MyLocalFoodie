@@ -1,7 +1,7 @@
 """ChatService - Conversation orchestration with RAG context injection"""
+from app.clock import utc_naive
 import logging
 from typing import List, Dict, Iterator, Optional
-from datetime import datetime
 from bson import ObjectId
 
 from ..models import ChatConversation, ChatMessage
@@ -60,8 +60,8 @@ class ChatService:
             payroll_id=payroll_id,
             persona_id=persona_id,
             messages=[],
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow()
+            created_at=utc_naive(),
+            updated_at=utc_naive()
         )
         conversation.save()
 
@@ -145,7 +145,7 @@ class ChatService:
         conversation = self.get_conversation(conversation_id, payroll_id)
 
         # Soft delete
-        conversation.deleted_at = datetime.utcnow()
+        conversation.deleted_at = utc_naive()
         conversation.save()
 
         logger.info(f"Soft deleted conversation {conversation_id} for {payroll_id}")
@@ -181,12 +181,12 @@ class ChatService:
         user_message = ChatMessage(
             role=ROLE_USER,
             content=sanitized_content,
-            timestamp=datetime.utcnow(),
+            timestamp=utc_naive(),
             metadata={}
         )
 
         conversation.messages.append(user_message)
-        conversation.updated_at = datetime.utcnow()
+        conversation.updated_at = utc_naive()
         conversation.save()
 
         logger.info(f"Added user message to conversation {conversation_id}")
@@ -300,7 +300,7 @@ class ChatService:
             assistant_message = ChatMessage(
                 role=ROLE_ASSISTANT,
                 content=full_response,
-                timestamp=datetime.utcnow(),
+                timestamp=utc_naive(),
                 metadata={
                     'rag_context_count': len(context_chunks),
                     'rag_sources': [chunk.get('source') for chunk in context_chunks[:3]],  # Top 3 sources
@@ -309,7 +309,7 @@ class ChatService:
             )
 
             conversation.messages.append(assistant_message)
-            conversation.updated_at = datetime.utcnow()
+            conversation.updated_at = utc_naive()
             conversation.save()
 
             logger.info(f"Completed streaming response for conversation {conversation_id}, {len(response_chunks)} chunks")

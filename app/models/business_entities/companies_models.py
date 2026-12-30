@@ -22,9 +22,9 @@ Assumptions
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import os
 import logging
-from datetime import datetime
 from typing import Iterable, List, Optional, Dict, Any, Set, Union
 
 import mongoengine as me
@@ -115,8 +115,8 @@ class BusinessEntity(me.Document):
     )
 
     # Timestamps
-    created_at = me.DateTimeField(default=datetime.utcnow)
-    updated_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
+    updated_at = me.DateTimeField(default=utc_naive)
 
     # -----------------------
     # Validation & derivation
@@ -158,7 +158,7 @@ class BusinessEntity(me.Document):
                 raise me.ValidationError(f"{field_name} must be {min_len}..{max_len} chars")
 
     def save(self, *args, **kwargs):
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return super().save(*args, **kwargs)
 
     # -----------------------
@@ -194,7 +194,7 @@ class BusinessEntity(me.Document):
                     )
 
         self.venues.append(v_doc)
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         self._update_entity_type()
 
     # -----------------------
@@ -391,8 +391,8 @@ class BusinessEntity(me.Document):
             admin_user_id=payload.get("admin_user_id"),
             entity_type=payload.get("entity_type"),
             head_office=payload.get("head_office"),
-            created_at=payload.get("created_at") or datetime.utcnow(),
-            updated_at=payload.get("updated_at") or datetime.utcnow(),
+            created_at=payload.get("created_at") or utc_naive(),
+            updated_at=payload.get("updated_at") or utc_naive(),
         )
 
         # Normalize and attach venue references

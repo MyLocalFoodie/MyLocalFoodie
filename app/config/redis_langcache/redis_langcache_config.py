@@ -64,7 +64,7 @@ CONFIGS = {
             "REDIS_SSL": True,
             "LANGCACHE_TIMEOUT": 10,
         },
-        "enabled": True,  # feature toggle for this stack
+        "enabled": bool(os.getenv("REDIS_HOST")),
         "semantic_cache_enabled_env": ["LANGCACHE_API", "LANGCACHE_CACHE_ID", "SERVICE_NAME"],
     }
 }
@@ -79,7 +79,7 @@ def validate_config(merged: Dict[str, Any]) -> None:
     if not cfg:
         return
 
-    if not cfg.get("enabled", True):
+    if not cfg.get("enabled", False):
         return
 
     # Redis required envs

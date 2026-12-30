@@ -22,8 +22,8 @@ Assumptions
 
 from __future__ import annotations
 
+from app.clock import utc_naive
 import re
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 import mongoengine as me
@@ -176,7 +176,7 @@ class BusinessUser(me.Document):
     payments = me.ListField(me.EmbeddedDocumentField(PaymentEntry), default=list)
 
     # Timestamps
-    created_at = me.DateTimeField(default=datetime.utcnow)
+    created_at = me.DateTimeField(default=utc_naive)
     updated_at = me.DateTimeField(required=False, null=True)
     last_login = me.DateTimeField(required=False, null=True)
     deactivated_at = me.DateTimeField(required=False, null=True)
@@ -208,7 +208,7 @@ class BusinessUser(me.Document):
         if not kwargs.get("clean", True):
             # ensure we still validate unless explicitly disabled by caller
             kwargs["clean"] = True
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_naive()
         return super().save(*args, **kwargs)
 
     # -----------------------

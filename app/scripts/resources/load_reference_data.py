@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -35,7 +35,7 @@ def _exactly(text: str) -> Dict[str, str]:
 
 
 def load_allergens(db, save: bool = False, update: bool = False) -> Dict[str, List[str]]:
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     result: Dict[str, List[str]] = {"added": [], "updated": [], "left alone": [], "not in the list": []}
     seen = []
     for allergen in read("allergens.json"):
@@ -64,7 +64,7 @@ def load_allergens(db, save: bool = False, update: bool = False) -> Dict[str, Li
 
 
 def load_tags(db, save: bool = False) -> Dict[str, List[str]]:
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     result: Dict[str, List[str]] = {"added": [], "left alone": []}
     for tag in read("tags.json"):
         if db.tags.find_one({"name": _exactly(tag["name"]), "type": tag["type"]}, {"_id": 1}):

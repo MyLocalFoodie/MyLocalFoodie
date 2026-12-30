@@ -178,7 +178,7 @@ def toggle_columns():
 # Health Check
 # ============================================================================
 
-@staff_directory_bp.route('/health')
+@staff_directory_bp.route('/directory/health')
 def health_check():
     """
     Health check endpoint for monitoring.

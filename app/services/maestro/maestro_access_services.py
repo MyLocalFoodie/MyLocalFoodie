@@ -16,6 +16,7 @@ They see what each of those people spent, but never what anyone asked.
 """
 from __future__ import annotations
 
+from app.clock import utc_naive
 import math
 from contextlib import contextmanager
 from datetime import datetime
@@ -166,7 +167,7 @@ class MaestroAccessService:
             raise ValueError("Nothing to change")
         setting = MaestroPersonSetting.objects(person_id=person["linking_id"]).modify(
             upsert=True, new=True, set__company_id=self.viewer["company_id"],
-            set__changed_by=self.viewer["linking_id"], set__changed_at=datetime.utcnow(), **changes)
+            set__changed_by=self.viewer["linking_id"], set__changed_at=utc_naive(), **changes)
         return self._person(person, setting)
 
     def change_budget(self, data: Any) -> Dict[str, Any]:
@@ -179,7 +180,7 @@ class MaestroAccessService:
         limit = _amount(data.get("limit"), MAX_VENUE_LIMIT)
         MaestroVenueBudget.objects(company_id=self.viewer["company_id"], venue_id=venue_id).update_one(
             upsert=True, set__monthly_limit=limit,
-            set__changed_by=self.viewer["linking_id"], set__changed_at=datetime.utcnow())
+            set__changed_by=self.viewer["linking_id"], set__changed_at=utc_naive())
         return {"budget": limit}
 
     # ----- Rules -----
