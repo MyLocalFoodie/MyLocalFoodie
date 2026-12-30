@@ -280,6 +280,10 @@ def _find_login_user(user_id: str) -> Optional[Dict[str, Any]]:
     user: Optional[Dict[str, Any]] = None
     active = {"status": {"$ne": "inactive"}}
 
+    # Keep the stored payroll ID for sessions, linked records and lockout counts.
+    if re.fullmatch(r"D[A-Z][0-9]{6}", user_id, re.IGNORECASE | re.ASCII):
+        user_id = f"{user_id[:2].upper()}-{user_id[2:]}"
+
     if validate_payroll_id(user_id):
         user = users.find_one({"payroll_id": user_id, **active}) or \
                users.find_one({"pay_details.payroll_id": user_id, **active})
