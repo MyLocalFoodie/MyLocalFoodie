@@ -26,7 +26,12 @@ def main():
             for name in ["user_id", "password"]:
                 field = form.find_element(By.NAME, name)
                 assert field.is_displayed() and field.accessible_name
-            form.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
+            login = form.find_element(By.CSS_SELECTOR, "button[type=submit]")
+            google = browser.find_element(By.ID, "google-signin-btn")
+            assert google.is_displayed()
+            for key in ("x", "width"):
+                assert abs(login.rect[key] - google.rect[key]) <= 1, (width, login.rect, google.rect)
+            login.click()
             assert browser.switch_to.active_element.get_attribute("name") == "user_id"
             assert browser.execute_script("return document.documentElement.scrollWidth <= innerWidth")
             print("Sign-in form passed", width, height)
