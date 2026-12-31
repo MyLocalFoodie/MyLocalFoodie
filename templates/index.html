@@ -110,6 +110,13 @@
       display:flex;flex-direction:column;gap:.75rem;
     }
 
+    .password-field{position:relative}
+    #password{padding-right:4.5rem}
+    #toggle-password{position:absolute;right:0;top:0;height:100%;padding:0 1rem;
+      border:0;background:transparent;color:#743006;font-weight:700;cursor:pointer}
+    .recovery-link{color:white;text-align:center;text-underline-offset:.2rem}
+    #login-errors{color:white;background:#721b11;border-radius:.5rem;padding:.75rem}
+    #login-errors p{margin:0}
     .input-field{
       display:block;                  /* ensure block context for width */
       width:100%;
@@ -254,9 +261,13 @@
       <form id="login-form" class="auth-form" method="post" action="{{ url_for('auth_bp.login') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <input class="input-field" type="text" name="user_id" aria-label="Payroll ID or Email" placeholder="Payroll ID or Email" autocomplete="username" required />
-        <input class="input-field" type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" autocorrect="off" spellcheck="false" required />
+        <div class="password-field">
+          <input id="password" class="input-field" type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" autocorrect="off" spellcheck="false" required />
+          <button id="toggle-password" type="button" aria-controls="password" aria-label="Show password" hidden>Show</button>
+        </div>
         <button type="submit" class="login-btn">Login</button>
       </form>
+      <a class="recovery-link" href="{{ url_for('auth_bp.recover') }}">Forgot password?</a>
 
       <div id="login-errors" role="alert" class="hidden text-red-300 text-sm mt-2">
         <p></p>

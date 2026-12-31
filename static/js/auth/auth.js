@@ -31,10 +31,24 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('error-modal-ok')
     ?.addEventListener('click', () => closeModal('error-modal'));
 
+  const toggle = document.getElementById('toggle-password');
+  const password = document.getElementById('password');
+  if (toggle && password) {
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      const reveal = password.type === 'password';
+      password.type = reveal ? 'text' : 'password';
+      toggle.textContent = reveal ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-label', toggle.textContent + ' password');
+    });
+  }
+
   if (loginForm) {
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
 
+      if (password?.type === 'text') toggle.click();
+      document.getElementById('login-errors')?.classList.add('hidden');
       const loadingOverlay = document.getElementById('loading-overlay');
       if (loadingOverlay) loadingOverlay.classList.remove('hidden');
 
@@ -56,8 +70,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // Expect JSON (bp returns JSON when X-Requested-With header is set)
         const contentType = response.headers.get('content-type') || '';
         if (!contentType.includes('application/json')) {
-          // Fallback: if server returned HTML due to unexpected condition, just navigate
-          window.location.href = response.url || '/auth/dashboard';
+          showLoginError(response.status === 400
+            ? 'This sign-in page has expired. Refresh it and try again.'
+            : 'Sign-in is temporarily unavailable. Please try again later.');
           return;
         }
 

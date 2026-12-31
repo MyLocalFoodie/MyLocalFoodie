@@ -216,6 +216,7 @@ def generate_token(user_data: Dict[str, Any], expiry: Optional[timedelta] = None
         "venue_id": get_user_field_value(sanitized, "venue_id",
                      get_user_field_value(sanitized, "linked.venue_id", "")),
         "work_area_id": get_user_field_value(sanitized, "work_area_id", ""),
+        "auth_version": sanitized.get("auth_version"),
         "iat": now,
         "exp": now + exp_delta,
     }
@@ -232,6 +233,22 @@ def generate_token(user_data: Dict[str, Any], expiry: Optional[timedelta] = None
     return token
 
 
+def current_credentials(identity):
+    """Invalidate existing cookies and bearer tokens on password rotation."""
+    payroll = identity.get("payroll_id")
+    if not payroll or not (hasattr(current_app, "mongo") or "MONGO_DB" in current_app.config):
+        return True
+    # Old signed cookies and JWTs lack a version. A password change assigns
+    # one, so those credentials stop matching too. Route permissions and
+    # employment status remain the responsibility of the existing guards.
+    row = _get_db()[USERS_COLLECTION].find_one(
+        {"$or": [{"payroll_id": payroll}, {"pay_details.payroll_id": payroll}]},
+        {"auth_version": 1})
+    if row is None:
+        return "auth_version" not in identity
+    return row.get("auth_version") == identity.get("auth_version")
+
+
 def verify_token(token: str) -> Optional[Dict[str, Any]]:
     """
     Verify a JWT (HS256). Honors optional iss/aud if configured.
@@ -245,7 +262,8 @@ def verify_token(token: str) -> Optional[Dict[str, Any]]:
             kwargs["audience"] = audience
         if issuer:
             kwargs["issuer"] = issuer
-        return jwt.decode(token, **kwargs)
+        payload = jwt.decode(token, **kwargs)
+        return payload if current_credentials(payload) else None
     except jwt.ExpiredSignatureError:
         logger.warning("JWT expired")
         return None
@@ -371,6 +389,7 @@ class AuthUtils:
             session.clear()
 
             session["user"] = {
+                "auth_version": sanitized_user.get("auth_version"),
                 "payroll_id": get_user_field_value(sanitized_user, "payroll_id",
                               get_user_field_value(sanitized_user, "pay_details.payroll_id")),
                 "email_work": get_user_field_value(sanitized_user, "work_email",

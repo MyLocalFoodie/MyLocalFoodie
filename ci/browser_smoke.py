@@ -1,8 +1,60 @@
 """Run against the local production process using desktop and mobile viewports."""
+
 import os
+import secrets
+import bcrypt
+from pymongo import MongoClient
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service
+
+
+def check_account(browser):
+    """Use only the isolated local database configured in ci/smoke.sh."""
+
+    def visible(selector):
+        return WebDriverWait(browser, 10).until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, selector))
+        )
+
+    def submit(proof, new_password):
+        visible("[name=proof]").send_keys(proof)
+        for name in ("password", "confirm"):
+            visible(f"[name={name}]").send_keys(new_password)
+        visible("button[type=submit]").click()
+        return visible("code").text
+
+    with MongoClient("mongodb://127.0.0.1:27017") as client:
+        users = client.food_smoke_test.business_users
+        password = secrets.token_urlsafe(20)
+        payroll = f"DK-{secrets.randbelow(1000000):06d}"
+        oid = users.insert_one(
+            {
+                "payroll_id": payroll,
+                "company_id": "Smoke",
+                "preferred_name": "O'Neil",
+                "password": bcrypt.hashpw(
+                    password.encode(), bcrypt.gensalt(4)
+                ).decode(),
+            }
+        ).inserted_id
+        try:
+            visible("[name=user_id]").send_keys(payroll.replace("-", ""))
+            visible("#password").send_keys(password)
+            visible(".login-btn").click()
+            visible("#drawer-open").click()
+            visible("#settings-toggle").click()
+            visible("#settings-menu a[href='/settings/security']").click()
+            code = submit(password, "Change1!" + secrets.token_hex(12))
+            assert len(code) == 43
+            visible("main a").click()
+            visible(".recovery-link").click()
+            assert submit(code, "Recover2!" + secrets.token_hex(12)) != code
+            print("Dashboard navigation, password change and recovery passed")
+        finally:
+            users.delete_one({"_id": oid})
 
 
 def main():
@@ -15,9 +67,15 @@ def main():
     service = Service(executable_path=os.getenv("CHROMEDRIVER"))
     with webdriver.Chrome(service=service, options=options) as browser:
         for width, height in [(1280, 900), (390, 844)]:
-            browser.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
-                "width": width, "height": height, "deviceScaleFactor": 1, "mobile": width < 600,
-            })
+            browser.execute_cdp_cmd(
+                "Emulation.setDeviceMetricsOverride",
+                {
+                    "width": width,
+                    "height": height,
+                    "deviceScaleFactor": 1,
+                    "mobile": width < 600,
+                },
+            )
             browser.get(f"http://127.0.0.1:{int(os.getenv('PORT', '10000'))}/")
             assert "Sign In" in browser.title
             form = browser.find_element(By.ID, "login-form")
@@ -30,11 +88,23 @@ def main():
             google = browser.find_element(By.ID, "google-signin-btn")
             assert google.is_displayed()
             for key in ("x", "width"):
-                assert abs(login.rect[key] - google.rect[key]) <= 1, (width, login.rect, google.rect)
+                assert abs(login.rect[key] - google.rect[key]) <= 1, (
+                    width,
+                    login.rect,
+                    google.rect,
+                )
+            toggle = browser.find_element(By.ID, "toggle-password")
+            password = form.find_element(By.NAME, "password")
+            for expected in ("text", "password"):
+                toggle.click()
+                assert password.get_attribute("type") == expected
             login.click()
             assert browser.switch_to.active_element.get_attribute("name") == "user_id"
-            assert browser.execute_script("return document.documentElement.scrollWidth <= innerWidth")
+            assert browser.execute_script(
+                "return document.documentElement.scrollWidth <= innerWidth"
+            )
             print("Sign-in form passed", width, height)
+        check_account(browser)
 
 
 if __name__ == "__main__":

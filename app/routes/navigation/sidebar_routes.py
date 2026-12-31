@@ -318,9 +318,10 @@ def settings_preferences():
     return render_template("settings/system/system_settings.html")
 
 
-@sidebar_bp.get("/settings/security")
+@sidebar_bp.route("/settings/security", methods=["GET", "POST"])
 def settings_security():
-    return render_template("settings/account_settings.html")
+    from app.api.v1.features.auth.bp import password_page
+    return password_page()
 
 
 # -----------------------------------------------------------------------------

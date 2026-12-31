@@ -1156,7 +1156,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const headerWelcomeEl = document.getElementById('welcome-message');
       const headerTimeEl = document.getElementById('current-time');
-      const firstName = ('""" ~ (session.get('user', {}).get('first_name') or display_name or 'User') ~ """').trim();
+      const firstName = (""" ~ ((session.get('user', {}).get('preferred_name') or session.get('user', {}).get('first_name') or display_name or 'User') | tojson) ~ """).trim();
 
       const updateWelcome = () => {
         const now = new Date();

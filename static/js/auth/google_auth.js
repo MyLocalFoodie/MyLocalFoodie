@@ -291,12 +291,16 @@ document.addEventListener('DOMContentLoaded', function () {
     button.addEventListener('click', handleGoogleSignIn);
   });
 
-  // Pre-fetch config for faster sign-in experience
-  setTimeout(function () {
-    if (!googleConfig && !googleAuthInitialized && !googleAuthInitializing) {
-      fetchGoogleConfig().catch(function (err) {
-        console.warn('Failed to pre-fetch Google config:', err);
-      });
+  fetchGoogleConfig().then(function (config) {
+    const origins = config.authorized_origins || [];
+    if (origins.length && !origins.includes(window.location.origin)) {
+      throw new Error('Origin unavailable');
     }
-  }, 1000);
+  }).catch(function () {
+    googleButtons.forEach(function (button) {
+      button.disabled = true;
+      button.textContent = 'Google sign-in unavailable';
+      button.setAttribute('aria-label', button.textContent);
+    });
+  });
 });
