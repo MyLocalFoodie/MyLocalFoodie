@@ -2,9 +2,9 @@
 
 from hashlib import sha256
 import secrets
+import logging
 
 from pymongo.errors import PyMongoError
-from flask import current_app
 
 from app.utils.auth import login_lockout
 from app.utils.auth.auth_utils import (
@@ -84,5 +84,5 @@ def rotate_password(identity, proof, password, confirmation):
     try:
         login_lockout.clear_attempts(db, payroll)
     except PyMongoError:
-        current_app.logger.warning("Lockout cleanup failed after password update")
+        logging.getLogger(__name__).warning("Lockout cleanup failed after password update")
     return code

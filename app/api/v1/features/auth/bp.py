@@ -238,7 +238,7 @@ def recover():
 
 
 def password_page(recovering=False):
-    from app.utils.auth.account_security import rotate_password
+    from app.services.auth.account_security import rotate_password
     identity = None if recovering else session.get("user")
     if not recovering and not (identity and identity.get("payroll_id")):
         return redirect(url_for("auth_bp.login"))
