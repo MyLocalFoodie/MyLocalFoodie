@@ -165,6 +165,7 @@ def login():
             flash(msg["message"])
             return redirect(url_for("auth_bp.index"))
 
+        user_id = user_id.strip()
         try:
             allowed, blocked_message = AuthUtils.validate_login_attempt(user_id)
             if not allowed:
@@ -196,7 +197,7 @@ def login():
                 return safe_redirect(next_page)
 
             # Invalid credentials
-            msg = {"success": False, "message": "Invalid credentials. Please try again."}
+            msg = {"success": False, "message": "Invalid credentials. Check your payroll ID or email and password. Five failed attempts in five minutes lock sign-in for 15 minutes."}
             if wants_json:
                 return jsonify(msg), 401
             flash(msg["message"])
@@ -222,10 +223,44 @@ def login():
     return render_template("index.html")
 
 
+@auth_bp.before_app_request
+def expire_changed_sessions():
+    from app.utils.auth.auth_utils import current_credentials
+    user = session.get("user")
+    if user and request.endpoint != "static" and not current_credentials(user):
+        session.clear()
+        g.pop("user", None)
+
+
+@auth_bp.route("/recover", methods=["GET", "POST"])
+def recover():
+    return password_page(recovering=True)
+
+
+def password_page(recovering=False):
+    from app.utils.auth.account_security import rotate_password
+    identity = None if recovering else session.get("user")
+    if not recovering and not (identity and identity.get("payroll_id")):
+        return redirect(url_for("auth_bp.login"))
+    code = error = None
+    status = 200
+    if request.method == "POST":
+        try:
+            code = rotate_password(identity, request.form.get("proof", ""),
+                                   request.form.get("password", ""),
+                                   request.form.get("confirm", ""))
+        except (ValueError, PermissionError) as exc:
+            error = str(exc)
+            status = 429 if isinstance(exc, PermissionError) else 400
+        else:
+            session.clear()
+    return render_template("settings/account_settings.html", recovering=recovering,
+                           code=code, error=error), status, {"Cache-Control": "no-store"}
+
 @auth_bp.route("/dashboard", methods=["GET"])
 def dashboard():
     """Dashboard page after successful login"""
-    if "user" not in session and not hasattr(g, "user"):
+    if not (session.get("user") or getattr(g, "user", None)):
         return redirect(url_for("auth_bp.login"))
 
     user_data = session.get("user", {}) if "user" in session else getattr(g, "user", {})
@@ -258,7 +293,9 @@ def dashboard():
 
         payroll_id = user_data.get("payroll_id") or user_data.get("pay_details", {}).get("payroll_id")
         if payroll_id:
-            if user_data.get("name_preferred"):
+            if user_data.get("preferred_name") or user_data.get("first_name"):
+                display_name = user_data.get("preferred_name") or user_data["first_name"]
+            elif user_data.get("name_preferred"):
                 display_name = user_data["name_preferred"]
             elif user_data.get("name_first"):
                 display_name = user_data["name_first"]

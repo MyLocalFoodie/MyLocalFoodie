@@ -63,6 +63,7 @@ GET | `/auth/google-config` | `auth_bp.google_config`
 GET | `/auth/login` | `auth_bp.login`
 GET | `/auth/login/authorized` | `auth_bp.authorized`
 GET | `/auth/logout` | `auth_bp.logout`
+GET | `/auth/recover` | `auth_bp.recover`
 GET | `/auth/static/<path:filename>` | `auth_bp.static`
 GET | `/directory/employee/<employee_id>` | `staff_directory.employee_profile`
 GET | `/directory/health` | `staff_directory.health_check`
@@ -204,7 +205,9 @@ POST | `/api/v1/recipes/generate/save` | `feature_recipe_generator.save_recipe`
 POST | `/api/v1/rostering/shifts` | `feature_rostering.create_shift`
 POST | `/auth/login` | `auth_bp.login`
 POST | `/auth/login/google` | `auth_bp.login_google`
+POST | `/auth/recover` | `auth_bp.recover`
 POST | `/auth/token/refresh` | `auth_bp.refresh_token`
+POST | `/settings/security` | `navigation.settings_security`
 PUT | `/api/v1/calendar/calendars/<calendar_id>` | `feature_calendar.update_calendar`
 PUT | `/api/v1/calendar/events/<event_id>` | `feature_calendar.update_event`
 PUT | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session_method_not_allowed`

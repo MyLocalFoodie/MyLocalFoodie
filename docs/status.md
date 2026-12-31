@@ -1,6 +1,6 @@
 # MyLocalFoodie verification register
 
-The [route inventory](routes.md) lists the 215 method and path combinations registered in testing. The registry check builds the app twice and compares routes, blueprints, models, services and configuration keys. Its baseline is 39 blueprints, 2 registered models, 24 service modules and 16 configuration entries. Model registration covers Event and Tag. Other documents are imported directly.
+The [route inventory](routes.md) lists the 218 method and path combinations registered in testing. The registry check builds the app twice and compares routes, blueprints, models, services and configuration keys. Its baseline is 39 blueprints, 2 registered models, 24 service modules and 16 configuration entries. Model registration covers Event and Tag. Other documents are imported directly.
 
 ## Local results
 
@@ -15,7 +15,7 @@ Verified applies only to the checks in the evidence column. Incomplete means som
 | Workflow | Status | Evidence and next check |
 | --- | --- | --- |
 | Startup and health | Verified locally | Production-only install, factory import, HSTS, healthy and unavailable database probes. Run the same checks in staging. |
-| Sign-in and lockout | Verified locally | Authentication, inactive staff, rolling lockout and password policy tests. Browser checks at 1280×900 and 390×844 exercise form validation. |
+| Sign-in and lockout | Verified locally | Authentication, inactive staff, rolling lockout and password policy tests. Browser checks at 1280×900 and 390×844 exercise form validation and password visibility. A mobile session opens Settings → Security, changes its password and recovers with the single-use code. |
 | Roles and tenant boundaries | Incomplete | Auth decorators, calendar, payroll, role aggregation and Maestro tests. Extend the two-company matrix to every protected endpoint. |
 | Company and employee onboarding | Verified locally | Registration, first sign-in, duplicate and invalid input, retry and initial balance tests. |
 | Profiles, staff and jobs | Incomplete | Profile and job service tests, staff sign-in and navigation checks. Exercise directory edits and visibility in two authenticated browsers. |

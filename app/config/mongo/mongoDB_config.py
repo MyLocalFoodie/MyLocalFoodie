@@ -352,6 +352,7 @@ def create_indexes(db: Database) -> None:
         ensure_indexes(db)
         
         # User authentication indexes
+        db["business_users"].create_index("recovery_digest", sparse=True)
         users_collection = db['users']
         users_collection.create_index([('payroll_id', ASCENDING)], unique=True)
         users_collection.create_index([('email', ASCENDING)], unique=True)

@@ -1,24 +1,49 @@
-{% extends "base/dashboard_base.html" %}
-
-{% block title %}Security Settings{% endblock %}
-
-{% block content %}
-<div class="mb-6">
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Security Settings</h1>
-  <div class="bg-white dark:bg-gray-800 rounded shadow p-6">
-    <div class="space-y-6">
-      <div>
-        <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Password</h2>
-        <p class="text-gray-500 dark:text-gray-400 mb-3">Manage your account password and authentication settings.</p>
-        <button class="button-main font-medium py-2 px-4 rounded transition-colors" type="button">
-          Change Password
-        </button>
-      </div>
-      <div>
-        <h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">Active Sessions</h2>
-        <p class="text-gray-500 dark:text-gray-400">Review and manage your active login sessions.</p>
-      </div>
-    </div>
-  </div>
-</div>
-{% endblock %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% set title = "Save your recovery code" if code else "Reset password" if recovering else "Change password" %}
+  <title>{{ title }} · Le Repertoire</title>
+  <style nonce="{{ csp_nonce() }}">
+    * {box-sizing:border-box}
+    body {margin:0;padding:2rem 1rem;background:#f7f4ed;color:#223329;font:1rem/1.5 system-ui}
+    main {margin:4vh auto;max-width:29rem;background:white;border-radius:1rem;padding:clamp(1rem,5vw,2rem);box-shadow:0 6px 32px #25372c12}
+    small {letter-spacing:.14em} h1 {font:2rem Georgia;margin:.6rem 0}
+    input,button,code {display:block;width:100%;padding:.8rem;border:1px solid #88978c;border-radius:.5rem;font:inherit;margin:.3rem 0 1rem}
+    button {background:#244434;color:white;font-weight:600;cursor:pointer}
+    a {color:#22533d} code {font-family:monospace;overflow-wrap:anywhere;user-select:all}
+    [role=alert] {color:#982709}
+  </style>
+</head>
+<body>
+<main>
+  <small>LE REPERTOIRE</small>
+  <h1>{{ title }}</h1>
+  {% if code %}
+    <p>Password updated. Save this single-use code in your password manager before leaving. It replaces your previous code and won’t be shown again.</p>
+    <code>{{ code }}</code>
+    <a href="{{ url_for('auth_bp.login') }}">Sign in again</a>
+  {% else %}
+    {% if recovering %}
+      <p>Enter the code you saved when you last changed your password. If you don’t have it, contact your administrator for identity verification.</p>
+    {% else %}
+      <p>Changing your password signs you out and gives you a new single-use recovery code.</p>
+    {% endif %}
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ "Recovery code" if recovering else "Current password" }}
+        <input name="proof" type="password" required autocomplete="{{ 'one-time-code' if recovering else 'current-password' }}">
+      </label>
+      <p>Use at least 12 characters with uppercase and lowercase letters, a number and a symbol.</p>
+      <label>New password<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+      <label>Confirm password<input name="confirm" type="password" required autocomplete="new-password"></label>
+      <button type="submit">{{ title }}</button>
+    </form>
+    <a href="{{ url_for('auth_bp.login' if recovering else 'auth_bp.dashboard') }}">Cancel</a>
+  {% endif %}
+</main>
+{% if code %}<script nonce="{{ csp_nonce() }}">sessionStorage.removeItem("access_token");</script>{% endif %}
+</body>
+</html>

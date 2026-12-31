@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 5
 WINDOW = timedelta(minutes=5)
 LOCK_TIME = timedelta(minutes=15)
-LOCKED_MESSAGE = "Too many failed sign-in attempts. Please try again in 15 minutes."
+LOCKED_MESSAGE = "Sign-in is locked for 15 minutes after the fifth failed attempt. Trying again does not extend the lock."
 
 _MAX_KEY_LENGTH = 200
 
