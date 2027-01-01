@@ -1,0 +1,45 @@
+/* The Recipe Coster (templates/recipe/recipe_coster/coster.html). Colours follow app_shell.css. */
+.coster-title { color: #11161d; font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.coster-form, .coster-preview { --line: #b6bec9; --soft: #d8dde4; --quiet: #424b59; --ink: #11161d; --accent: #7e22ce; color: var(--ink); }
+.dark :is(.coster-form, .coster-preview) { --line: #6b7280; --soft: #374151; --quiet: #d1d5db; --ink: #f3f4f6; --accent: #d8b4fe; }
+.dark .coster-title { color: #f3f4f6; }
+
+.coster-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1rem; }
+.coster-form input.coster-input { width: 100%; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--line); border-radius: .5rem; }
+.coster-form input.coster-input:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -1px; box-shadow: none; }
+.coster-button { display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 2.75rem; border-radius: .5rem; font-weight: 600; }
+
+/* Recipe and Costing tabs */
+.coster-tabs { display: flex; border-bottom: 1px solid var(--line); }
+.coster-tabs .tab-button { flex: 1; min-height: 2.75rem; margin-bottom: -1px; border-bottom: 3px solid transparent; background: none; color: var(--quiet); font-weight: 600; }
+.coster-tabs .tab-button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+
+.coster-head { margin: 1.25rem 0; }
+.coster-head h2 { color: var(--ink); font-size: 1.9rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.coster-head p { margin-top: .35rem; color: var(--quiet); overflow-wrap: anywhere; }
+
+/* What the recipe costs */
+.coster-sums { width: 100%; max-width: 30rem; margin-bottom: 1.75rem; }
+.coster-sums tr { border-bottom: 1px solid var(--soft); }
+.coster-sums th { padding: .6rem 1rem .6rem 0; color: var(--quiet); font-weight: 500; text-align: left; }
+.coster-sums td { padding: .6rem 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* Ingredient tables. The costing one has too many columns for a phone, so it scrolls sideways on its own. */
+.coster-scroll { overflow-x: auto; }
+.preview-table { width: 100%; border-collapse: collapse; font-size: .925rem; }
+.preview-table :is(th, td) { padding: .6rem .5rem; border: 0; border-bottom: 1px solid var(--soft); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.preview-table th { color: var(--quiet); font-size: .875rem; font-weight: 600; overflow-wrap: normal; }
+.preview-table :is(th, td):first-child { padding-left: 0; }
+.preview-table tbody tr, .preview-table tbody td { color: var(--ink); }
+#recipeTable { table-layout: fixed; }
+#recipeTable th:nth-child(1) { width: 32%; }
+#recipeTable th:nth-child(2) { width: 15%; }
+#recipeTable th:nth-child(3) { width: 15%; }
+#recipeTable th:nth-child(4) { width: 38%; }
+#costing .preview-table { min-width: 42rem; }
+#costing .schema-hidden { display: none; }
+
+.coster-form .allergen-search-container { max-width: none; }
+/* Keep the icon inside the box */
+input#product-search-input { padding-left: 2.5rem; }
+#product-search-input + span { left: .65rem; }
