@@ -4,7 +4,10 @@
 - **Step 1, this change:** one shared menu and header (`templates/components/_app_menu.html`, `_app_header.html`, `static/css/app_shell.css`, `static/js/ui/app_shell.js`) replace four copies. Phones get a bottom bar.
 - **Step 2:** `/recipes` is now the search page itself, with cards and one Filters button at every screen size (owner does not want rows of filter buttons) (`templates/recipe/recipe_search/search.html`, `static/css/recipes.css`). Its search sends costs only to people who can edit the recipe.
 - **Recipe photos:** cards show `img_url`, but nothing in the app saves a photo yet. Where to store them is still to be decided.
-- **Next:** home dashboard, then the remaining pages.
+- **Step 3, home dashboard:** `templates/home.html` now uses the shared layout and shows only real information (`app/services/dashboard/`, `/api/v1/dashboard`): to-dos, who's working today, notices, the viewer's next seven days and new venue recipes. Each follows the rules of the service it comes from. The old page's figures were invented.
+- **Dashboard parts with no data behind them:** takings, costs against target, invoices, timesheets, inbox and specials from the mock-up. The app stores none of these, so they're left out until it does. Calendar events have an API but no page to add them.
+- **Recipe Coster:** phone layout fixed, one logo, and "generated revenue" is now "gross profit", which is what it works out. Its Add image button still does nothing (see recipe photos).
+- **Next:** sign-in, password and error pages, then any pages still in the old style.
 - **Not in the new look yet:** sign-in, password and error pages, which have their own layouts.
 - **Logo:** `logo-on-light.png` has a deeper green and yellow so it shows on stone; `logo-on-dark.png` has the original colours.
 - Everything else is as in `docs/status.md`.

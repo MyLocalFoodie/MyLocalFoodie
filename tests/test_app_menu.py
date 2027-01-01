@@ -7,7 +7,7 @@ import pytest
 from app import create_app
 
 ROOT = Path(__file__).parents[1]
-LAYOUTS = ["home.html", "base/main.html", "base/dashboard_base.html", "base/resources_base.html"]
+LAYOUTS = ["base/main.html", "base/dashboard_base.html", "base/resources_base.html"]
 LABELS = ["Dashboard", "Maestro", "Recipes", "Menu development", "Ordering", "Allergens", "Rosters", "Staff",
           "Staff directory", "Payslips", "Job descriptions", "Reporting", "Resources", "Onboarding", "Notes", "Google"]
 

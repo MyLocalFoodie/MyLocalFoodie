@@ -2,10 +2,26 @@
   "date": "2027-01-01",
   "design_refresh": {
     "palette": "light stone menu, purple for actions and selected items, amber only for warnings, white page",
-    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page",
-    "next": ["home dashboard", "recipe photos", "remaining pages"],
-    "not_in_new_look": ["sign-in", "password", "error pages"],
-    "leave_alone": "onboarding layout"
+    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout",
+    "next": [
+      "sign-in, password and error pages",
+      "recipe photos",
+      "remaining pages"
+    ],
+    "not_in_new_look": [
+      "sign-in",
+      "password",
+      "error pages"
+    ],
+    "leave_alone": "onboarding layout",
+    "dashboard_without_data": [
+      "takings",
+      "costs against target",
+      "invoices",
+      "timesheets",
+      "inbox",
+      "specials"
+    ]
   },
   "status": "docs/status.md"
 }

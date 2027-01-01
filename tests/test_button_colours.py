@@ -37,7 +37,7 @@ def test_every_resource_tile_can_be_read():
             assert contrast(colour, "#111827" if colour in dark_text else "#ffffff") >= 4.5, (page.name, colour)
 
 
-@pytest.mark.parametrize("name", ["home.html", "base/main.html", "base/dashboard_base.html", "base/resources_base.html"])
+@pytest.mark.parametrize("name", ["base/main.html", "base/dashboard_base.html", "base/resources_base.html"])
 def test_every_layout_loads_the_buttons_last(name):
     html = (ROOT / "templates" / name).read_text(encoding="utf-8")
     assert html.index("css/dark_page.css") < html.index("css/buttons.css")
