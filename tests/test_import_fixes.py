@@ -21,7 +21,9 @@ from unittest.mock import MagicMock
 
 # Stub boto3 if not installed (bedrock_service imports it but it's unrelated
 # to the persona_service fixes being tested here)
-if "boto3" not in sys.modules:
+try:
+    import boto3  # noqa: F401
+except ImportError:
     sys.modules["boto3"] = MagicMock()
     sys.modules["botocore"] = MagicMock()
     sys.modules["botocore.config"] = MagicMock()
