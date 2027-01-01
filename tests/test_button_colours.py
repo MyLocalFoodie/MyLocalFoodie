@@ -39,3 +39,14 @@ def test_settings_offers_the_same_theme_choices_the_script_handles():
     assert re.findall(r"\('(\w+)', '", page) == ["light", "dark", "system"]
     assert "data-theme-choice" in page and "[data-theme-choice]" in script
     assert "localStorage.removeItem('theme')" in script
+
+
+@pytest.mark.parametrize("layout", ["base/main.html", "base/dashboard_base.html"])
+def test_pop_up_windows_open_above_the_side_menu(layout):
+    window = (ROOT / "templates/base/modal_base.html").read_text(encoding="utf-8")
+    level = re.search(r"z-\[(\d+)\]", window)[1]
+    sheets = re.findall(r"filename='(css/[\w.]+)'", (ROOT / "templates" / layout).read_text(encoding="utf-8"))
+    css = "".join((ROOT / "static" / sheet).read_text(encoding="utf-8") for sheet in sheets)
+    assert re.search(rf"\.z-\\\[{level}\\\] ?{{ ?z-index: ?{level}", css)
+    menu = re.search(r"\.app-menu-side {[^}]*z-index: (\d+)", css)[1]
+    assert int(level) > int(menu)

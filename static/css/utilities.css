@@ -36,3 +36,21 @@
     white-space: nowrap;
     border-width: 0;
 }
+
+/* Classes the recipe pages use that output.css doesn't have. Don't load tailwind.css
+   there instead: it also holds style.css, whose rules are for the other layouts. */
+.z-\[1100\] { z-index: 1100; } /* pop-up windows, above the side menu */
+.max-w-8xl { max-width:1600px; }
+.my-auto { margin-block: auto; }
+.shadow-xl { box-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1); }
+.mt-5 { margin-top: 1.25rem; }
+.pr-3 { padding-right: .75rem; }
+.left-2\.5 { left: .625rem; }
+.hover\:underline:hover { text-decoration: underline; }
+.hover\:border-purple-600:hover,
+.focus\:border-purple-600:focus,
+.focus-within\:border-purple-600:focus-within,
+.dark .dark\:focus-within\:border-purple-600:focus-within { border-color: #9333ea; }
+.focus\:ring-purple-600:focus,
+.focus-visible\:ring-purple-500:focus-visible { --tw-ring-color: #9333ea; }
+.focus\:ring-purple-600\/50:focus { --tw-ring-color: rgb(147 51 234 / .5); }
