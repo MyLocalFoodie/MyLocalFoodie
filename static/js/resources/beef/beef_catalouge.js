@@ -39,12 +39,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Render cards
     data.forEach((item) => {
-      const card = document.createElement("div");
-      card.className = "resource-result";
+      const card = document.createElement("li");
+      card.className = "tile";
 
       card.innerHTML = `
-        <h3>${item.name}</h3>
-        <p>${item.category}</p>
+        <b>${item.name}</b>${item.category}
       `;
 
       catalogueGrid.appendChild(card);
@@ -53,7 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize filters
   const initializeFilters = () => {
-    const checkboxes = document.querySelectorAll("#leftPanel input[type='checkbox']");
+    const checkboxes = document.querySelectorAll(".resource-filters input[type='checkbox']");
     checkboxes.forEach((checkbox) =>
       checkbox.addEventListener("change", () => applyFilters())
     );
@@ -62,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Apply filters
   const applyFilters = () => {
     const activeCategories = [];
-    const checkboxes = document.querySelectorAll("#leftPanel input[type='checkbox']");
+    const checkboxes = document.querySelectorAll(".resource-filters input[type='checkbox']");
     checkboxes.forEach((checkbox) => {
       if (checkbox.checked) {
         activeCategories.push(checkbox.value);

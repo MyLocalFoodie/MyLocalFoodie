@@ -1,2 +1,16 @@
-{# Wrapper: delegates to the canonical staff management dashboard #}
-{% extends "staff_management/dashboard.html" %}
+{% extends "base/dashboard_base.html" %}
+{% from "components/_tiles.html" import tiles %}
+
+{% block title %}Staff{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Staff</h1>
+{% include "staff_management/components/_roster.html" %}
+{{ tiles([
+  {"title": "Rosters", "text": "Everyone's shifts for the week.", "href": url_for("navigation.rosters")},
+  {"title": "Staff directory", "text": "Find someone you work with.", "href": url_for("navigation.staff_directory")},
+  {"title": "Payslips", "text": "What you've been paid, and your leave.", "href": url_for("navigation.payslips")},
+  {"title": "Job descriptions", "text": "What each role does.", "href": url_for("navigation.job_descriptions")},
+  {"title": "Notes", "text": "Your own notes and the notice boards.", "href": url_for("navigation.notes")},
+]) }}
+{% endblock %}

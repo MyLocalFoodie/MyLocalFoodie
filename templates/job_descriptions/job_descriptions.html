@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/job_descriptions.css') }}">
 <div id="job-descriptions" class="payslips" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}"
      data-list-url="{{ url_for('navigation.job_descriptions') }}" data-role-id="{{ role_id or '' }}">
-  <h1 class="payslips-title text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">{{ "Job description" if role_id else "Job descriptions" }}</h1>
+  <h1 class="payslips-title page-title">{{ "Job description" if role_id else "Job descriptions" }}</h1>
   <div data-content></div>
 </div>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/job_descriptions/job_descriptions.js') }}" defer></script>

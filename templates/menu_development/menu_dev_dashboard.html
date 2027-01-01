@@ -1,96 +1,14 @@
 {% extends "base/dashboard_base.html" %}
+{% from "components/_tiles.html" import tiles %}
 
-{% block title %}Menu Development Dashboard{% endblock %}
-
-{% block styles %}
-{{ super() }}
-{# Carousel styles provided by external carousel.css loaded via dashboard_base.html #}
-{% endblock %}
+{% block title %}Menu development{% endblock %}
 
 {% block content %}
-<div class="flex flex-col items-center justify-center">
-  <header class="w-full max-w-4xl mb-8 text-center">
-    <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2">Menu Development Dashboard</h1>
-    <p class="text-gray-600 dark:text-gray-400">Select a tool to begin working on your menu</p>
-  </header>
-  
-  <!-- Carousel Container -->
-  <div class="carousel-container" aria-label="Menu Development Tools Carousel">
-    <button class="absolute left-2 z-30 carousel-btn bg-gray-800/80 hover:bg-gray-900/80 text-white rounded-full w-12 h-12 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all" 
-            id="prevBtn" 
-            aria-label="Previous slide">
-      <i class="fas fa-chevron-left" aria-hidden="true"></i>
-    </button>
-    
-    <div class="carousel-track" id="carouselTrack">
-      <!-- Tile: Specials -->
-      <div class="carousel-item active" data-index="0" role="group" aria-roledescription="slide" aria-label="1 of 4">
-        <div class="tile-content">
-          <i class="fas fa-star text-5xl icon-main mb-6"></i>
-          <h2 class="text-xl font-bold text-gray-800 mb-3">Specials</h2>
-          <p class="text-gray-600 mb-6 px-4">Plan and manage weekly or seasonal specials to attract customers.</p>
-          <a class="inline-block button-main font-semibold py-2 px-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-             href="{{ url_for('menu_dev.menu_planner', tab='specials') }}">
-            Start Now
-          </a>
-        </div>
-      </div>
-      
-      <!-- Tile: Functions & Events -->
-      <div class="carousel-item far-right" data-index="1" role="group" aria-roledescription="slide" aria-label="2 of 4">
-        <div class="tile-content">
-          <i class="fas fa-calendar text-5xl icon-main mb-6"></i>
-          <h2 class="text-xl font-bold text-gray-800 mb-3">Functions &amp; Events</h2>
-          <p class="text-gray-600 mb-6 px-4">Coordinate and organize events with specially curated menus.</p>
-          <a class="inline-block button-main font-semibold py-2 px-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-             href="{{ url_for('menu_dev.menu_planner', tab='functions-events') }}">
-            Start Now
-          </a>
-        </div>
-      </div>
-
-      <!-- Tile: Menu Planning -->
-      <div class="carousel-item far-left" data-index="2" role="group" aria-roledescription="slide" aria-label="3 of 4">
-        <div class="tile-content">
-          <i class="fas fa-list text-5xl icon-main mb-6"></i>
-          <h2 class="text-xl font-bold text-gray-800 mb-3">Menu Planning</h2>
-          <p class="text-gray-600 mb-6 px-4">Design structured menus for different service periods and occasions.</p>
-          <a class="inline-block button-main font-semibold py-2 px-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-             href="{{ url_for('menu_dev.menu_planner') }}">
-            Start Now
-          </a>
-        </div>
-      </div>
-
-      <!-- Tile: Canapés -->
-      <div class="carousel-item left" data-index="3" role="group" aria-roledescription="slide" aria-label="4 of 4">
-        <div class="tile-content">
-          <i class="fas fa-utensils text-5xl icon-main mb-6"></i>
-          <h2 class="text-xl font-bold text-gray-800 mb-3">Canapés</h2>
-          <p class="text-gray-600 mb-6 px-4">Create refined selections of bite-sized appetizers for special events.</p>
-          <a class="inline-block button-main font-semibold py-2 px-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-             href="{{ url_for('menu_dev.menu_planner', tab='canapes') }}">
-            Start Now
-          </a>
-        </div>
-      </div>
-    </div>
-    
-    <button class="absolute right-2 z-30 carousel-btn bg-gray-800/80 hover:bg-gray-900/80 text-white rounded-full w-12 h-12 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all" 
-            id="nextBtn" 
-            aria-label="Next slide">
-      <i class="fas fa-chevron-right" aria-hidden="true"></i>
-    </button>
-    
-    <!-- Carousel Indicators -->
-    <div class="carousel-indicators" role="tablist" id="carouselIndicators">
-      <!-- Indicators will be added by JavaScript -->
-    </div>
-  </div>
-</div>
-{% endblock %}
-
-{% block scripts %}
-{{ super() }}
-{# Carousel functionality provided by external carousel.js loaded via dashboard_base.html #}
+<h1 class="page-title">Menu development</h1>
+{{ tiles([
+  {"title": "Recipe Coster", "text": "Build a recipe, cost each ingredient and set a price.", "href": url_for("menu_dev.recipe_coster")},
+  {"title": "Recipe Generator", "text": "Turn the ingredients you have into a new recipe with AI.", "href": url_for("menu_dev.recipe_generator")},
+  {"title": "Recipes", "text": "Search your own, your venue's and everyone's recipes.", "href": url_for("navigation.recipes")},
+  {"title": "Menu Planner", "text": "Specials, canapés, functions and events.", "href": url_for("menu_dev.menu_planner"), "note": "Not ready yet"},
+]) }}
 {% endblock %}

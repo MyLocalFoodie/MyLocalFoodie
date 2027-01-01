@@ -1,0 +1,37 @@
+/* The allergens page (templates/resources/allergen_search/a_search.html) */
+.allergens { max-width: 75rem; padding: 1.5rem 1rem 3rem; }
+@media (min-width: 64rem) { .allergens { padding-inline: 1.5rem; } }
+.allergens [hidden] { display: none; }
+.allergens-search { display: flex; gap: .6rem; }
+.allergens-search input { flex: 1; min-width: 0; }
+.allergens-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: .75rem; }
+.allergens-filters label { flex: 1 1 12rem; max-width: 20rem; font-size: .9rem; font-weight: 600; }
+.allergens-filters :is(input, select) { display: block; width: 100%; margin-top: .25rem; }
+#allergenForm :is(input, select) { height: 2.75rem; padding: 0 .9rem; border: 1px solid #8a94a3; border-radius: .5rem; background-color: #fff; color: #11161d; font-size: 1rem; font-weight: 400; }
+.dark #allergenForm :is(input, select) { background-color: #1f2937; color: #f3f4f6; color-scheme: dark; }
+.allergens-count { margin: 1rem 0 .75rem; color: #4b5563; }
+.dark .allergens-count { color: #d1d5db; }
+.allergens button.tile { width: 100%; text-align: left; cursor: pointer; }
+main.allergens button.tile:hover { border-color: #7e22ce; }
+.dark main.allergens button.tile:hover { border-color: #d8b4fe; }
+.allergens-high { color: #b91c1c; font-weight: 600; }
+.allergens-medium { color: #92400e; font-weight: 600; }
+.dark .allergens-high { color: #fca5a5; }
+.dark .allergens-medium { color: #fcd34d; }
+.allergens-pages { display: flex; align-items: center; justify-content: center; gap: 1.25rem; }
+.allergens-pages button:disabled { opacity: .45; cursor: default; }
+
+.allergens-dialog { width: calc(100% - 2rem); max-width: 38rem; max-height: 88dvh; margin: auto; padding: 1.25rem 1.5rem 1.5rem; overflow-y: auto; border: 0; border-radius: 1rem; background: #fff; color: #11161d; line-height: 1.55; }
+.dark .allergens-dialog { background: #1f2937; color: #f3f4f6; }
+.allergens-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.allergens-dialog-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.allergens-dialog h2 { font-size: 1.5rem; font-weight: 600; }
+.allergens-dialog h3 { margin: 1.25rem 0 .35rem; font-size: 1.05rem; font-weight: 600; }
+.allergens-dialog h4 { margin-top: .6rem; font-weight: 600; }
+.allergens-dialog ul { padding-left: 1.25rem; list-style: disc; }
+.allergens-dialog dt { margin-top: .75rem; font-size: .9rem; font-weight: 600; }
+.allergens-dialog small { font-size: .875rem; }
+#closeAllergenModal { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -.6rem; font-size: 1.6rem; }
+.allergens-emergency { padding: 1rem; border-radius: .5rem; background: #fef2f2; color: #7f1d1d; }
+.allergens-emergency p:first-child { margin-bottom: .35rem; font-weight: 600; }
+.dark .allergens-emergency { background: #450a0a; color: #fecaca; }

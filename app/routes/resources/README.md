@@ -133,20 +133,22 @@ templates/
 │  └─ sustainable.html
 └─ venue/
 ├─ venue_dashboard.html
-├─ emergency.html
-├─ history.html
-└─ sequence.html
+├─ emergency.html   (not written yet)
+├─ history.html     (not written yet)
+└─ sequence.html    (not written yet)
 
 ````
 
 **Base template requirement:**  
 `templates/base/resources_base.html` must expose these blocks (no variable placeholders):
 ```jinja
-<div id="leftPanelContent">{% block left_panel_content %}{% endblock %}</div>
-<div class="carousel-track" id="carouselTrack">{% block carousel_items %}{% endblock %}</div>
+{% block back %}{% endblock %}
+<h1 class="page-title">{% block heading %}{% endblock %}</h1>
+{% block main_panel %}{% endblock %}
 ````
 
-and load your external JS initializer (no inline duplication).
+Category pages extend `resources/_category_base.html` and list their `tiles`. A page whose template
+doesn't exist yet is marked "Not written yet" and isn't linked; adding the template links it.
 
 ---
 
@@ -186,7 +188,7 @@ autoload_routes(app)
 
 2. Ensure global templates exist for each route (see tree above).
 
-3. Ensure the base layout `base/resources_base.html` provides the expected blocks and that only **one** carousel initializer runs (external JS).
+3. Ensure the base layout `base/resources_base.html` provides the expected blocks.
 
 4. Optional CSP:
 

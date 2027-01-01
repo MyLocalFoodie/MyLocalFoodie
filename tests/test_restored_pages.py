@@ -64,7 +64,7 @@ def test_every_resource_route_renders(app):
     ("/resources/kitchen/", "/resources/kitchen/cooking_methods"),
     ("/resources/kitchen/cooking_methods", "80 to 120°C"),
     ("/resources/employment/fair_work", "Casual Employment Information Statement"),
-    ("/resources/compliance/rsa", "Content coming soon"),
+    ("/resources/compliance/rsa", "Nobody has written this page yet."),
 ])
 def test_resource_page_content(app, path, text):
     assert text in app.test_client().get(path).get_data(as_text=True)

@@ -1208,14 +1208,14 @@ class RecipeGenerator {
 
         if (Array.isArray(recipe.dietary_info)) {
             recipe.dietary_info.forEach(diet => {
-                const span = Utils.createElement('span', 'px-3 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full', diet);
+                const span = Utils.createElement('span', 'px-3 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded-full', diet);
                 tagsContainer.appendChild(span);
             });
         }
 
         if (Array.isArray(recipe.tags)) {
             recipe.tags.forEach(tag => {
-                const span = Utils.createElement('span', 'px-3 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full', tag);
+                const span = Utils.createElement('span', 'px-3 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded-full', tag);
                 tagsContainer.appendChild(span);
             });
         }

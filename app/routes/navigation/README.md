@@ -22,9 +22,9 @@ Production-grade blueprint providing all sidebar endpoints.
 | `/home`                  | Dashboard                | `templates/home.html`                                |
 | `/menu-development`      | Menu Development         | `templates/menu_development/menu_dev_dashboard.html` |
 | `/rosters`               | Rosters                  | `templates/rosters/rosters_dashboard.html`           |
-| `/ordering`              | Ordering                 | `templates/inventory/ordering_dashboard.html`        |
+| `/ordering`              | Ordering                 | `templates/ordering.html`                            |
 | `/reporting`             | Reporting                | `templates/reporting/reporting_dashboard.html`       |
-| `/staff`                 | Staff                    | `templates/staff_management/staff_dashboard.html`    |
+| `/staff`                 | Staff                    | `templates/staff_dashboard/dashboard.html`           |
 | `/resources`             | Resources                | `templates/resources/resources_dashboard.html`       |
 | `/onboarding`            | Onboarding Dashboard     | `templates/onboarding/dashboard.html`                |
 | `/onboarding/company`    | Company Onboarding       | `templates/onboarding/company_onboarding.html`       |

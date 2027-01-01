@@ -13,7 +13,7 @@ body { background-color: var(--page); font-family: 'Inter', system-ui, sans-seri
 .app-background { background-color: var(--page); }
 h1, h2 { font-family: 'Source Serif 4', Georgia, serif; }
 /* White boxes need an edge on a white page */
-html:not(.dark) :is(.panel, .bg-white:is(.shadow, .shadow-sm, .shadow-md), .resource-card) { box-shadow: 0 0 0 1px #e5e7eb; }
+html:not(.dark) :is(.panel, .bg-white:is(.shadow, .shadow-sm, .shadow-md)) { box-shadow: 0 0 0 1px #e5e7eb; }
 #app { min-width: 0; }
 
 .app-logo { display: block; flex: none; width: 3.25rem; height: 3.25rem; background: url(../img/logo-on-light.png) center / contain no-repeat; }
@@ -99,3 +99,44 @@ main p a:not([class]) { color: #7e22ce; text-decoration: underline; }
 .photo-buttons > * { flex: 1; min-height: 2.75rem; padding-inline: .5rem; white-space: nowrap; }
 :is(.recipe-photo, .photo-buttons > *)[hidden] { display: none; }
 .photo-message:not(:empty) { margin-top: .6rem; font-size: .925rem; }
+
+/* Page pieces shared by every layout */
+.page-title { margin-bottom: 1rem; font-size: 2.35rem; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.page-intro { max-width: 44rem; margin: -.4rem 0 1.5rem; color: #4b5563; }
+.dark .page-intro { color: #d1d5db; }
+@media (max-width: 40rem) { .page-title { font-size: 1.9rem; } }
+main a.page-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: #7e22ce; text-decoration: underline; text-underline-offset: 3px; }
+.dark main a.page-link { color: #d8b4fe; }
+main a.page-link:hover { text-decoration-thickness: 2px; }
+.page-button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.15rem; border-radius: .5rem; font-weight: 600; cursor: pointer; }
+main :is(.page-link, .page-button, .tile):focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+
+/* A list of places to go: the whole box is the link */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .75rem; max-width: 72rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+main .tile { display: block; height: 100%; padding: 1.1rem 1.25rem; border: 1px solid #d8dde4; border-radius: .75rem; background: var(--page); color: #424b59; font-size: .95rem; line-height: 1.5; }
+.tile b { display: block; margin-bottom: .2rem; color: #11161d; font-family: 'Source Serif 4', Georgia, serif; font-size: 1.2rem; font-weight: 600; line-height: 1.3; }
+.tile small { display: block; margin-top: .5rem; font-size: .85rem; font-weight: 600; }
+main a.tile:hover { border-color: #7e22ce; }
+main .tile.preferences { max-width: 36rem; height: auto; }
+.dark main .tile { border-color: #4b5563; background: #1f2937; color: #d1d5db; }
+.dark .tile b { color: #f3f4f6; }
+.dark main a.tile:hover { border-color: #d8b4fe; }
+
+/* Two-panel pages (base/main.html). Cards sit straight on the page, not in another box, and the page scrolls as one. */
+.panel:has(> .space-y-6) { max-height: none; padding: 0; overflow: visible; background: none; box-shadow: none !important; }
+.panel .bg-white.shadow-md { border: 1px solid #d8dde4; border-radius: .75rem; box-shadow: none !important; }
+.dark .panel .bg-white.shadow-md { border-color: #4b5563; }
+/* Boxes in a panel are written for light mode only, so this turns their colours dark */
+.dark .panel .bg-white { background-color: #1f2937; color: #f3f4f6; }
+.dark .panel :is(.bg-gray-50, .bg-gray-100) { background-color: #374151; }
+.dark .panel :is(.text-black, .text-gray-900, .text-gray-800, .text-gray-700) { color: #f3f4f6; }
+.dark .panel :is(.text-gray-600, .text-gray-500, .text-gray-400) { color: #d1d5db; }
+.dark .panel :is(.border-gray-200, .border-gray-300, .divide-gray-200 > *) { border-color: #4b5563; }
+.dark .panel :is(.text-red-600, .text-red-700) { color: #fca5a5; }
+
+/* One saved recipe (templates/recipe/recipe_detail.html) */
+.recipe-view { max-width: 72rem; }
+.recipe-view-photo { width: 100%; max-height: 24rem; margin-bottom: 1rem; border-radius: .75rem; object-fit: cover; }
+.recipe-view-columns { display: grid; gap: 1.5rem; align-items: start; }
+.recipe-view .grid-cols-3 { max-width: 28rem; }
+@media (min-width: 64rem) { .recipe-view-columns { grid-template-columns: 2fr 3fr; } }

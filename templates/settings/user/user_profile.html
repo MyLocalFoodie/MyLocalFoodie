@@ -7,9 +7,9 @@
 <div id="profile" class="profile" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}"
      data-payroll-id="{{ payroll_id or 'me' }}">
   {% if payroll_id %}
-  <p class="mb-4"><a class="text-blue-600 hover:text-blue-800" href="{{ url_for('staff_directory.employee_profile', employee_id=payroll_id) }}">Back to profile</a></p>
+  <p class="mb-4"><a class="page-link" href="{{ url_for('staff_directory.employee_profile', employee_id=payroll_id) }}">Back to profile</a></p>
   {% endif %}
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">{{ "Edit profile" if payroll_id else "My profile" }}</h1>
+  <h1 class="page-title">{{ "Edit profile" if payroll_id else "My profile" }}</h1>
   <div data-content></div>
 </div>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/profiles/profile.js') }}" defer></script>

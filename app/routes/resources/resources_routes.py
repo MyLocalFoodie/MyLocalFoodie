@@ -130,6 +130,16 @@ def render_resource(template: str) -> str:
         title = name.replace("_dashboard", "").replace("_", " ").title()
         return render_template("resources/coming_soon.html", page_title=title)
 
+@resource.app_template_global()
+def resource_written(endpoint: str) -> bool:
+    """Whether a resource page has its own template, or would only show "coming soon"."""
+    names = [c for c in current_app.view_functions[endpoint].__code__.co_consts
+             if isinstance(c, str) and c.startswith("resources/") and c.endswith(".html")]
+    try:
+        return not names or bool(current_app.jinja_env.select_template(names))
+    except TemplateNotFound:
+        return False
+
 # ---------------------------#
 #   Main Resources routes    #
 # ---------------------------#
@@ -169,8 +179,8 @@ def searchable_pages() -> list[dict]:
         pages[rule.endpoint] = {
             "endpoint": rule.endpoint,
             "title": tile.get("title") or names[-1],
-            "category": " / ".join(names[:-1]) or "Category",
-            "text": " ".join([tile.get("title", ""), tile.get("text", ""), *names]).lower(),
+            "text": " / ".join(names[:-1]) or "Category",
+            "words": " ".join([tile.get("title", ""), tile.get("text", ""), *names]).lower(),
         }
     return sorted(pages.values(), key=lambda page: page["title"])
 
@@ -179,8 +189,14 @@ def search_resources():
     """Resource pages whose name or description has every word typed, best matches first."""
     query = request.args.get("q", "").strip()[:100]
     words = query.lower().split()
-    results = [p for p in searchable_pages() if all(w in p["text"] for w in words)] if words else []
+    results = [p for p in searchable_pages() if all(w in p["words"] for w in words)] if words else []
     results.sort(key=lambda page: not all(w in page["title"].lower() for w in words))
+    for page in results:
+        written = resource_written(page["endpoint"])
+        page["href"] = url_for(page["endpoint"]) if written else None
+        page["note"] = None if written else "Not written yet"
+    # What you can open comes first
+    results.sort(key=lambda page: page["href"] is None)
     return render_template("resources/search_results.html", query=query, results=results)
 
 @resource.route("/government")

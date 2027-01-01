@@ -8,7 +8,8 @@
 - **Dashboard parts with no data behind them:** takings, costs against target, invoices, timesheets, inbox and specials from the mock-up. The app stores none of these, so they're left out until it does. Calendar events have an API but no page to add them.
 - **Recipe Coster:** phone layout fixed, one logo, and "generated revenue" is now "gross profit", which is what it works out.
 - **Step 4, sign-in, password and error pages:** all use `templates/base/simple.html` and `static/css/simple_page.css`. It has no menu and loads nothing from other sites, so it works signed out or when something is broken. `static/img/404.png` and `500.png` are no longer used.
-- **Next:** any pages still in the old style.
-- **Not in the new look yet:** sign-in, password and error pages, which have their own layouts.
+- **Step 5, every remaining page except onboarding:** shared pieces are in `static/css/app_shell.css` and `templates/components/_tiles.html`. Made-up content was removed: the staff dashboard's shifts and timesheet, the menu planner's buttons, and the language and email settings. Ordering, Reporting and Menu Planner now say they aren't ready.
+- **Resource pages nobody has written** are marked "Not written yet" and not linked (`resource_written()` in `resources_routes.py`). Adding the page's template is enough to link it.
+- **Next:** the dashboard parts that have no data yet. Takings first was suggested, not yet agreed.
 - **Logo:** `logo-on-light.png` has a deeper green and yellow so it shows on stone; `logo-on-dark.png` has the original colours.
 - Everything else is as in `docs/status.md`.
