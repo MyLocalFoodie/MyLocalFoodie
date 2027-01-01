@@ -81,6 +81,7 @@ html:not(.dark) :is(.panel, .bg-white:is(.shadow, .shadow-sm, .shadow-md), .reso
 @media (max-width: 63.99rem) {
   #app { padding-bottom: var(--bar-height); }
   .app-header .app-logo { width: 2.75rem; height: 2.75rem; }
+  .panel { max-height: none; } /* the page scrolls, not a box inside it */
   .fixed.bottom-4 { bottom: calc(var(--bar-height) + 1rem); } /* pop-up messages sit above the bar */
 }
 @media print {

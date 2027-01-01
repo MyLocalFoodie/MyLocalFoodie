@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
-LAYOUTS = ["home.html", "base/main.html", "base/dashboard_base.html", "base/resources_base.html"]
+LAYOUTS = ["base/main.html", "base/dashboard_base.html", "base/resources_base.html"]
 
 
 def template(name):

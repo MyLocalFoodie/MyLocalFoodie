@@ -23,6 +23,7 @@ GET | `/api/v1/calendar/events/<event_id>` | `feature_calendar.get_event`
 GET | `/api/v1/calendar/invitations/received` | `feature_calendar.list_received_invitations`
 GET | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session_method_not_allowed`
 GET | `/api/v1/chatbot/chatkit/health` | `chatkit.health`
+GET | `/api/v1/dashboard` | `feature_dashboard.get_dashboard`
 GET | `/api/v1/job-descriptions` | `feature_job_descriptions.get_overview`
 GET | `/api/v1/job-descriptions/<role_id>` | `feature_job_descriptions.get_one`
 GET | `/api/v1/maestro/access` | `maestro.get_access`
