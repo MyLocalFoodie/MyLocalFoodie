@@ -28,25 +28,14 @@
     <div class="recipes-search">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5"></path></svg>
       <input id="recipe-search-input" type="search" maxlength="200" autocomplete="off" aria-label="Search by name or tag" placeholder="Search by name or tag">
-      <button type="button" class="recipes-phone" id="open-filters" data-open="filter-sheet" aria-haspopup="dialog" aria-label="Filters">
+      <button type="button" id="open-filters" data-open="filter-sheet" aria-haspopup="dialog" aria-label="Filters">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></svg>
+        <span class="recipes-wide" aria-hidden="true">Filters</span>
         <span id="filter-count" hidden></span>
       </button>
     </div>
-    <div id="chosen" class="recipes-chosen recipes-phone"></div>
+    <div id="chosen" class="recipes-chosen"></div>
   </form>
-
-  {# On phones these move into the filter sheet #}
-  <div><div id="filters" class="recipes-filters">
-    <fieldset>
-      <legend>Category</legend>
-      {{ choices("category", "radio", [("", "All")] + cards.categories) }}
-    </fieldset>
-    <fieldset>
-      <legend>Dietary and tags</legend>
-      {{ choices("tags", "checkbox", [("vegan", "vegan"), ("vegetarian", "vegetarian"), ("gluten-free", "gluten-free"), ("dairy-free", "dairy-free"), ("quick", "quick")]) }}
-    </fieldset>
-  </div></div>
 
   <section aria-label="Results">
     <div class="recipes-bar">
@@ -84,7 +73,18 @@
 
 <dialog id="filter-sheet" class="recipes-sheet" aria-labelledby="filter-title">
   <div class="recipes-sheet-top"><h2 id="filter-title">Filters</h2>{{ close("Close filters") }}</div>
-  <div id="sheet-body"></div>
+  <div id="sheet-body">
+  <div id="filters" class="recipes-filters">
+    <fieldset>
+      <legend>Category</legend>
+      {{ choices("category", "radio", [("", "All")] + cards.categories) }}
+    </fieldset>
+    <fieldset>
+      <legend>Dietary and tags</legend>
+      {{ choices("tags", "checkbox", [("vegan", "vegan"), ("vegetarian", "vegetarian"), ("gluten-free", "gluten-free"), ("dairy-free", "dairy-free"), ("quick", "quick")]) }}
+    </fieldset>
+  </div>
+  </div>
   <div class="recipes-sheet-end">
     <button type="button" class="recipes-button button-plain" data-clear-filters>Clear</button>
     <button type="button" class="recipes-button button-main" data-close id="show-results">Show recipes</button>

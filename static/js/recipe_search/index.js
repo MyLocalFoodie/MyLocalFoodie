@@ -211,9 +211,9 @@
     change({ q: '', category: '', tags: [] });
     search.focus();
   });
-  document.querySelector('[data-clear-filters]').addEventListener('click', () => change({ category: '', tags: [], sort: START.sort }));
+  document.querySelector('[data-clear-filters]').addEventListener('click', () => change({ category: '', tags: [], sort: narrow.matches ? START.sort : state.sort }));
 
-  // ----- Sheets on phones -----
+  // ----- Filters and New recipe -----
   document.querySelectorAll('[data-open]').forEach((button) => {
     button.addEventListener('click', () => $(button.dataset.open).showModal());
   });
@@ -222,10 +222,11 @@
       if (event.target === dialog || event.target.closest('[data-close]')) dialog.close();
     });
   });
-  const moved = [filters, $('sort-row')].map((element) => [element, element.parentElement]);
+  // Sort sits beside the results, or with the filters on phones
+  const sortHome = $('sort-row').parentElement;
   function place() {
-    moved.forEach(([element, home]) => (narrow.matches ? $('sheet-body') : home).append(element));
-    if (!narrow.matches) document.querySelectorAll('.recipes-sheet[open]').forEach((dialog) => dialog.close());
+    (narrow.matches ? $('sheet-body') : sortHome).append($('sort-row'));
+    if (!narrow.matches) $('new-sheet').close();
   }
   narrow.addEventListener('change', place);
 
