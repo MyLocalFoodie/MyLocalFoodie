@@ -1,184 +1,70 @@
 {% extends "base/main.html" %}
 
-{% block title %}Allergen Search - Le Repertoire{% endblock %}
+{% block title %}Allergens{% endblock %}
 
 {% block extra_head %}
-<!-- Allergen Search specific styles -->
-<style nonce="{{ csp_nonce() }}">
-    /* Additional styles for allergen search functionality */
-    .allergen-tile {
-        transition: all 0.3s ease;
-    }
-
-    .allergen-tile:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
-    }
-
-    .severity-critical { border-left: 4px solid #dc2626; }
-    .severity-severe { border-left: 4px solid #ea580c; }
-    .severity-high { border-left: 4px solid #d97706; }
-    .severity-medium { border-left: 4px solid #ca8a04; }
-    .severity-low { border-left: 4px solid #65a30d; }
-
-    /* Modal styles */
-    #allergenModal {
-        backdrop-filter: blur(4px);
-    }
-
-    .modal-content {
-        animation: modalFadeIn 0.3s ease-out;
-    }
-
-    @keyframes modalFadeIn {
-        from {
-            opacity: 0;
-            transform: scale(0.9);
-        }
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/allergens.css') }}">
 {% endblock %}
 
-{% block left_panel %}
-<!-- Left Panel: Search Controls -->
-<div class="flex flex-col min-h-full bg-white p-6 font-inter">
-        <div class="flex flex-col items-center">
-            <!-- Title Above Banner -->
-            <div id="sidebar-name" class="text-lg font-semibold mb-4">ALLERGEN SEARCH</div>  
+{% block main %}
+<main class="allergens">
+  <h1 class="page-title">Allergens</h1>
+  <p class="page-intro">Search for a food to see how serious a reaction can be, the symptoms and what to do.</p>
 
-            <!-- Banner Image -->
-            <div class="w-full h-60 rounded-t-lg overflow-hidden">
-                <img id="document-library-banner" 
-                     src="https://filedn.eu/lE855A3mjRAJf2IrQIzr3U0/allergen_search_banner.webp" 
-                     alt="Allergen Search Banner" 
-                     class="w-full h-full object-cover">
-            </div>
-
-            <!-- Divider -->
-            <div class="border-t border-amber-600 my-4"></div>
-        </div>
-
-        <!-- Intro Text -->
-        <div class="mt-4 text-center">
-            <p class="mt-2 text-gray-700 text-sm">
-                <strong>Your essential tool for quickly identifying and classifying allergens</strong><br>
-                The Allergen Database is your essential tool for quickly identifying and classifying allergens based on their potential severity. With this feature, you can search allergens by their reaction type, severity level, symptoms, and required emergency actions.
-            </p>
-            <p class="mt-2 text-gray-700 text-sm">
-                The page is powered by a comprehensive severity matrix that helps classify allergens from mild to critical, providing detailed symptom descriptions and clear emergency response guidelines. Whether you're looking up an allergen's reaction type, understanding its severity, or accessing actionable steps to manage an allergic reaction, the Allergen Search page simplifies the process with an intuitive and easy-to-use interface.
-            </p>
-        </div>
-
-        <!-- Divider -->
-        <div class="border-t border-amber-600 my-4"></div>
-
-        <!-- Search Panel -->
-        <div class="space-y-4">
-            <input 
-                type="text" 
-                id="searchInput" 
-                class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Search for allergens (symptoms, ingredients, etc.)" 
-            />
-
-            <!-- Severity Filter -->
-            <select 
-                id="severityFilter" 
-                class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-                <option value="">Select Severity</option>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
-            </select>
-
-            <!-- Symptom Filter -->
-            <input 
-                type="text" 
-                id="symptomFilter" 
-                class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Filter by symptoms"
-            />
-
-            <!-- Reset Button -->
-            <button
-                type="button"
-                id="resetFilters"
-                class="w-full p-3 border border-gray-300 text-gray-700 rounded-lg mt-4 hover:border-2 hover:border-green-700 hover:text-black hover:font-semibold transition-all duration-200 focus:outline-none active:bg-green-600 active:text-white active:font-semibold"
-            >
-                Reset Filters
-            </button>
-        </div>
+  <form id="allergenForm" role="search" aria-label="Allergens">
+    <div class="allergens-search">
+      <label for="searchInput" class="sr-only">Search by food or symptom</label>
+      <input type="search" id="searchInput" maxlength="100" autocomplete="off" placeholder="Search by food or symptom">
+      <button type="button" id="openFilters" class="page-button button-plain" aria-expanded="false" aria-controls="filters">Filters</button>
     </div>
-{% endblock %}
-
-{% block right_panel %}
-<!-- Right Panel: Results Display -->
-<div class="flex flex-col min-h-full bg-white p-6">
-        <h2 class="text-2xl font-bold mb-4">Search Results</h2>
-        
-        <!-- Error Message -->
-        <div id="errorMessage" class="text-bad hidden mt-4">
-            <p>No allergens found matching the search criteria.</p>
-        </div>
-
-        <!-- Allergen Results Grid -->
-        <div id="resultsArea" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 flex-grow">
-            <!-- Dynamically injected allergen tiles will go here -->
-        </div>
-
-        <!-- Previous / next page -->
-        <nav id="pagination" aria-label="Allergen results pages"></nav>
+    <div id="filters" class="allergens-filters" hidden>
+      <label>Severity
+        <select id="severityFilter">
+          <option value="">Any</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </label>
+      <label>Symptom
+        <input type="text" id="symptomFilter" maxlength="100" autocomplete="off">
+      </label>
+      <button type="button" id="resetFilters" class="page-button button-plain">Clear</button>
     </div>
-{% endblock %}
+  </form>
 
-{% block modals %}
-<!-- Modal Overlay for Allergen Details -->
-<div id="allergenModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center z-50">
-    <div class="modal-content bg-white p-6 rounded-lg w-full md:w-3/4 lg:w-1/2 xl:w-1/3 h-auto max-h-[90vh] overflow-y-auto relative">
-        <!-- Close Button -->
-        <button type="button" id="closeAllergenModal"
-                class="absolute top-4 right-4 text-2xl font-bold text-gray-500 hover:text-gray-700 focus:outline-none"
-                aria-label="Close modal">
-            &times;
-        </button>
-        
-        <h2 id="modalIngredient" class="text-2xl font-bold mb-4 text-center pr-8"></h2>
-        
-        <div id="modalEmergencyMessage" class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-black">
-            <p class="text-red-600 font-semibold">Trouble breathing, wheezing, a persistent cough, a hoarse voice, a tight throat, a swollen tongue, dizziness or collapse?</p>
-            <p>Treat it as an emergency, whatever the food. Lay the person flat (or sitting with their legs out, if breathing is hard), use their adrenaline injector straight away, and call <strong>000</strong> in Australia or <strong>111</strong> in New Zealand.</p>
-        </div>
+  <p id="resultCount" class="allergens-count" role="status"></p>
+  <p id="errorMessage" class="text-bad" role="alert" hidden></p>
+  <ul id="resultsArea" class="tiles"></ul>
+  <nav id="pagination" class="allergens-pages" aria-label="Pages" hidden>
+    <button type="button" class="page-button button-plain" data-step="-1">Previous</button>
+    <span></span>
+    <button type="button" class="page-button button-plain" data-step="1">Next</button>
+  </nav>
+</main>
 
-        <div class="space-y-3">
-            <p><strong>Severity:</strong> <span id="modalSeverity" class="text-lg font-semibold"></span></p>
-            <p><strong>Symptoms:</strong> <span id="modalSymptoms"></span></p>
-            <p><strong>About this allergy:</strong> <span id="modalDescribedSymptoms"></span></p>
-        </div>
-        
-        <div class="mt-6">
-            <h4 class="font-semibold text-lg mb-2">What to do</h4>
-            <div id="modalActions"></div>
-            <p class="mt-3 text-sm text-gray-600">General information, not medical advice. If the person has their own action plan, follow that.</p>
-        </div>
-
-        <div class="mt-6">
-            <h4 class="font-semibold text-lg mb-2">Additional Information</h4>
-            <ul id="modalAdditionalInfo" class="list-disc pl-5 text-sm space-y-1">
-                <!-- Additional information like cross-reactivity, raw vs cooked, processed foods -->
-            </ul>
-        </div>
-    </div>
-</div>
+<dialog id="allergenModal" class="allergens-dialog" aria-labelledby="modalIngredient">
+  <div class="allergens-dialog-top">
+    <h2 id="modalIngredient"></h2>
+    <button type="button" id="closeAllergenModal" aria-label="Close">&times;</button>
+  </div>
+  <div class="allergens-emergency">
+      <p>Trouble breathing, wheezing, a persistent cough, a hoarse voice, a tight throat, a swollen tongue, dizziness or collapse?</p>
+      <p>Treat it as an emergency, whatever the food. Lay the person flat (or sitting with their legs out, if breathing is hard), use their adrenaline injector straight away, and call <strong>000</strong> in Australia or <strong>111</strong> in New Zealand.</p>
+  </div>
+  <dl>
+    <dt>Severity</dt><dd id="modalSeverity"></dd>
+    <dt>Symptoms</dt><dd id="modalSymptoms"></dd>
+    <dt>About this allergy</dt><dd id="modalDescribedSymptoms"></dd>
+  </dl>
+  <h3>What to do</h3>
+  <div id="modalActions"></div>
+  <p><small>General information, not medical advice. If the person has their own action plan, follow that.</small></p>
+  <h3>More about this food</h3>
+  <ul id="modalAdditionalInfo"></ul>
+</dialog>
 {% endblock %}
 
 {% block extra_scripts %}
-{{ super() }}
-
-<!-- Include Allergen Search JavaScript -->
-<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/allergens/allergen_search.js') }}"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/allergens/allergen_search.js') }}" defer></script>
 {% endblock %}

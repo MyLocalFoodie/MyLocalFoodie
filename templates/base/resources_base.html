@@ -33,16 +33,6 @@
   <!-- CSRF -->
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
-  {# Page + Drawer styles (merged: original + drawer + updated topbar) #}
-  {{ style_nonce("""
-
-    /* --- Drawer + header (from MAIN.HTML) --- */
-    /* Panels card style (kept for visual parity) */
-    .panel { padding: 1.5rem; background-color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); min-width: 0; }
-    .dark .panel { background-color: rgb(17 24 39); }
-
-  """) }}
-
   <link rel="stylesheet" href="{{ url_for('static', filename='css/resources.css') }}">
 
   <!-- Dark mode page background; must come after the styles above -->
@@ -58,59 +48,21 @@
     {% include "components/_app_header.html" %}
 
     <main class="resources">
-      <div id="rightUpper" class="resource-card">
-        <a class="resource-tab" href="{{ url_for('navigation.resources') }}"{{ ' aria-current="page"'|safe if request.path.rstrip('/') in ('/resources', '/resources/resource_center') }}>
-          <i class="fas fa-home" aria-hidden="true"></i><span>Home</span>
-        </a>
-        <nav id="categoryNav" aria-label="Resource categories">
-          {% for key, label, icon, colour, endpoint in [
-            ('compliance', 'Compliance', 'fa-clipboard-check', 'text-red-600', 'resources_compliance.compliance_dashboard'),
-            ('employment', 'Employment', 'fa-users', 'text-blue-600', 'resources_employment.employment_dashboard'),
-            ('kitchen', 'Kitchen', 'fa-utensils', 'text-emerald-600', 'resources_kitchen.kitchen_dashboard'),
-            ('restaurant', 'Restaurant', 'fa-glass-martini-alt', 'text-purple-600', 'resources_restaurant.restaurant_dashboard'),
-            ('suppliers', 'Suppliers', 'fa-truck', 'text-amber-600', 'resources_suppliers.suppliers_dashboard'),
-            ('venue', 'Venue', 'fa-building', 'text-cyan-600', 'resources_venue.venue_dashboard'),
-            ('government', 'Government', 'fa-landmark', 'text-slate-600', 'government'),
-          ] %}
-          <a class="resource-tab" href="{{ url_for('resources.' ~ endpoint) }}"{{ ' aria-current="true"'|safe if request.path.startswith('/resources/' ~ key) }}>
-            <i class="fas {{ icon }} {{ colour }}" aria-hidden="true"></i><span>{{ label }}</span>
-          </a>
-          {% endfor %}
-        </nav>
+      <div class="resources-top">
+        <div>
+          {% block back %}<a class="page-link" href="{{ url_for('navigation.resources') }}">Back to Resources</a>{% endblock %}
+          <h1 class="page-title">{% block heading %}{% endblock %}</h1>
+        </div>
         <form class="resource-search" role="search" action="{{ url_for('resources.search_resources') }}">
           <label for="resources-search" class="sr-only">Search resources</label>
-          <input id="resources-search" name="q" type="search" value="{{ query or '' }}" placeholder="Search resources…" required>
-          <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
+          <input id="resources-search" name="q" type="search" value="{{ query or '' }}" placeholder="Search resources" required>
+          <button type="submit" class="page-button button-main">Search</button>
         </form>
       </div>
-
-      <div id="leftPanel" class="resource-card">
-        <h1>Resource Center</h1>
-        {% block left_panel_content %}{% endblock %}
-      </div>
-
-      <section id="rightLower" class="resource-card" aria-label="Resources">
-        {% block main_panel %}
-        <div class="carousel-container" role="region" aria-roledescription="carousel" aria-label="Resource categories">
-          <div class="carousel-track" id="carouselTrack">{% block carousel_items %}{% endblock %}</div>
-          <div class="carousel-controls">
-            <button type="button" class="carousel-btn" id="prevBtn" aria-label="Previous"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-            <div class="carousel-indicators" id="carouselIndicators"></div>
-            <button type="button" class="carousel-btn" id="nextBtn" aria-label="Next"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-            <button type="button" class="carousel-btn" id="pauseBtn" aria-label="Pause"><i class="fas fa-pause" aria-hidden="true"></i></button>
-          </div>
-        </div>
-        {% endblock %}
-      </section>
-
-      {% block about_panel %}{% endblock %}
+      {% block main_panel %}{% endblock %}
     </main>
 
   </div> {# /app #}
-
-  {# --- Scripts: keep original pipeline (no inline carousel init), add drawer scripts --- #}
-  {{ script_nonce(attrs='src="' ~ url_for("static", filename="js/resources/resource_dashboard.js") ~ '" defer') }}
-  {# unified_sidebar.js intentionally not loaded; drawer replaces sidebar #}
 
   {# Modal Base API (from MAIN.HTML) #}
   {{ script_nonce("""

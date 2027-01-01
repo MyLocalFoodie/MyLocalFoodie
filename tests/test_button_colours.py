@@ -23,18 +23,8 @@ def contrast(one, two):
 
 def test_every_fill_can_be_read():
     fills = re.findall(r"background-color: (#\w+)[^}]*?[ ;]color: (#\w+)", CSS)
-    fills += [(fill, label or "#fff")
-              for fill, label in re.findall(r"--category-color: (#\w+);(?: --category-label: (#\w+))?", CSS)]
-    assert len(fills) >= 16
+    assert len(fills) >= 9
     assert [pair for pair in fills if contrast(*pair) < 4.5] == []
-
-
-def test_every_resource_tile_can_be_read():
-    layout = (ROOT / "templates/resources/_category_base.html").read_text(encoding="utf-8")
-    dark_text = re.findall(r"#\w{6}", re.search(r"tile\.color in \[(.*?)\]", layout)[1])
-    for page in (ROOT / "templates/resources").rglob("*.html"):
-        for colour in re.findall(r'"color": "(#\w{6})"', page.read_text(encoding="utf-8")):
-            assert contrast(colour, "#111827" if colour in dark_text else "#ffffff") >= 4.5, (page.name, colour)
 
 
 @pytest.mark.parametrize("name", ["base/main.html", "base/dashboard_base.html", "base/resources_base.html"])
@@ -49,3 +39,14 @@ def test_settings_offers_the_same_theme_choices_the_script_handles():
     assert re.findall(r"\('(\w+)', '", page) == ["light", "dark", "system"]
     assert "data-theme-choice" in page and "[data-theme-choice]" in script
     assert "localStorage.removeItem('theme')" in script
+
+
+@pytest.mark.parametrize("layout", ["base/main.html", "base/dashboard_base.html"])
+def test_pop_up_windows_open_above_the_side_menu(layout):
+    window = (ROOT / "templates/base/modal_base.html").read_text(encoding="utf-8")
+    level = re.search(r"z-\[(\d+)\]", window)[1]
+    sheets = re.findall(r"filename='(css/[\w.]+)'", (ROOT / "templates" / layout).read_text(encoding="utf-8"))
+    css = "".join((ROOT / "static" / sheet).read_text(encoding="utf-8") for sheet in sheets)
+    assert re.search(rf"\.z-\\\[{level}\\\] ?{{ ?z-index: ?{level}", css)
+    menu = re.search(r"\.app-menu-side {[^}]*z-index: (\d+)", css)[1]
+    assert int(level) > int(menu)

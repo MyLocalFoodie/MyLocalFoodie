@@ -1,41 +1,22 @@
-{# templates/resources/_category_base.html
-   Shared layout for resource category dashboards.
+{# Shared layout for resource category pages.
    Child templates set: page_title, page_summary, tiles, and optionally parent.
-   Each tile: title, icon, color, text, endpoint (none = no page exists yet).
-   Colours go through a nonce'd <style> block: the CSP blocks style attributes. #}
+   Each tile: title, text, endpoint (none = no page exists yet). #}
 {% extends "base/resources_base.html" %}
+{% import "components/_tiles.html" as lists %}
 
 {% block title %}{{ page_title }} Resources | Le Repertoire{% endblock %}
 
-{% block extra_head %}
-<style nonce="{{ csp_nonce() }}">
-  {% for tile in tiles %}
-  .resource-tile-{{ loop.index0 }} { --category-color: {{ tile.color }};{% if tile.color in ['#f59e0b', '#ca8a04', '#f97316'] %} --category-label: #111827;{% endif %} }
-  {% endfor %}
-</style>
+{% block back %}
+{% if parent %}<a class="page-link" href="{{ url_for(parent.endpoint) }}">Back to {{ parent.label }}</a>{% else %}{{ super() }}{% endif %}
 {% endblock %}
+{% block heading %}{{ page_title }}{% endblock %}
 
-{% block left_panel_content %}
-<h2>{{ page_title }}</h2>
-<p>{{ page_summary }}</p>
-{% if parent %}
-<p><a class="resource-text-link" href="{{ url_for(parent.endpoint) }}">Back to {{ parent.label }}</a></p>
-{% endif %}
-{% endblock %}
-
-{% block carousel_items %}
+{% block main_panel %}
+<p class="page-intro">{{ page_summary }}</p>
+{% set ns = namespace(items=[]) %}
 {% for tile in tiles %}
-<div class="carousel-item {{ 'active' if loop.first }} resource-tile-{{ loop.index0 }}" data-index="{{ loop.index0 }}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ loop.length }}">
-  <div class="tile-content category-border">
-    <i class="fas {{ tile.icon }} category-icon" aria-hidden="true"></i>
-    <h2>{{ tile.title }}</h2>
-    <p>{{ tile.text }}</p>
-    {% if tile.endpoint %}
-    <a class="resource-link" href="{{ url_for(tile.endpoint) }}">View Resources</a>
-    {% else %}
-    <span class="resource-soon">Coming soon</span>
-    {% endif %}
-  </div>
-</div>
+{% set written = tile.endpoint and resource_written(tile.endpoint) %}
+{% set ns.items = ns.items + [{"title": tile.title, "text": tile.text, "href": url_for(tile.endpoint) if written, "note": none if written else "Not written yet"}] %}
 {% endfor %}
+{{ lists.tiles(ns.items) }}
 {% endblock %}

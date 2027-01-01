@@ -58,11 +58,13 @@ def test_home_menu_links_work(client):
     assert {u: code for u, code in broken.items() if code >= 400} == {}
 
 
-@pytest.mark.parametrize("tab", ["specials", "canapes", "functions-events"])
-def test_menu_planner_is_reachable(client, tab):
-    href = f'href="/menu-dev/menu-planner?tab={tab}"'
-    for page in ("/menu-dev/", "/menu-dev/menu-planner"):
-        assert href in client.get(page).get_data(as_text=True)
+def test_menu_planner_is_reachable_and_says_it_is_not_ready(client):
+    assert 'href="/menu-dev/menu-planner"' in client.get("/menu-dev/").get_data(as_text=True)
+    # Old links to its tabs still work
+    page = client.get("/menu-dev/menu-planner?tab=canapes")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert "The planner isn't ready yet" in html and 'href="/menu-dev/recipe-coster"' in html
 
 
 def test_severity_filter_accepts_both_names_for_the_middle_level():
@@ -75,3 +77,16 @@ def test_severity_filter_accepts_both_names_for_the_middle_level():
         assert re.match(filters["severity"]["$regex"], "MODERATE", re.I)
         assert re.match(filters["severity"]["$regex"], "Medium", re.I)
         assert "$text" not in str(filters)
+
+
+@pytest.mark.parametrize("path, heading, invented", [
+    ("/staff", "Staff", "Timesheet"), ("/settings/preferences", "Preferences", "Email notifications"),
+])
+def test_pages_show_nothing_made_up(client, path, heading, invented):
+    page = client.get(path, follow_redirects=True).get_data(as_text=True)
+    assert f'<h1 class="page-title">{heading}</h1>' in page and invented not in page
+
+
+def test_allergen_names_are_never_added_as_html():
+    script = (Path(__file__).parents[1] / "static/js/allergens/allergen_search.js").read_text(encoding="utf-8")
+    assert "innerHTML" not in script

@@ -248,11 +248,11 @@ def resources_kitchen():
 
 # -----------------------------------------------------------------------------
 # Resources - Bar
-#   Template: templates/resources/bar/bar_dashboard.html
+#   Bar guides are with the restaurant ones.
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/resources/bar")
 def resources_bar():
-    return render_template("resources/bar/bar_dashboard.html")
+    return redirect(url_for("resources.resources_restaurant.restaurant_dashboard"))
 
 
 # -----------------------------------------------------------------------------

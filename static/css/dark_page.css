@@ -5,14 +5,14 @@
 .dark .panel { background-color: #1f2937; }
 /* style.css gives every h1 and h2 a near-black colour */
 :where(.dark) h1, :where(.dark) h2 { color: inherit; }
-/* Boxes with no dark version stay white, so their text stays dark, and the browser draws
+/* Boxes with no dark version stay white, unless they are in a .panel (see app_shell.css), so their text stays dark, and the browser draws
    their form fields light to match. :where() lets any text colour class win. */
-:where(.dark .bg-white:not([class*="dark:bg-"])),
-button:where(.dark .bg-white:not([class*="dark:bg-"])) { color: #111827; color-scheme: light; }
+:where(.dark .bg-white:not([class*="dark:bg-"], .panel *)),
+button:where(.dark .bg-white:not([class*="dark:bg-"], .panel *)) { color: #111827; color-scheme: light; }
 /* style.css makes every form field white, so give the ones with light text a dark background */
-input[type="text"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)), input[type="number"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)),
-input[type="email"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)), input[type="password"]:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)),
-textarea:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)), select:where(.dark :not(.bg-white:not([class*="dark:bg-"]), .bg-white:not([class*="dark:bg-"]) *)) { background-color: #374151; }
+input[type="text"]:where(.dark :not(.bg-white:not([class*="dark:bg-"], .panel *), .bg-white:not([class*="dark:bg-"], .panel *) *)), input[type="number"]:where(.dark :not(.bg-white:not([class*="dark:bg-"], .panel *), .bg-white:not([class*="dark:bg-"], .panel *) *)),
+input[type="email"]:where(.dark :not(.bg-white:not([class*="dark:bg-"], .panel *), .bg-white:not([class*="dark:bg-"], .panel *) *)), input[type="password"]:where(.dark :not(.bg-white:not([class*="dark:bg-"], .panel *), .bg-white:not([class*="dark:bg-"], .panel *) *)),
+textarea:where(.dark :not(.bg-white:not([class*="dark:bg-"], .panel *), .bg-white:not([class*="dark:bg-"], .panel *) *)), select:where(.dark :not(.bg-white:not([class*="dark:bg-"], .panel *), .bg-white:not([class*="dark:bg-"], .panel *) *)) { background-color: #374151; }
 
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 9999px; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
 .theme-toggle:hover { background-color: rgb(107 114 128 / .2); }

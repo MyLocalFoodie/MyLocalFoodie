@@ -1,16 +1,9 @@
-{# templates/resources/coming_soon.html
-   Shown by render_resource() when a route's own template has not been written yet. #}
 {% extends "base/dashboard_base.html" %}
 
 {% block title %}{{ page_title }} | Le Repertoire{% endblock %}
 
 {% block content %}
-<div class="mb-6">
-  <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">{{ page_title }}</h1>
-  <div class="bg-white dark:bg-gray-800 rounded shadow p-6 text-center">
-    <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-2">Content coming soon</h2>
-    <p class="text-gray-500 dark:text-gray-400 mb-4">This resource hasn't been added yet.</p>
-    <a class="text-blue-600 hover:text-blue-800" href="{{ url_for('navigation.resources') }}">Back to Resources</a>
-  </div>
-</div>
+<a class="page-link" href="{{ url_for('navigation.resources') }}">Back to Resources</a>
+<h1 class="page-title">{{ page_title }}</h1>
+<p class="page-intro">Nobody has written this page yet.</p>
 {% endblock %}

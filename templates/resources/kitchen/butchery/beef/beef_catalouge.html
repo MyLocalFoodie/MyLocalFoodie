@@ -4,24 +4,19 @@
 
 {% block title %}Beef Catalogue | Le Repertoire{% endblock %}
 
-{% block left_panel_content %}
-<h2>Beef Catalogue</h2>
+{% block back %}<a class="page-link" href="{{ url_for('resources.resources_kitchen.resources_kitchen_butchery.butchery_dashboard') }}">Back to Butchery</a>{% endblock %}
+{% block heading %}Beef Catalogue{% endblock %}
+
+{% block main_panel %}
 <fieldset class="resource-filters">
-  <legend class="sr-only">Primals</legend>
+  <legend class="sr-only">Show only</legend>
   <ul>
     {% for value, label in [("CHUCK", "Chuck"), ("RIB", "Rib"), ("SHORTLOIN", "Short Loin")] %}
     <li><label><input type="checkbox" value="{{ value }}"> {{ label }}</label></li>
     {% endfor %}
   </ul>
 </fieldset>
-<p><a class="resource-text-link" href="{{ url_for('resources.resources_kitchen.resources_kitchen_butchery.butchery_dashboard') }}">Back to Butchery</a></p>
-{% endblock %}
-
-{% block main_panel %}
-<div class="resource-page">
-  <h2>Cuts</h2>
-  <div id="catalogue-grid" class="resource-grid" aria-live="polite"></div>
-</div>
+<ul id="catalogue-grid" class="tiles" aria-live="polite"></ul>
 {% endblock %}
 
 {% block extra_scripts %}

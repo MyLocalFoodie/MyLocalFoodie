@@ -5,8 +5,8 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resource_page.css') }}">
 <div class="resource-page">
-  <a href="{{ url_for('resources.resources_kitchen.kitchen_dashboard') }}">Back to Kitchen</a>
-  <h1>Cooking Methods</h1>
+  <a class="page-link" href="{{ url_for('resources.resources_kitchen.kitchen_dashboard') }}">Back to Kitchen</a>
+  <h1 class="page-title">Cooking Methods</h1>
 
   {# From Safe Food Australia, 3rd edition, Appendix 4: poultry, and sous vide foods #}
   <section class="resource-warning">

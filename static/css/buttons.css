@@ -6,7 +6,7 @@
 .button-main:hover, .button-main:focus-visible, a.button-main:hover, a.button-main:focus-visible, .button-main-hover:hover, .button-main-hover:focus { background-color: #6b21a8; border-color: #6b21a8; color: #fff; }
 .icon-main { color: #7e22ce; }
 .dark :is(.icon-main, .text-primary) { color: #c084fc; }
-.dark .bg-white:not([class*="dark:bg-"]) :is(.icon-main, .text-primary) { color: #7e22ce; }
+.dark .bg-white:not([class*="dark:bg-"], .panel *) :is(.icon-main, .text-primary) { color: #7e22ce; }
 /* Step numbers and ticks on recipe cards */
 .bg-primary { background-color: #7e22ce; }
 .text-primary { color: #7e22ce; }
@@ -16,29 +16,17 @@
 .dark .text-good { color: #6ee7b7; }
 .text-bad { color: #b91c1c; }
 .dark .text-bad { color: #fca5a5; }
-.dark .bg-white:not([class*="dark:bg-"]) .text-bad { color: #b91c1c; }
+.dark .bg-white:not([class*="dark:bg-"], .panel *) .text-bad { color: #b91c1c; }
 
 .button-plain { background-color: #fff; border: 1px solid #d1d5db; color: #111827; }
 .button-plain:hover { border-color: #7e22ce; }
 .dark .button-plain { background-color: #1f2937; border-color: #4b5563; color: #f3f4f6; }
 .dark .button-plain:hover { border-color: #a855f7; }
 /* Boxes that stay white in dark mode keep light buttons (see dark_page.css) */
-.dark .bg-white:not([class*="dark:bg-"]) .button-plain { background-color: #fff; border-color: #d1d5db; color: #111827; }
+.dark .bg-white:not([class*="dark:bg-"], .panel *) .button-plain { background-color: #fff; border-color: #d1d5db; color: #111827; }
 
 /* Search suggestions */
 .row-hover:hover { background-color: #f3e8ff !important; color: #111827 !important; }
-
-/* Resource categories. Amber is too bright for white text, so Suppliers uses dark. */
-.category-compliance { --category-color: #dc2626; }
-.category-employment { --category-color: #2563eb; }
-.category-kitchen    { --category-color: #047857; }
-.category-restaurant { --category-color: #7c3aed; }
-.category-suppliers  { --category-color: #f59e0b; --category-label: #111827; }
-.category-venue      { --category-color: #0e7490; }
-.category-government { --category-color: #475569; }
-.carousel-item a.resource-link { display: inline-block; padding: .75rem 2rem; border-radius: 9999px; background-color: var(--category-color); color: var(--category-label, #fff); font-weight: 600; }
-.carousel-item a.resource-link:hover, .carousel-item a.resource-link:focus-visible { filter: brightness(.9); }
-.carousel-item a.resource-link:focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
 
 /* Pop-up messages */
 .fill-success { background-color: #047857; color: #fff; }

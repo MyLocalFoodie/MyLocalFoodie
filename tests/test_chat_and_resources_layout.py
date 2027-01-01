@@ -44,21 +44,50 @@ def test_every_agent_has_example_questions():
         assert re.search(rf"^    '?{agent}'?: \[", script, re.M), agent
 
 
-@pytest.mark.parametrize("path, current", [("/resources/", "Home"), ("/resources/restaurant/wines/", "Restaurant")])
-def test_resource_bar_marks_where_you_are(client, path, current):
-    tabs = re.findall(r'<a class="resource-tab"[^>]*?( aria-current="\w+")?>.*?<span>(\w+)</span>', _page(client, path), re.S)
-    assert len(tabs) == 8
-    assert [label for marked, label in tabs if marked] == [current]
+@pytest.mark.parametrize("path, back", [
+    ("/resources/restaurant/", "/resources"), ("/resources/restaurant/wines/", "/resources/restaurant/"),
+])
+def test_resource_pages_lead_back_up(client, path, back):
+    assert re.search(rf'<a class="page-link" href="{back}/?">Back to ', _page(client, path))
+
+
+def test_pages_nobody_has_written_are_marked_and_not_linked(client):
+    from app.routes.resources.resources_routes import resource_written
+
+    with client.application.app_context():
+        pages = {rule.rule: resource_written(rule.endpoint) for rule in client.application.url_map.iter_rules()
+                 if rule.endpoint.startswith("resources.") and "GET" in rule.methods
+                 and not rule.arguments and not rule.build_only}
+    # What is promised has to match what each page really shows
+    shown = {path: "Nobody has written this page yet" not in client.get(path, follow_redirects=True).get_data(as_text=True)
+             for path in pages}
+    assert pages == shown
+    assert set(pages.values()) == {True, False}
+
+    wines = _page(client, "/resources/restaurant/wines/")
+    assert "Red Wines" in wines and "Not written yet" in wines
+    assert 'href="/resources/restaurant/wines/red"' not in wines
+
+
+def test_bar_resources_open_the_restaurant_ones(client):
+    answer = client.get("/resources/bar")
+    assert (answer.status_code, answer.location) == (302, "/resources/restaurant/")
 
 
 @pytest.mark.parametrize("query, title, link", [
-    ("wine", "Red Wines", "/resources/restaurant/wines/red"),
-    ("PINOT noir", "Red Wines", "/resources/restaurant/wines/red"),
+    ("wine", "Wines", "/resources/restaurant/wines/"),
+    ("WINES", "Wines", "/resources/restaurant/wines/"),
     ("cooking", "Cooking Methods", "/resources/kitchen/cooking_methods"),
 ])
 def test_resource_search_finds_pages(client, query, title, link):
     page = _page(client, f"/resources/search?q={query}")
     assert title in page and f'href="{link}"' in page
+
+
+def test_resource_search_shows_unwritten_pages_without_a_link(client):
+    page = _page(client, "/resources/search?q=PINOT noir")
+    assert "Red Wines" in page and "Not written yet" in page
+    assert 'href="/resources/restaurant/wines/red"' not in page
 
 
 def test_resource_search_without_results_or_a_query(client):

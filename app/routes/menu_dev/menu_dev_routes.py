@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import functools
 from dataclasses import dataclass
-from typing import Dict, Optional, Callable, List
+from typing import Dict, Optional, Callable
 
 from flask import (
     Blueprint,
@@ -89,13 +89,6 @@ CAROUSEL_ITEMS: Dict[str, CarouselItem] = {
         icon="fa-list-check",
     ),
 }
-
-# Planner subtabs (active tab is controlled via querystring `?tab=...`)
-PLANNER_TABS: List[str] = [
-    "specials",
-    "canapes",
-    "functions-events",       # URL key form
-]
 
 # -----------------------------------------------------------------------------
 # Utilities
@@ -200,38 +193,12 @@ def dashboard():
     return render_template("menu_development/menu_dev_dashboard.html", **ctx)
 
 # -----------------------------------------------------------------------------
-# Menu Planner (with sub-tabs)
+# Menu Planner
 # -----------------------------------------------------------------------------
 @menu_dev_bp.route("/menu-planner", methods=["GET"])
 def menu_planner():
-    """
-    Unified planner route that hosts multiple active tabs inside the same
-    mp_dashboard.html template.
-
-    Querystring:
-      - ?tab=specials|canapes|functions-events   (defaults to "specials")
-    """
-    _validate_config_or_abort()
-
-    raw_tab = request.args.get("tab", "specials").strip().lower()
-    tab = raw_tab if raw_tab in PLANNER_TABS else "specials"
-
-    # Map URL key -> template fragment IDs (if your Jinja uses them)
-    fragment_ids = {
-        "specials": "tab-specials",
-        "canapes": "tab-canapes",
-        "functions-events": "tab-functions",
-    }
-
-    ctx = _carousel_context(active_key="menu-planner")
-    ctx.update(
-        active_tab=tab,
-        active_fragment_id=fragment_ids.get(tab, "tab-specials"),
-        planner_tabs=PLANNER_TABS,
-    )
-
-    template = CAROUSEL_ITEMS["menu-planner"].template
-    return render_template(template, **ctx)
+    """Says the planner isn't ready yet, and what to use until it is."""
+    return render_template(CAROUSEL_ITEMS["menu-planner"].template)
 
 # -----------------------------------------------------------------------------
 # Auto-register simple carousel items

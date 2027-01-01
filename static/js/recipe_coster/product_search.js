@@ -177,34 +177,34 @@ function createTableRow(product) {
   row.className = 'supplier-row border-b border-gray-200';
   row.innerHTML = `
     <td class="px-4 py-2 supplier-name">
-      <input type="text" value="${escapeHtml(p.SUPPLIER)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control">
+      <input type="text" value="${escapeHtml(p.SUPPLIER)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control">
     </td>
     <td class="px-6 py-2 ingredient-name">
-      <input type="text" value="${escapeHtml(p.INGREDIENT)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control">
+      <input type="text" value="${escapeHtml(p.INGREDIENT)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control">
     </td>
 
     <td class="px-2 py-2 pu">
-      <input type="text" value="${escapeHtml(p.PU)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control small-width">
+      <input type="text" value="${escapeHtml(p.PU)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control small-width">
     </td>
     <td class="px-2 py-2 su">
-      <input type="text" value="${escapeHtml(p.SU)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control small-width">
+      <input type="text" value="${escapeHtml(p.SU)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control small-width">
     </td>
     <td class="px-2 py-2 suc">
-      <input type="number" value="${p.SUC ?? ''}" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 suc-input form-control small-width">
+      <input type="number" value="${p.SUC ?? ''}" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 suc-input form-control small-width">
     </td>
     <td class="px-2 py-2 ru">
-      <input type="text" value="${escapeHtml(p.RU)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control small-width">
+      <input type="text" value="${escapeHtml(p.RU)}" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control small-width">
     </td>
     <td class="px-2 py-2 ruc">
-      <input type="number" value="${p.RUC ?? ''}" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 ruc-input form-control small-width">
+      <input type="number" value="${p.RUC ?? ''}" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 ruc-input form-control small-width">
     </td>
 
     <td class="px-2 py-2 qty">
-      <input type="number" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 qty-input form-control small-width" value="1">
+      <input type="number" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 qty-input form-control small-width" value="1">
     </td>
     <td class="px-6 py-2 subtotal font-medium subtotal-cell">0.00</td>
     <td class="px-5 py-2 comments">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 comment-input form-control">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 comment-input form-control">
     </td>
     <td class="px-4 py-2 actions">
       <button type="button" class="px-3 py-1 text-red-600 hover:text-red-800 transition-colors delete-ingredient" aria-label="Delete row">
@@ -226,34 +226,34 @@ function createEmptyRow() {
   row.className = 'supplier-row border-b border-gray-200';
   row.innerHTML = `
     <td class="px-4 py-2 supplier-name">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control">
     </td>
     <td class="px-6 py-2 ingredient-name">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control">
     </td>
 
     <td class="px-2 py-2 pu">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control small-width">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control small-width">
     </td>
     <td class="px-2 py-2 su">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control small-width">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control small-width">
     </td>
     <td class="px-2 py-2 suc">
-      <input type="number" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 suc-input form-control small-width">
+      <input type="number" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 suc-input form-control small-width">
     </td>
     <td class="px-2 py-2 ru">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 form-control small-width">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 form-control small-width">
     </td>
     <td class="px-2 py-2 ruc">
-      <input type="number" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 ruc-input form-control small-width">
+      <input type="number" step="0.000001" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 ruc-input form-control small-width">
     </td>
 
     <td class="px-2 py-2 qty">
-      <input type="number" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 qty-input form-control small-width" value="1">
+      <input type="number" min="0" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 qty-input form-control small-width" value="1">
     </td>
     <td class="px-6 py-2 subtotal font-medium subtotal-cell">0.00</td>
     <td class="px-5 py-2 comments">
-      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 comment-input form-control">
+      <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-purple-600 comment-input form-control">
     </td>
     <td class="px-4 py-2 actions">
       <button type="button" class="px-3 py-1 text-red-600 hover:text-red-800 transition-colors delete-ingredient" aria-label="Delete row">
