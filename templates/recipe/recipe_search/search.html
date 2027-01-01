@@ -1,205 +1,107 @@
 {% extends "base/main.html" %}
+{% import "recipe/recipe_cards.html" as cards %}
 
-{% block title %}Recipe Search{% endblock %}
+{% block title %}Recipes{% endblock %}
 
-{% block left_panel %}
-<!-- Left Panel (Sidebar) -->
-<div class="bg-white h-full p-6 font-inter">
-  <div class="text-center mb-6">
-    <!-- Intro Text Section -->
-    <p class="text-xl font-medium italic">
-      The Le Repertoire Recipe Catalogue, combines a global network with<br>
-      personalized storage for your kitchen.
-    </p>
-    <p class="text-xl font-medium italic mt-2">
-      Discover, Create, Store, Anywhere, Anytime
-    </p>
-    <div class="mt-4 text-gray-700 text-sm">
-      <p>
-        Explore <strong>the Le Repertoire Recipe Catalogue</strong>, a comprehensive collection from the entire Le<br>
-        Repertoire community, offering a diverse range of industry tested recipes to inspire your menu.<br>
-        With endless culinary ideas, you can find exactly what you need to meet your venue<br>
-        requirements and demographic.
-      </p>
-      <p class="mt-4">
-        For your own creations, <strong>My Recipes</strong> allows you to build a personalized recipe library. Save your<br>
-        favorites from the Global Recipes section, or create and store your unique recipes for easy<br>
-        access at any time. Whether you're working with standard dishes or experimenting with new<br>
-        concepts, <strong>My Recipes</strong> ensures your personal collection is always within reach and perfectly<br>
-        organized.
-      </p>
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recipes.css') }}">
+{% endblock %}
+
+{% macro choices(name, kind, options) %}
+{% for value, label in options %}
+<label class="recipes-chip"><input type="{{ kind }}" name="{{ name }}" value="{{ value }}"{% if not value %} checked{% endif %}><span>{{ label }}</span></label>
+{% endfor %}
+{% endmacro %}
+
+{% block main %}
+<main class="recipes">
+  <header class="recipes-top">
+    <h1>Recipes</h1>
+    <div class="recipes-new">
+      <a href="{{ url_for('menu_dev.recipe_generator') }}" class="recipes-button button-plain">Create with AI</a>
+      <a href="{{ url_for('menu_dev.recipe_coster') }}" class="recipes-button button-main">New recipe</a>
     </div>
+    <button type="button" class="recipes-button button-main recipes-phone" data-open="new-sheet" aria-haspopup="dialog">New</button>
+  </header>
+
+  <form id="recipe-search-form" role="search" aria-label="Recipes">
+    <div class="recipes-search">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5"></path></svg>
+      <input id="recipe-search-input" type="search" maxlength="200" autocomplete="off" aria-label="Search by name or tag" placeholder="Search by name or tag">
+      <button type="button" id="open-filters" data-open="filter-sheet" aria-haspopup="dialog" aria-label="Filters">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></svg>
+        <span class="recipes-wide" aria-hidden="true">Filters</span>
+        <span id="filter-count" hidden></span>
+      </button>
+    </div>
+    <div id="chosen" class="recipes-chosen"></div>
+  </form>
+
+  <section aria-label="Results">
+    <div class="recipes-bar">
+      <div role="group" aria-label="Which recipes" id="lists">
+        {% for value, label in [("global", "All"), ("mine", "My"), ("venue", "Venue")] %}
+        <button type="button" data-list="{{ value }}" aria-pressed="{{ 'true' if value == 'global' else 'false' }}">{{ label }}<span class="{{ 'recipes-wide' if value != 'mine' }}"> recipes</span></button>
+        {% endfor %}
+      </div>
+      <p id="recipe-count" role="status"></p>
+      <div><label id="sort-row" class="recipes-sort">Sort by
+        <select id="sort-select">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="title">A to Z</option>
+          <option value="quickest">Quickest</option>
+        </select>
+      </label></div>
+    </div>
+
+    <p id="recipe-error" role="alert" class="text-bad"></p>
+    <div id="empty-state" class="recipes-empty" hidden>
+      <h2></h2>
+      <p></p>
+      <button type="button" class="recipes-button button-plain" data-clear>Clear search and filters</button>
+    </div>
+    <ul id="recipe-results" class="recipes-grid"></ul>
+    <nav id="pager" class="recipes-pager" aria-label="Pages" hidden>
+      <button type="button" class="recipes-button button-plain" data-step="-1">Previous</button>
+      <span></span>
+      <button type="button" class="recipes-button button-plain" data-step="1">Next</button>
+    </nav>
+  </section>
+  <template id="no-photo"><div class="recipes-no-photo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg></div></template>
+</main>
+
+<dialog id="filter-sheet" class="recipes-sheet" aria-labelledby="filter-title">
+  <div class="recipes-sheet-top"><h2 id="filter-title">Filters</h2>{{ close("Close filters") }}</div>
+  <div id="sheet-body">
+  <div id="filters" class="recipes-filters">
+    <fieldset>
+      <legend>Category</legend>
+      {{ choices("category", "radio", [("", "All")] + cards.categories) }}
+    </fieldset>
+    <fieldset>
+      <legend>Dietary and tags</legend>
+      {{ choices("tags", "checkbox", [("vegan", "vegan"), ("vegetarian", "vegetarian"), ("gluten-free", "gluten-free"), ("dairy-free", "dairy-free"), ("quick", "quick")]) }}
+    </fieldset>
   </div>
-
-  <!-- Divider -->
-  <div class="border-t border-gray-300 my-4"></div>
-
-  <!-- Search & Filter Section -->
-  <div class="flex flex-col">
-    <h2 class="text-2xl font-bold mb-4 text-center">SEARCH & FILTER</h2>
-
-    <form id="recipe-search-form" role="search" aria-label="Recipe search and filters" class="flex flex-col space-y-4">
-      <!-- Main Search Input -->
-      <div>
-        <label for="recipe-search-input" class="block text-sm font-medium text-gray-700 mb-1">Search</label>
-        <input 
-          id="recipe-search-input" 
-          class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-red-500" 
-          placeholder="Search recipes..." 
-          type="text"
-          aria-label="Search recipes"
-        >
-      </div>
-
-      <!-- Category Filter -->
-      <div>
-        <label for="category-filter" class="block text-sm font-medium text-gray-700 mb-1">Category</label>
-        <select 
-          id="category-filter" 
-          class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-red-500"
-          aria-label="Filter by category"
-        >
-          <option value="">All Categories</option>
-          <option value="appetizer">Appetizer</option>
-          <option value="main">Main Course</option>
-          <option value="dessert">Dessert</option>
-          <option value="beverage">Beverage</option>
-          <option value="side">Side Dish</option>
-        </select>
-      </div>
-
-      <!-- Tags Filter (Multi-select) -->
-      <div>
-        <label for="tag-filter" class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-        <select 
-          id="tag-filter" 
-          class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-red-500"
-          multiple
-          size="4"
-          aria-label="Filter by tags"
-        >
-          <option value="vegetarian">Vegetarian</option>
-          <option value="vegan">Vegan</option>
-          <option value="gluten-free">Gluten Free</option>
-          <option value="dairy-free">Dairy Free</option>
-          <option value="spicy">Spicy</option>
-          <option value="quick">Quick (< 30 min)</option>
-        </select>
-        <p class="text-xs text-gray-500 mt-1">Hold Ctrl/Cmd to select multiple</p>
-      </div>
-
-      <!-- Sort Order -->
-      <div>
-        <label for="sort-select" class="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
-        <select
-          id="sort-select"
-          class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-red-500"
-          aria-label="Sort recipes"
-        >
-          <option value="newest" selected>Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="title_asc">Title (A-Z)</option>
-          <option value="title_desc">Title (Z-A)</option>
-        </select>
-      </div>
-    </form>
   </div>
-</div>
+  <div class="recipes-sheet-end">
+    <button type="button" class="recipes-button button-plain" data-clear-filters>Clear</button>
+    <button type="button" class="recipes-button button-main" data-close id="show-results">Show recipes</button>
+  </div>
+</dialog>
+
+<dialog id="new-sheet" class="recipes-sheet" aria-labelledby="new-title">
+  <div class="recipes-sheet-top"><h2 id="new-title">New recipe</h2>{{ close("Close new recipe") }}</div>
+  <a href="{{ url_for('menu_dev.recipe_coster') }}"><b>Write and cost a recipe</b>Enter it yourself and work out what it costs</a>
+  <a href="{{ url_for('menu_dev.recipe_generator') }}"><b>Create with AI</b>Choose ingredients and get a draft</a>
+</dialog>
 {% endblock %}
 
-{% block right_panel %}
-<div class="h-full bg-white p-6 shadow-md rounded-lg">
-  
-  <!-- Tabs (Global / Mine / Venue) -->
-  <div class="flex justify-center mb-6" role="tablist" aria-label="Recipe categories">
-    <button
-      id="tab-global"
-      class="tab-button px-4 py-2 border border-gray-300 rounded-l-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
-      role="tab"
-      data-tab="global"
-      aria-label="All Recipes"
-      aria-selected="true"
-      tabindex="0"
-      aria-controls="recipe-results"
-    >
-      All Recipes
-    </button>
-    <button
-      id="tab-mine"
-      class="tab-button px-4 py-2 border-t border-b border-gray-300 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
-      role="tab"
-      data-tab="mine"
-      aria-label="My Recipes"
-      aria-selected="false"
-      tabindex="-1"
-      aria-controls="recipe-results"
-    >
-      My Recipes
-    </button>
-    <button
-      id="tab-venue"
-      class="tab-button px-4 py-2 border border-gray-300 rounded-r-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
-      role="tab"
-      data-tab="venue"
-      aria-label="Venue Recipes"
-      aria-selected="false"
-      tabindex="-1"
-      aria-controls="recipe-results"
-    >
-      Venue
-    </button>
-  </div>
-
-  <!-- Error Toast (hidden by default) -->
-  <div 
-    id="error-toast" 
-    class="hidden mb-4 px-4 py-3 rounded border border-red-300 bg-red-50 text-red-800 text-sm" 
-    role="alert"
-  >
-    <!-- Error message will be inserted here by JavaScript -->
-  </div>
-
-  <!-- Empty State (hidden by default) -->
-  <div
-    id="empty-state"
-    class="hidden text-center py-12"
-    role="status"
-    aria-live="polite"
-  >
-    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-    </svg>
-    <h3 class="mt-2 text-lg font-medium text-gray-900">No recipes found</h3>
-    <p class="mt-1 text-sm text-gray-500">Try adjusting your search or filters to find what you're looking for.</p>
-  </div>
-
-  <!-- Recipe Results Container -->
-  <div
-    id="recipe-results"
-    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-6"
-    role="tabpanel"
-    aria-labelledby="tab-global"
-    aria-label="Recipe results"
-  >
-    <!-- Recipe cards will be dynamically inserted here by JavaScript -->
-  </div>
-
-  <!-- Pagination Container -->
-  <div 
-    id="pager" 
-    class="flex items-center justify-center gap-2 mt-6"
-    role="navigation"
-    aria-label="Pagination"
-  >
-    <!-- Pagination buttons will be dynamically inserted here by JavaScript -->
-  </div>
-
-</div>
-{% endblock %}
+{% macro close(label) %}
+<button type="button" class="recipes-close" data-close aria-label="{{ label }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+{% endmacro %}
 
 {% block extra_scripts %}
-  {% from 'macros/csp.html' import script_nonce %}
-  {# Load the page controller as an ES module #}
-  {{ script_nonce(type='module', attrs='src="' ~ url_for('static', filename='js/recipe_search/index.js') ~ '"') }}
-
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/recipe_search/index.js') }}" defer></script>
 {% endblock %}

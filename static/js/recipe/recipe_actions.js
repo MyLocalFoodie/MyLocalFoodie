@@ -25,7 +25,7 @@
         const data = await response.json().catch(() => null);
         throw new Error((data && data.error) || 'Something went wrong. Reload the page and try again.');
       }
-      window.location.assign(`/recipes/search#${list}`);
+      window.location.assign(`/recipes#${list}`);
     } catch (e) {
       error.textContent = e instanceof TypeError
         ? "Couldn't reach the server. Check your connection and try again." : e.message;

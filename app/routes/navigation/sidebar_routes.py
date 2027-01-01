@@ -117,11 +117,11 @@ def menu_development():
 
 # -----------------------------------------------------------------------------
 # Recipes
-#   Template: templates/recipe/recipe_dashboard.html
+#   Template: templates/recipe/recipe_search/search.html
 # -----------------------------------------------------------------------------
 @sidebar_bp.get("/recipes")
 def recipes():
-    return render_template("recipe/recipe_dashboard.html")
+    return render_template("recipe/recipe_search/search.html")
 
 
 # -----------------------------------------------------------------------------

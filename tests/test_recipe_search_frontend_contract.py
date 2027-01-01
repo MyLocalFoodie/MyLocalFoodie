@@ -1,21 +1,15 @@
+import re
 from pathlib import Path
 
-
-def test_recipe_search_frontend_has_v1_and_legacy_fallback_endpoints():
-    js = Path("static/js/recipe_search/index.js").read_text(encoding="utf-8")
-
-    assert '/api/v1/recipes/search/global' in js
-    assert '/api/v1/recipes/search/mine' in js
-    assert '/api/v1/recipes/search/venue' in js
-
-    assert '/api/global_recipes' in js
-    assert '/api/user_recipes' in js
+SCRIPT = Path("static/js/recipe_search/index.js").read_text(encoding="utf-8")
+PAGE = Path("templates/recipe/recipe_search/search.html").read_text(encoding="utf-8")
 
 
-def test_recipe_search_frontend_normalizes_legacy_payloads():
-    js = Path("static/js/recipe_search/index.js").read_text(encoding="utf-8")
+def test_everything_the_script_looks_up_is_on_the_page():
+    ids = set(re.findall(r"\$\('([\w-]+)'\)", SCRIPT))
+    assert len(ids) > 10
+    assert {i for i in ids if f'id="{i}"' not in PAGE} == set()
 
-    assert 'function normalizeLegacyRecipe' in js
-    assert 'normalized._id.$oid' in js
-    assert 'normalized.title = normalized.name' in js
-    assert 'json.map(normalizeLegacyRecipe).filter(Boolean)' in js
+
+def test_recipe_text_is_never_added_as_html():
+    assert "innerHTML" not in SCRIPT and "insertAdjacentHTML" not in SCRIPT

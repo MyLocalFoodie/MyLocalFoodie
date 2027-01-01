@@ -56,10 +56,10 @@
       </button>
       {% endif %}
       <a
-        href="/recipes/search"
+        href="{{ url_for('navigation.recipes') }}"
         class="px-4 py-2 button-plain rounded-lg"
       >
-        Back to Search
+        Back to recipes
       </a>
     </div>
     <p class="text-sm text-red-700" role="alert" id="recipe-error"></p>

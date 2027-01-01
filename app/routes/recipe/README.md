@@ -57,7 +57,7 @@ All of these pages need a signed-in user; signed-out visitors are sent to the lo
 
 | Route | Handler | Shows |
 |-------|---------|-------|
-| `GET /recipes/search` | `recipe_search()` | Global, My recipes and Venue tabs |
+| `GET /recipes/search` | `recipe_search()` | The same page as `/recipes`: search, filters, and the All, My recipes and Venue lists |
 | `GET /recipes/<recipe_id>` | `recipe_detail()` | The recipe, and the actions this person may take |
 | `GET /recipes/<recipe_id>/edit` | `recipe_edit()` | The edit form, or a 403 |
 

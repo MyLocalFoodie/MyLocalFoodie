@@ -197,8 +197,9 @@ def get_global_recipes():
         db = _get_db()
         collection = db[COLLECTION_GLOBAL_RECIPES]
 
-        # Same fields hidden as in Recipe.to_public_dict()
-        hidden = {"linking_id": 0, "payroll_id": 0, "venue_id": 0}
+        # Same fields hidden as in Recipe.to_public_dict(), and the costs, which are only for people who can edit
+        hidden = {"linking_id": 0, "payroll_id": 0, "venue_id": 0, "costing": 0, **{
+            f"ingredients.{field}": 0 for field in ("cost", "subtotal", "ruc", "suc")}}
         recipes = collection.find(query, hidden).skip((page - 1) * limit).limit(limit)
         result_list = list(recipes)
 
