@@ -343,16 +343,97 @@ def test_older_recipes_show_labels_in_lower_case(create, call, db):
 
 @pytest.mark.parametrize("wanted,found", [
     (["VEGAN"], ["Old", "Generated"]), (["vegan"], ["Old", "Generated"]), (["Quick"], ["Fast"]),
-    (["quick", "vegan"], ["Old", "Generated", "Fast"]), (["veg"], []), ([".*"], [])])
+    (["quick", "vegan"], []), (["quick", "spicy"], ["Fast"]), (["veg"], []), ([".*"], [])])
 def test_tag_filter_ignores_capitals_and_finds_dietary_labels(create, call, db, wanted, found):
+    """A recipe must have every chosen label, so "vegan" and "gluten-free" never shows one that is only vegan."""
     create(title="Old")
     db.recipes.update_one({"title": "Old"}, {"$set": {"tags": ["Vegan"]}})  # saved before tags were lower case
     create(title="Generated")
     db.recipes.update_one({"title": "Generated"}, {"$set": {"dietary": ["vegan"]}})
-    create(title="Fast", tags=["QUICK"])
+    create(title="Fast", tags=["QUICK", "spicy"])
     for which in ("global", "mine", "venue"):
         response = call("cook", "GET", f"{API}/search/{which}", query_string={"tags[]": wanted})
         assert sorted(r["title"] for r in response.json["data"]) == sorted(found)
+
+
+@pytest.fixture
+def search(call):
+    def _search(who="cook", which="global", **params):
+        response = call(who, "GET", f"{API}/search/{which}", query_string=params)
+        assert response.status_code == 200
+        return response.json["data"]
+    return _search
+
+
+@pytest.mark.parametrize("q,found", [
+    ("lem", ["Lemon tart"]), ("TART lemon", ["Lemon tart"]), ("vegan", ["Soup"]), ("italian", ["Soup"]),
+    ("lemon soup", []), (".*", []), ("", ["Soup", "Lemon tart"])])
+def test_search_finds_part_words_in_names_and_tags(create, db, search, q, found):
+    create(title="Lemon tart")
+    create(title="Soup")
+    db.recipes.update_one({"title": "Soup"}, {"$set": {"dietary": ["vegan"], "cuisine": "Italian"}})
+    assert [r["title"] for r in search(q=q)] == found
+
+
+def test_category_uses_the_saved_one_or_else_the_tags(create, db, search):
+    create(title="Tagged", tags=["dessert"])
+    create(title="Saved")
+    create(title="Saved as a side", tags=["dessert"])
+    db.recipes.update_one({"title": "Saved"}, {"$set": {"meal_type": "dessert"}})
+    db.recipes.update_one({"title": "Saved as a side"}, {"$set": {"meal_type": "side"}})
+    assert sorted(r["title"] for r in search(category="dessert")) == ["Saved", "Tagged"]
+    assert [r["title"] for r in search(category="side")] == ["Saved as a side"]
+    assert search(category="nonsense") == []
+
+
+def test_sorting(create, db, search):
+    for title, minutes in (("banana bread", 60), ("Apple pie", None), ("Coleslaw", 10)):
+        create(title=title)
+        db.recipes.update_one({"title": title}, {"$set": {"prep_time": minutes}})
+    names = lambda sort, **extra: [r["title"] for r in search(sort=sort, **extra)]
+    assert names("title") == ["Apple pie", "banana bread", "Coleslaw"]
+    assert names("quickest") == ["Coleslaw", "banana bread", "Apple pie"]  # no time given goes last
+    assert names("quickest", page_size=1, page=2) == ["banana bread"]
+    assert names("newest") == ["Coleslaw", "Apple pie", "banana bread"]
+
+
+def test_search_only_sends_costs_to_people_who_can_edit(create, call, db):
+    recipe_id = create(tags=["quick"])
+    db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {
+        "costing": {"total_cost": 12, "cost_per_serving": 3}, "prep_time": 10, "cook_time": 15, "servings": 4}})
+    for who, cost in {"cook": 3, "manager": 3, "cook2": None, "restaurantmanager": None, "othersous": None}.items():
+        response = call(who, "GET", f"{API}/search/global")
+        assert response.json["data"][0]["cost_per_serving"] == cost
+        assert "costing" not in response.get_data(as_text=True) and "Penne" not in response.get_data(as_text=True)
+    found = call("cook2", "GET", f"{API}/search/venue").json["data"][0]
+    assert (found["minutes"], found["servings"], found["tags"], found["by"]) == (25, 4, ["quick"], "Cook Test")
+    assert call("othersous", "GET", f"{API}/search/global").json["data"][0]["by"] == "Venue V1"
+    db.recipes.update_one({"recipe_id": recipe_id}, {"$set": {"costing.out_of_date": True}})
+    assert call("cook", "GET", f"{API}/search/mine").json["data"][0]["cost_per_serving"] is None
+
+
+def test_old_global_address_has_no_costs(create, call, db, monkeypatch):
+    create()
+    monkeypatch.setattr("app.routes.search.recipe_search.recipeSearch_routes._get_db", lambda: db)
+    page = call("cook2", "GET", "/api/global_recipes").get_data(as_text=True)
+    assert "Penne" in page
+    assert not any(word in page for word in ("recipe_cost", '"ruc"', "subtotal"))
+
+
+def test_category_can_be_set_on_the_edit_page(create, call, edit):
+    recipe_id = create()
+    assert edit("cook", recipe_id, meal_type="dessert").status_code == 200
+    assert '<option value="dessert" selected>' in call("cook", "GET", f"/recipes/{recipe_id}/edit").get_data(as_text=True)
+    assert edit("cook", recipe_id, meal_type="").status_code == 200
+    assert not Recipe.find_by_id(recipe_id).meal_type
+
+
+@pytest.mark.parametrize("path", ["/recipes", "/recipes/search", "/menu-dev/recipe-search"])
+def test_recipes_page(call, path):
+    page = call("cook", "GET", path).get_data(as_text=True)
+    for text in ('id="recipe-search-input"', 'data-list="mine"', 'value="dessert"', 'value="gluten-free"',
+                 "/menu-dev/recipe-generator", "/menu-dev/recipe-coster", "js/recipe_search/index.js"):
+        assert text in page
 
 
 def test_edit_page_has_the_costers_tag_box(create, call, db):
@@ -377,7 +458,8 @@ def test_costs_only_show_to_people_who_can_edit(create, call):
     {"ingredients": [{"name": ""}]}, {"ingredients": [{"name": "x"}] * 201}, {"instructions": "x"},
     {"instructions": [5]}, {"servings": 0}, {"servings": 1.5}, {"prep_time": "5"}, {"cook_time": True},
     {"tags": "x"}, {"tags": [5]}, {"tags": ["x" * 65]}, {"tags": [str(i) for i in range(21)]},
-    {"dietary": "vegan"}, {"dietary": ["<b>"]}, {"dietary": [{}]}, {"difficulty": "Expert"}, {"difficulty": 5}])
+    {"dietary": "vegan"}, {"dietary": ["<b>"]}, {"dietary": [{}]}, {"difficulty": "Expert"}, {"difficulty": 5},
+    {"meal_type": "brunch"}, {"meal_type": 5}])
 def test_bad_edits_are_refused(create, edit, changes):
     recipe_id = create()
     assert edit("manager", recipe_id, **changes).status_code == 400

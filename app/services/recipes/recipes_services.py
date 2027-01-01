@@ -65,6 +65,16 @@ STAFF_FIELDS = {
 }
 
 
+# Saved as meal_type -> the tags that mean the same, for recipes with no category saved
+CATEGORIES = {
+    "appetizer": ("appetizer", "appetizers", "appetiser", "appetisers", "starter", "starters", "entree", "entrée", "canape", "canapé"),
+    "main": ("main", "mains", "main course", "main dish"),
+    "side": ("side", "sides", "side dish"),
+    "dessert": ("dessert", "desserts"),
+    "beverage": ("beverage", "beverages", "drink", "drinks", "cocktail", "cocktails"),
+}
+
+
 class NotAllowedError(Exception):
     """The signed-in user may not do this."""
 
@@ -200,9 +210,13 @@ class RecipesService:
     def is_author(self, recipe: Recipe) -> bool:
         return recipe.payroll_id == self.viewer["payroll_id"]
 
+    def can_edit(self, recipe: Recipe) -> bool:
+        """Also decides who sees what the recipe costs."""
+        return self.is_author(recipe) or self._manages(recipe)
+
     def permissions(self, recipe: Recipe) -> Dict[str, bool]:
         return {
-            "edit": self.is_author(recipe) or self._manages(recipe),
+            "edit": self.can_edit(recipe),
             "remove_mine": self.is_author(recipe) and not recipe.removed_by_author,
             "remove_venue": (_rank(self.viewer) >= SENIOR and self._in_venue_list(recipe)
                              and self._same_department(recipe, self._author(recipe))),
@@ -266,6 +280,7 @@ class RecipesService:
             "dietary": lower_case_tags(recipe.dietary),
             "difficulty": recipe.difficulty or "",
             "difficulty_options": _difficulties(recipe.difficulty),
+            "meal_type": recipe.meal_type or "",
             "ingredients": [{"row": i, **_shown(item)} for i, item in enumerate(recipe.ingredients or [])],
             "instructions": [step["text"] for step in steps],
             "numbered": numbered,
@@ -326,7 +341,7 @@ class RecipesService:
 
     @staticmethod
     def _labels(recipe: Recipe, data: Dict[str, Any]) -> Dict[str, Any]:
-        """The new tags, dietary labels and difficulty."""
+        """The new tags, dietary labels, difficulty and category."""
         changes: Dict[str, Any] = {}
         if "tags" in data:
             if not isinstance(data["tags"], list):
@@ -346,6 +361,11 @@ class RecipesService:
             if difficulty and difficulty not in _difficulties(recipe.difficulty):
                 raise ValueError("Choose a difficulty from the list")
             changes["difficulty"] = difficulty
+        if "meal_type" in data:
+            category = data["meal_type"] or None
+            if category and category not in (*CATEGORIES, recipe.meal_type):
+                raise ValueError("Choose a category from the list")
+            changes["meal_type"] = category
         return changes
 
     @staticmethod
