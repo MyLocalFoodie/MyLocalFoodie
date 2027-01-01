@@ -172,7 +172,10 @@
 
   function change(changes) {
     clearTimeout(typing);
-    Object.assign(state, { page: 1 }, changes);
+    // Words typed just before using another control count too
+    const typed = search.value.trim();
+    const q = 'q' in changes || typed === state.q ? {} : { q: typed, page: 1 };
+    Object.assign(state, { page: 1 }, changes, q);
     remember();
     showChoices();
     return load();
