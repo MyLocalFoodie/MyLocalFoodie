@@ -7,7 +7,8 @@
 - **Step 3, home dashboard:** `templates/home.html` now uses the shared layout and shows only real information (`app/services/dashboard/`, `/api/v1/dashboard`): to-dos, who's working today, notices, the viewer's next seven days and new venue recipes. Each follows the rules of the service it comes from. The old page's figures were invented.
 - **Dashboard parts with no data behind them:** takings, costs against target, invoices, timesheets, inbox and specials from the mock-up. The app stores none of these, so they're left out until it does. Calendar events have an API but no page to add them.
 - **Recipe Coster:** phone layout fixed, one logo, and "generated revenue" is now "gross profit", which is what it works out. Its Add image button still does nothing (see recipe photos).
-- **Next:** sign-in, password and error pages, then any pages still in the old style.
+- **Step 4, sign-in, password and error pages:** all use `templates/base/simple.html` and `static/css/simple_page.css`. It has no menu and loads nothing from other sites, so it works signed out or when something is broken. `static/img/404.png` and `500.png` are no longer used.
+- **Next:** recipe photos (needs a decision on where to store them), then any pages still in the old style.
 - **Not in the new look yet:** sign-in, password and error pages, which have their own layouts.
 - **Logo:** `logo-on-light.png` has a deeper green and yellow so it shows on stone; `logo-on-dark.png` has the original colours.
 - Everything else is as in `docs/status.md`.

@@ -1,0 +1,28 @@
+{# Sign-in, password and error pages. No menu and nothing from other sites, so they work signed out or when something is broken. #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/ui/theme_pref.js') }}"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Le Repertoire - Your recipe to success">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% endblock %} · Le Repertoire</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app_shell.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/simple_page.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="simple">
+  <div class="simple-brand">
+    <span class="app-logo"></span>
+    <p><b>Le Repertoire</b>Your recipe to success</p>
+  </div>
+  <main class="simple-main">
+    <div>{% block main %}{% endblock %}</div>
+  </main>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
