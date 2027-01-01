@@ -685,6 +685,12 @@ Recipe photos are kept in a private Cloudflare R2 bucket. Set R2_ENDPOINT_URL (t
 address), R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, using a token limited to
 Object Read & Write on that bucket. Until all four are set, pages don't offer photos.
 
+Takings can be read from Square. Register an application at developer.squareup.com with the
+production redirect URL https://<this site>/takings/linked, then set SQUARE_APPLICATION_ID,
+SQUARE_APPLICATION_SECRET and TILL_TOKEN_KEY. TILL_TOKEN_KEY encrypts each venue's keys; make one with
+`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Changing it
+means venues have to link again. Until all three are set, the page says Square isn't ready.
+
 Before rollout, record the last healthy commit and service settings. Validate against an
 isolated staging database. Check Render build logs for the Python version and wheel
 installation. Verify /healthz, /readyz and the sign-in page, then check authenticated

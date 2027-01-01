@@ -2,14 +2,14 @@
   "date": "2027-01-01",
   "design_refresh": {
     "palette": "light stone menu, purple for actions and selected items, amber only for warnings, white page",
-    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout; sign-in, password and error pages; recipe photos (waiting for the R2 settings on Render); every remaining page except onboarding",
+    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout; sign-in, password and error pages; recipe photos (waiting for the R2 settings on Render); every remaining page except onboarding; takings by hand, spreadsheet or Square (waiting for the Square settings on Render)",
     "next": [
-      "missing dashboard parts, takings first (suggested, not yet agreed)"
+      "ask which tills venues use",
+      "costs against target"
     ],
     "not_in_new_look": [],
     "leave_alone": "onboarding layout",
     "dashboard_without_data": [
-      "takings",
       "costs against target",
       "invoices",
       "timesheets",

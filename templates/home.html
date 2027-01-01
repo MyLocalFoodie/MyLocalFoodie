@@ -5,10 +5,11 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/takings.css') }}">
 {% endblock %}
 
 {% block main %}
-<main id="dashboard" class="dash" data-login-url="{{ url_for('auth_bp.login') }}" aria-busy="true">
+<main id="dashboard" class="dash" data-login-url="{{ url_for('auth_bp.login') }}" data-csrf-token="{{ csrf_token() }}" aria-busy="true">
   <div class="dash-top">
     <div>
       <h1 id="dash-date">Today</h1>
@@ -33,6 +34,14 @@
       </section>
     </div>
 
+    <section id="takings-section" aria-labelledby="takings-title" hidden>
+      <div class="dash-heading">
+        <h2 id="takings-title">Takings</h2>
+        <a href="{{ url_for('navigation.takings') }}">All takings</a>
+      </div>
+      <div id="takings-figures"></div>
+    </section>
+
     <section id="week-section" aria-labelledby="week-title">
       <h2 id="week-title">Your next seven days</h2>
       <ol id="week"></ol>
@@ -50,5 +59,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/figures.js') }}" defer></script>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/dashboard/dashboard.js') }}" defer></script>
 {% endblock %}

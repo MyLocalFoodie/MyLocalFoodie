@@ -1,0 +1,57 @@
+{% extends "base/dashboard_base.html" %}
+{# What each venue took. js/takings/takings.js fills it in from /api/v1/takings, which checks who may see it. #}
+
+{% block title %}Takings{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/takings.css') }}">
+<div id="takings" class="takings" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}">
+  <div class="takings-top">
+    <div>
+      <h1 class="page-title">Takings</h1>
+      <p class="page-intro">Each day's total, including GST and leaving out tips.</p>
+    </div>
+    <label id="venue-choice" hidden>Venue <select id="venue"></select></label>
+  </div>
+  <p id="takings-message" role="status"></p>
+
+  <div id="takings-body" hidden>
+    <section aria-label="Latest figures" id="figures"></section>
+
+    <div class="takings-columns">
+      <div>
+        <section aria-labelledby="enter-title">
+          <h2 id="enter-title">Enter a day</h2>
+          <form id="enter" class="takings-form">
+            <label>Date <input type="date" id="enter-date" required></label>
+            <label>Takings <input type="text" id="enter-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required></label>
+            <button type="submit" class="page-button button-main">Save</button>
+            <button type="button" id="enter-remove" class="page-button button-plain" hidden>Remove this day</button>
+          </form>
+        </section>
+
+        <section aria-labelledby="sheet-title">
+          <h2 id="sheet-title">Add a spreadsheet</h2>
+          <p class="takings-quiet">Excel (.xlsx) or CSV, with one column of dates and one of takings. You'll see what it changes before anything is saved.</p>
+          <label class="page-button button-plain takings-file">Choose a file <input type="file" id="sheet-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+          <div id="sheet" aria-live="polite"></div>
+        </section>
+
+        <section aria-labelledby="source-title">
+          <h2 id="source-title">Where takings come from</h2>
+          <ul id="sources" class="takings-rows"></ul>
+          <p class="takings-quiet">If you use a different till, export its daily sales as a spreadsheet and add it above.</p>
+        </section>
+      </div>
+
+      <section aria-labelledby="days-title">
+        <h2 id="days-title">Last five weeks</h2>
+        <ul id="days" class="takings-rows"></ul>
+        <button type="button" id="days-more" class="page-button button-plain" hidden></button>
+      </section>
+    </div>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/figures.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/takings.js') }}" defer></script>
+{% endblock %}

@@ -9,7 +9,7 @@ from app import create_app
 ROOT = Path(__file__).parents[1]
 LAYOUTS = ["base/main.html", "base/dashboard_base.html", "base/resources_base.html"]
 LABELS = ["Dashboard", "Maestro", "Recipes", "Menu development", "Ordering", "Allergens", "Rosters", "Staff",
-          "Staff directory", "Payslips", "Job descriptions", "Reporting", "Resources", "Onboarding", "Notes", "Google"]
+          "Staff directory", "Payslips", "Job descriptions", "Takings", "Reporting", "Resources", "Onboarding", "Notes", "Google"]
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +36,7 @@ def menus(client, path):
 
 @pytest.mark.parametrize("path, current", [
     ("/home", "Dashboard"), ("/maestro-chat", "Maestro"), ("/recipes", "Recipes"), ("/menu-development", "Menu development"),
-    ("/menu-dev/recipe-generator", "Recipes"), ("/menu-dev/menu-planner", "Menu development"), ("/rosters", "Rosters"), ("/staff", "Staff"), ("/payslips", "Payslips"),
+    ("/menu-dev/recipe-generator", "Recipes"), ("/menu-dev/menu-planner", "Menu development"), ("/rosters", "Rosters"), ("/staff", "Staff"), ("/payslips", "Payslips"), ("/takings", "Takings"),
     ("/resources", "Resources"), ("/allergen-database", "Allergens"), ("/settings/preferences", None),
 ])
 def test_every_page_has_the_whole_menu_and_marks_where_you_are(client, path, current):
