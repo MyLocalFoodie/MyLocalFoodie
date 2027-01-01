@@ -36,6 +36,7 @@ from mongoengine.errors import SaveConditionError
 
 from app.models.recipe.recipe_models import Recipe
 from app.models.tags.tags_models import lower_case_tags
+from app.services.photos import photos_services as photos
 from app.services.recipe_generator.recipe_generator_services import DIFFICULTIES, dietary_labels
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
@@ -287,9 +288,7 @@ class RecipesService:
         }
 
     def update_recipe(self, recipe_id: str, data: Any) -> Dict[str, Any]:
-        recipe = self._get(recipe_id)
-        if not self.permissions(recipe)["edit"]:
-            raise NotAllowedError("You can't edit this recipe")
+        recipe = self._get_to_edit(recipe_id)
         if not isinstance(data, dict):
             raise ValueError("Missing recipe details")
         # Ingredients are matched to the saved ones by position, so both must be the same version
@@ -311,7 +310,32 @@ class RecipesService:
             changes["instructions"] = self._instructions(recipe, data["instructions"])
         if recipe.costing and changes.get("servings", recipe.servings) != recipe.servings:
             changes["costing"] = {**recipe.costing, "out_of_date": True}
+        return self._save(recipe, changes)
 
+    def set_photo(self, recipe_id: str, data: Optional[bytes], version: Optional[str] = None) -> Dict[str, Any]:
+        """Add or replace the photo, or remove it if data is None. Only checks the version if it's given."""
+        recipe = self._get_to_edit(recipe_id)
+        if version and version != _version(recipe):
+            raise ChangedError()
+        old, new = recipe.img_url, photos.save(data) if data is not None else None
+        try:
+            # display_url is the older field for the same picture
+            result = self._save(recipe, {"img_url": new, "display_url": None})
+        except Exception:
+            photos.remove_quietly(new)
+            raise
+        if old and not Recipe.objects(img_url=old).first():  # the author's own version may still use it
+            photos.remove_quietly(old)
+        return {**result, "img_url": new}
+
+    def _get_to_edit(self, recipe_id: str) -> Recipe:
+        recipe = self._get(recipe_id)
+        if not self.permissions(recipe)["edit"]:
+            raise NotAllowedError("You can't edit this recipe")
+        return recipe
+
+    def _save(self, recipe: Recipe, changes: Dict[str, Any]) -> Dict[str, Any]:
+        """Save someone's changes, first keeping the author's version if it's a manager's edit."""
         opened_at, own_version = recipe.updated_at, None
         # Nothing to keep if the author removed it, or if this is already someone else's version
         if (not self.is_author(recipe) and not recipe.removed_by_author
@@ -329,7 +353,7 @@ class RecipesService:
             if own_version:
                 own_version.delete()
             raise ChangedError() from None
-        return {"recipe_id": recipe.recipe_id}
+        return {"recipe_id": recipe.recipe_id, "version": _version(recipe)}
 
     @staticmethod
     def _keep_authors_version(recipe: Recipe) -> Recipe:

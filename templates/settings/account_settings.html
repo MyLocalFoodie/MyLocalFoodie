@@ -1,49 +1,36 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% set title = "Save your recovery code" if code else "Reset password" if recovering else "Change password" %}
-  <title>{{ title }} · Le Repertoire</title>
-  <style nonce="{{ csp_nonce() }}">
-    * {box-sizing:border-box}
-    body {margin:0;padding:2rem 1rem;background:#f7f4ed;color:#223329;font:1rem/1.5 system-ui}
-    main {margin:4vh auto;max-width:29rem;background:white;border-radius:1rem;padding:clamp(1rem,5vw,2rem);box-shadow:0 6px 32px #25372c12}
-    small {letter-spacing:.14em} h1 {font:2rem Georgia;margin:.6rem 0}
-    input,button,code {display:block;width:100%;padding:.8rem;border:1px solid #88978c;border-radius:.5rem;font:inherit;margin:.3rem 0 1rem}
-    button {background:#244434;color:white;font-weight:600;cursor:pointer}
-    a {color:#22533d} code {font-family:monospace;overflow-wrap:anywhere;user-select:all}
-    [role=alert] {color:#982709}
-  </style>
-</head>
-<body>
-<main>
-  <small>LE REPERTOIRE</small>
+{% extends "base/simple.html" %}
+{% set title = "Save your recovery code" if code else "Reset password" if recovering else "Change password" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block main %}
   <h1>{{ title }}</h1>
   {% if code %}
-    <p>Password updated. Save this single-use code in your password manager before leaving. It replaces your previous code and won’t be shown again.</p>
+    <p>Your password is changed. Save this code in your password manager before you leave. You'll need it if you forget your password. It works once, replaces your old code and won't be shown again.</p>
     <code>{{ code }}</code>
-    <a href="{{ url_for('auth_bp.login') }}">Sign in again</a>
+    <a class="button-main" href="{{ url_for('auth_bp.login') }}">Sign in again</a>
   {% else %}
     {% if recovering %}
-      <p>Enter the code you saved when you last changed your password. If you don’t have it, contact your administrator for identity verification.</p>
+      <p>Enter the recovery code you saved when you last changed your password. If you don't have it, ask your administrator to confirm who you are.</p>
     {% else %}
-      <p>Changing your password signs you out and gives you a new single-use recovery code.</p>
+      <p>Changing your password signs you out and gives you a new recovery code.</p>
     {% endif %}
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% if error %}<div class="simple-error" role="alert"><p>{{ error }}</p></div>{% endif %}
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label>{{ "Recovery code" if recovering else "Current password" }}
-        <input name="proof" type="password" required autocomplete="{{ 'one-time-code' if recovering else 'current-password' }}">
-      </label>
-      <p>Use at least 12 characters with uppercase and lowercase letters, a number and a symbol.</p>
-      <label>New password<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
-      <label>Confirm password<input name="confirm" type="password" required autocomplete="new-password"></label>
-      <button type="submit">{{ title }}</button>
+      <label for="proof">{{ "Recovery code" if recovering else "Current password" }}</label>
+      <input id="proof" name="proof" type="password" required autocomplete="{{ 'one-time-code' if recovering else 'current-password' }}">
+      <label for="new-password">New password</label>
+      <input id="new-password" name="password" type="password" minlength="12" required autocomplete="new-password" aria-describedby="password-rules">
+      <p id="password-rules" class="simple-hint">At least 12 characters, with upper and lower case letters, a number and a symbol.</p>
+      <label for="confirm">Confirm new password</label>
+      <input id="confirm" name="confirm" type="password" required autocomplete="new-password">
+      <button type="submit" class="button-main">{{ title }}</button>
     </form>
     <a href="{{ url_for('auth_bp.login' if recovering else 'auth_bp.dashboard') }}">Cancel</a>
   {% endif %}
-</main>
-{% if code %}<script nonce="{{ csp_nonce() }}">sessionStorage.removeItem("access_token");</script>{% endif %}
-</body>
-</html>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% if code %}<script nonce="{{ csp_nonce() }}">sessionStorage.removeItem("access_token");</script>{% endif %}
+{% endblock %}

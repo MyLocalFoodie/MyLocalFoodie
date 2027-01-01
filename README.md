@@ -681,6 +681,10 @@ JWT_SECRET_KEY must also have at least 64 characters. Configure MONGODB_URI and
 MONGODB_DBNAME securely with the intended database. Use TLS for remote databases.
 Configure provider settings only for enabled integrations.
 
+Recipe photos are kept in a private Cloudflare R2 bucket. Set R2_ENDPOINT_URL (the S3 API
+address), R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, using a token limited to
+Object Read & Write on that bucket. Until all four are set, pages don't offer photos.
+
 Before rollout, record the last healthy commit and service settings. Validate against an
 isolated staging database. Check Render build logs for the Python version and wheel
 installation. Verify /healthz, /readyz and the sign-in page, then check authenticated

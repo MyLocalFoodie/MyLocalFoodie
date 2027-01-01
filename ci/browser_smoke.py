@@ -2,6 +2,8 @@
 
 import os
 import secrets
+from datetime import datetime
+from urllib.parse import urljoin
 import bcrypt
 from pymongo import MongoClient
 from selenium.webdriver.support.ui import WebDriverWait
@@ -9,6 +11,51 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service
+
+
+def check_recipe_retry(browser, db, payroll):
+    """Ingredients keep their costs when saving again after the photo failed."""
+    recipe_id = "smoke-" + secrets.token_hex(8)
+    rows = [
+        {"name": name, "qty": 1, "ru": "kg", "ruc": 2, "subtotal": 2}
+        for name in ("Flour", "Salt")
+    ]
+    db.recipes.insert_one(
+        {
+            "recipe_id": recipe_id,
+            "title": "Smoke",
+            "name": "Smoke",
+            "payroll_id": payroll,
+            "ingredients": rows,
+            "updated_at": datetime(2026, 1, 1),
+        }
+    )
+    wait = WebDriverWait(browser, 10)
+    here = browser.current_url
+    try:
+        browser.get(urljoin(here, f"/recipes/{recipe_id}/edit"))
+        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "[data-remove-row]")))
+        browser.execute_script(
+            """
+            document.querySelector('#ingredients [data-remove-row]').click();
+            window.RecipePhoto = { save: () => Promise.reject(new Error('No photo')) };
+            document.getElementById('recipe-edit').requestSubmit();
+            """
+        )
+        wait.until(EC.text_to_be_present_in_element((By.ID, "recipe-error"), "No photo"))
+        browser.execute_script(
+            """
+            delete window.RecipePhoto;
+            document.getElementById('recipe-edit').requestSubmit();
+            """
+        )
+        wait.until(EC.url_matches(f"/recipes/{recipe_id}$"))
+        assert db.recipes.find_one({"recipe_id": recipe_id})["ingredients"] == rows[1:]
+        print("Saving a recipe again after a failed photo passed")
+    finally:
+        for name in ("recipes", "global_recipes"):
+            db[name].delete_one({"recipe_id": recipe_id})
+    browser.get(here)
 
 
 def check_account(browser):
@@ -45,6 +92,10 @@ def check_account(browser):
             visible("#password").send_keys(password)
             visible(".login-btn").click()
             menu = ".app-menu-side"
+            WebDriverWait(browser, 10).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, menu))
+            )
+            check_recipe_retry(browser, client.food_smoke_test, payroll)
             if not browser.find_element(By.CSS_SELECTOR, menu).is_displayed():
                 visible("#drawer-open").click()
                 menu = "#drawer"

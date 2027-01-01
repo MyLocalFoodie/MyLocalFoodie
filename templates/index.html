@@ -1,319 +1,48 @@
-<!DOCTYPE html> 
-<html lang="en">
-<head>
-  <!-- Meta & Title -->
-  <meta charset="utf-8" />
-  <!-- Use viewport-fit for notched devices; initial-scale preserved -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Le Repertoire - Your Recipe to Success" />
-  <meta name="author" content="Le Repertoire" />
-  <meta name="color-scheme" content="light dark" />
-  <title>Le Repertoire — Sign In</title>
+{% extends "base/simple.html" %}
 
-  {# ---------- CSP ---------- #}
-  {% if config.get('CSP_USE_META_TAG', False) %}
-    {{ csp_meta_tag|safe }}
-  {% endif %}
-  {% from "macros/csp.html" import nonce_attr, style_nonce %}
+{% block title %}Sign In{% endblock %}
 
-  {# ---------- CSRF Token Meta Tag ---------- #}
-  <meta name="csrf-token" content="{{ csrf_token() }}" />
+{% block extra_head %}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+{% endblock %}
 
-  {# ---------- Fonts & Icons ---------- #}
-  <!-- External stylesheets loaded via @import for CSP compliance -->
-  {{ style_nonce("""
-    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400&display=swap');
-    @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@300&display=swap');
-    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css');
-  """) }}
-
-  {# ---------- Page Styles (nonced; CSP-safe) ---------- #}
-  <style {{ nonce_attr() }}>
-    /* Make widths predictable; fix input/button visual width vs padding */
-    *, *::before, *::after { box-sizing: border-box; }
-
-    :root{
-      --brand-accent:#f97316;
-      --brand-accent-hover:#ea580c;
-
-      /* Typographic scales with sane clamps */
-      --title-min: 2rem;
-      --title-preferred: 5vw;
-      --title-max: 4rem;
-
-      /* Card width clamps */
-      --card-max-w: 560px;
-      --card-side-pad: 2rem;
-      --card-side-pad-sm: 1.25rem;
-    }
-
-    html, body{height:100%;margin:0}
-
-    /* Respect safe-area (notches) */
-    body{
-      padding-top: env(safe-area-inset-top, 0);
-      padding-right: env(safe-area-inset-right, 0);
-      padding-bottom: env(safe-area-inset-bottom, 0);
-      padding-left: env(safe-area-inset-left, 0);
-    }
-
-    /* Background image */
-    body.background-overlay{
-      background-image:url('https://filedn.eu/lE855A3mjRAJf2IrQIzr3U0/img/home-bg.jpg');
-      background-size:cover;background-position:center;background-repeat:no-repeat;
-      position:relative;min-height:100vh;min-height:100svh;
-    }
-    @supports (height: 100dvh){ body.background-overlay{ min-height:100dvh; } }
-
-    body.background-overlay::before{
-      content:"";position:absolute;inset:0;background:rgba(0,0,0,.55);pointer-events:none;
-    }
-
-    /* Layout */
-    .auth-container{
-      position:relative;z-index:1;display:flex;flex-direction:column;
-      justify-content:center;align-items:center;min-height:100vh;min-height:100svh;width:100%;
-      padding:2rem 1rem;text-align:center;
-    }
-    @supports (min-height:100dvh){ .auth-container{ min-height:100dvh; } }
-
-    /* Card: hard center with margin auto; responsive width clamp */
-    .form-container{
-      width: min(92vw, var(--card-max-w));
-      max-width: var(--card-max-w);
-      margin-inline: auto;            /* hard-center horizontally */
-      background: rgba(0,0,0,0.35);   /* darker card for contrast */
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      border-radius: 12px;
-      padding: var(--card-side-pad);
-      box-shadow: 0 10px 38px rgba(0,0,0,0.35);
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      align-items: stretch;           /* children should fill width */
-      text-align: left;               /* form labels/inputs left-aligned */
-    }
-
-    .brand-title{
-      font-family:"Cinzel",serif;font-weight:400;color:#fff;letter-spacing:.05em;
-      text-transform:uppercase;font-size:clamp(var(--title-min),var(--title-preferred),var(--title-max));margin-bottom:.5rem;
-      text-align:center;line-height:1.1;
-    }
-    .brand-subtitle{
-      font-family:"Oswald",sans-serif;color:#e5e7eb;font-size:clamp(.95rem,1.2vw,1.125rem);margin-bottom:1rem;
-      text-align:center;
-    }
-
-    .auth-form{
-      width:100%;
-      display:flex;flex-direction:column;gap:.75rem;
-    }
-
-    .password-field{position:relative}
-    #password{padding-right:4.5rem}
-    #toggle-password{position:absolute;right:0;top:0;height:100%;padding:0 1rem;
-      border:0;background:transparent;color:#743006;font-weight:700;cursor:pointer}
-    .recovery-link{color:white;text-align:center;text-underline-offset:.2rem}
-    #login-errors{color:white;background:#721b11;border-radius:.5rem;padding:.75rem}
-    #login-errors p{margin:0}
-    .input-field{
-      display:block;                  /* ensure block context for width */
-      width:100%;
-      padding:.75rem 1rem;
-      border-radius:.5rem;
-      border:1px solid rgba(255,255,255,.25);
-      background:rgba(255,255,255,.92);
-      font-size:1rem;color:#111827;line-height:1.25;
-      outline:none;transition:box-shadow .2s ease,border-color .2s ease,background-color .2s ease;
-    }
-    .input-field::placeholder{color:#6b7280}
-    .input-field:focus{
-      border-color:var(--brand-accent);
-      box-shadow:0 0 0 3px rgba(249,115,22,.25);
-      background:#fff;
-    }
-
-    /* ===== Buttons: 2/3 width, CENTER-aligned ===== */
-    .login-btn{
-      display:block;                  /* match input width behavior */
-      width:66.6667%;
-      margin:0 auto;                  /* center-align within container */
-      background-color:var(--brand-accent);
-      color:#111827;                  /* white is too faint on this orange */
-      padding:.85rem 1rem;
-      font-weight:700;
-      border-radius:.5rem;
-      transition:background-color .2s ease,transform .05s ease;
-      border:0;cursor:pointer;text-align:center;line-height:1.25;touch-action:manipulation;
-    }
-    .login-btn:hover{background-color:var(--brand-accent-hover)}
-    .login-btn:active{transform:translateY(1px)}
-
-    .divider{
-      display:flex;align-items:center;width:100%;gap:.75rem;color:#e5e7eb;font-size:.9rem;
-      justify-content:center;text-align:center;
-    }
-    .divider::before,.divider:: after{content:"";height:1px;flex:1;background:rgba(229,231,235,.35)}
-
-    .google-btn{
-      display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
-      width:66.6667%;
-      margin:0 auto;                  /* center-align within container */
-      background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:.5rem;
-      padding:.7rem 1rem;font-weight:600;transition:box-shadow .15s ease,transform .05s ease,background-color .2s ease;
-      cursor:pointer;text-align:center;line-height:1.25;
-    }
-    .google-btn:hover{box-shadow:0 6px 20px rgba(0,0,0,.15)}
-    .google-btn:active{transform:translateY(1px)}
-    .google-icon{width:20px;height:20px;display:block}
-
-    .google-signin-row{
-      display:flex;
-      justify-content:center;
-    }
-
-    /* helper utilities (since Tailwind CDN removed for CSP) */
-    .hidden{display:none !important}
-    .text-red-300{color:#fca5a5}
-    .text-sm{font-size:.875rem}
-    .mt-2{margin-top:.5rem}
-
-    /* Loading overlay styles */
-    .loading-overlay{
-      position:fixed;
-      inset:0;
-      background:rgba(0,0,0,0.7);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      z-index:9999;
-      backdrop-filter:blur(4px);
-      -webkit-backdrop-filter:blur(4px);
-    }
-    /* Ensure hidden state overrides display:flex */
-    .loading-overlay.hidden{
-      display:none;
-    }
-    .loading-overlay .spinner{
-      color:#fff;
-      font-size:2rem;
-      animation:spin 1s linear infinite;
-    }
-    @keyframes spin{
-      from{transform:rotate(0deg)}
-      to{transform:rotate(360deg)}
-    }
-
-    /* ---------- Responsive & Orientation Tweaks ---------- */
-    @media (max-width: 380px){
-      .form-container{ padding: var(--card-side-pad-sm); }
-      .brand-subtitle{ margin-bottom:.75rem; }
-    }
-
-    @media (orientation: landscape) and (max-height: 480px){
-      .auth-container{ padding: 1rem .75rem; }
-      .form-container{
-        padding: 1rem;
-        width: min(96vw, var(--card-max-w));
-        gap: .75rem;
-      }
-      .brand-title{ font-size: clamp(1.5rem, 4vw, 2.25rem); }
-      .brand-subtitle{ font-size: clamp(.85rem, 1vw, 1rem); }
-    }
-
-    @media (min-width: 768px){
-      .form-container{ width: min(80vw, var(--card-max-w)); }
-    }
-
-    @media (min-width: 1280px){
-      .form-container{ width: min(60vw, var(--card-max-w)); }
-    }
-
-    @media (prefers-reduced-motion: reduce){
-      * { transition: none !important; }
-    }
-
-    @media (forced-colors: active){
-      .form-container{ border: 1px solid CanvasText; background: transparent; }
-      .input-field{ background: Canvas; color: CanvasText; }
-      .login-btn, .google-btn{ border: 1px solid CanvasText; }
-    }
-
-    /* Ensure tap targets on very small devices */
-    @media (max-width: 360px){
-      .input-field, .login-btn, .google-btn{ padding-top:.9rem; padding-bottom:.9rem; }
-    }
-
-    @media (max-width: 640px){
-      .form-container{ padding:1.5rem; width:min(94vw,var(--card-max-w)); }
-    }
-  </style>
-</head>
-
-<body class="background-overlay">
-  <div class="auth-container">
-    <h1 class="brand-title">Le Repertoire</h1>
-    <div class="brand-subtitle">Your Recipe to Success</div>
-
-    <div class="form-container">
-      <!-- Login form -->
-      <form id="login-form" class="auth-form" method="post" action="{{ url_for('auth_bp.login') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <input class="input-field" type="text" name="user_id" aria-label="Payroll ID or Email" placeholder="Payroll ID or Email" autocomplete="username" required />
-        <div class="password-field">
-          <input id="password" class="input-field" type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" autocorrect="off" spellcheck="false" required />
-          <button id="toggle-password" type="button" aria-controls="password" aria-label="Show password" hidden>Show</button>
-        </div>
-        <button type="submit" class="login-btn">Login</button>
-      </form>
-      <a class="recovery-link" href="{{ url_for('auth_bp.recover') }}">Forgot password?</a>
-
-      <div id="login-errors" role="alert" class="hidden text-red-300 text-sm mt-2">
-        <p></p>
-      </div>
-
-      <div class="divider">Or continue with</div>
-
-      <!-- Google Sign-In (JS-driven via google_auth.js; no form POST) -->
-      <div class="google-signin-row">
-        <button type="button" id="google-signin-btn" class="google-btn" aria-label="Sign in with Google">
-          <!-- Inline Google "G" SVG to avoid 404 and satisfy CSP -->
-          <svg class="google-icon" viewBox="0 0 533.5 544.3" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" role="img">
-            <path fill="#4285F4" d="M533.5 278.4c0-17.4-1.6-34.1-4.6-50.2H272.1v95.0h146.9c-6.3 34.1-25.3 63.1-53.9 82.4l87.1 67.6c50.8-46.9 80.3-116 80.3-194.8z"/>
-            <path fill="#34A853" d="M272.1 544.3c72.7 0 133.7-24.1 178.3-65.1l-87.1-67.6c-24.2 16.2-55.1 25.8-91.2 25.8-70 0-129.4-47.2-150.7-110.6l-90.5 69.9c43.9 87 134.2 147.6 241.2 147.6z"/>
-            <path fill="#FBBC05" d="M121.4 326.8c-10.2-30.5-10.2-63.5 0-94l-90.5-69.9c-38.1 75.7-38.1 158.1 0 233.8l90.5-69.9z"/>
-            <path fill="#EA4335" d="M272.1 107.7c39.6-.6 77.8 13.9 106.9 40.9l80.1-80.1C404.1 25.7 342.8 0 272.1 0 165.1 0 74.8 60.6 30.9 147.6l90.5 69.9C142.6 154.1 202.1 107.7 272.1 107.7z"/>
-          </svg>
-          <span>Sign in with Google</span>
-        </button>
-      </div>
-    </div>
+{% block main %}
+  {% set messages = get_flashed_messages() %}
+  <h1>Sign in</h1>
+  <div id="login-errors" class="simple-error{{ '' if messages else ' hidden' }}" role="alert">
+    <p>{{ messages | last if messages else '' }}</p>
   </div>
 
-  <!-- Error Modal -->
-  <div id="error-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10000;">
-    <div style="background:#fff;border-radius:12px;padding:2rem;max-width:400px;width:90%;text-align:center;">
-      <h2 id="error-title" style="color:#dc2626;margin:0 0 .5rem;font-size:1.25rem;"></h2>
-      <p id="error-message" style="color:#374151;margin:0 0 1rem;font-size:.95rem;"></p>
-      <button type="button" id="error-modal-ok" style="background:var(--brand-accent);color:#fff;border:none;border-radius:.5rem;padding:.5rem 1.5rem;cursor:pointer;font-weight:600;">OK</button>
+  <form id="login-form" method="post" action="{{ url_for('auth_bp.login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="user-id">Payroll ID or email</label>
+    <input id="user-id" type="text" name="user_id" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Password</label>
+    <div class="simple-password">
+      <input id="password" type="password" name="password" autocomplete="current-password" autocorrect="off" spellcheck="false" required>
+      <button id="toggle-password" type="button" aria-controls="password" aria-label="Show password" hidden>Show</button>
     </div>
-  </div>
-  {# Ensure hidden state overrides flex display for error modal #}
-  <style {{ nonce_attr() }}>#error-modal.hidden { display: none !important; }</style>
+    <button type="submit" class="login-btn button-main">Sign in</button>
+  </form>
+  <a class="recovery-link" href="{{ url_for('auth_bp.recover') }}">Forgot password?</a>
 
-  <!-- Loading Overlay -->
-  <div id="loading-overlay" class="loading-overlay hidden">
-    <div class="spinner">
-      <i class="fas fa-spinner fa-spin"></i>
-    </div>
-  </div>
+  <p class="simple-or">or</p>
+  {# google_auth.js runs this button #}
+  <button type="button" id="google-signin-btn" class="google-btn button-plain">
+    <svg viewBox="0 0 533.5 544.3" aria-hidden="true">
+      <path fill="#4285F4" d="M533.5 278.4c0-17.4-1.6-34.1-4.6-50.2H272.1v95.0h146.9c-6.3 34.1-25.3 63.1-53.9 82.4l87.1 67.6c50.8-46.9 80.3-116 80.3-194.8z"/>
+      <path fill="#34A853" d="M272.1 544.3c72.7 0 133.7-24.1 178.3-65.1l-87.1-67.6c-24.2 16.2-55.1 25.8-91.2 25.8-70 0-129.4-47.2-150.7-110.6l-90.5 69.9c43.9 87 134.2 147.6 241.2 147.6z"/>
+      <path fill="#FBBC05" d="M121.4 326.8c-10.2-30.5-10.2-63.5 0-94l-90.5-69.9c-38.1 75.7-38.1 158.1 0 233.8l90.5-69.9z"/>
+      <path fill="#EA4335" d="M272.1 107.7c39.6-.6 77.8 13.9 106.9 40.9l80.1-80.1C404.1 25.7 342.8 0 272.1 0 165.1 0 74.8 60.6 30.9 147.6l90.5 69.9C142.6 154.1 202.1 107.7 272.1 107.7z"/>
+    </svg>
+    <span>Sign in with Google</span>
+  </button>
 
-  <!-- Google Identity Services (GIS) library -->
-  <script {{ nonce_attr() }} src="https://accounts.google.com/gsi/client" async defer></script>
+  <div id="loading-overlay" class="simple-wait hidden" role="status">Signing in…</div>
+{% endblock %}
 
-  <!-- Auth JS (nonced, CSP-safe) -->
-  <script {{ nonce_attr() }} src="{{ url_for('static', filename='js/auth/auth.js') }}" defer></script>
-  <script {{ nonce_attr() }} src="{{ url_for('static', filename='js/auth/google_auth.js') }}" defer></script>
-</body>
-</html>
+{% block extra_scripts %}
+  <script nonce="{{ csp_nonce() }}" src="https://accounts.google.com/gsi/client" async defer></script>
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/auth/auth.js') }}" defer></script>
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/auth/google_auth.js') }}" defer></script>
+{% endblock %}

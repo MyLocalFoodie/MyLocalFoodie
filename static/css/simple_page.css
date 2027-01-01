@@ -1,0 +1,48 @@
+/* Sign-in, password and error pages (base/simple.html). Colours come from app_shell.css. */
+.simple, .simple * { box-sizing: border-box; }
+.simple { --ink: #111827; --quiet: #4b5563; --field: #fff; --field-line: #6b7280; --link: #7e22ce; display: flex; min-height: 100vh; min-height: 100dvh; margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.5; }
+.dark .simple { --ink: #f3f4f6; --quiet: #d1d5db; --field: #1f2937; --field-line: #9ca3af; --link: #d8b4fe; }
+.simple .hidden { display: none; }
+
+.simple-brand { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 2rem; background: var(--menu); color: var(--menu-label); text-align: center; }
+.simple-brand .app-logo { width: 10rem; height: 10rem; }
+.simple-brand p { margin: 0; }
+.simple-brand b { display: block; color: var(--menu-on-text); font-family: 'Source Serif 4', Georgia, serif; font-size: 2.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+
+.simple-main { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; padding: 2rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); }
+.simple-main > div { width: 100%; max-width: 24rem; }
+.simple h1 { margin: 0 0 1.25rem; font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.simple-main p { margin: 0 0 1.25rem; }
+.simple-main .simple-hint { margin: .4rem 0 0; color: var(--quiet); font-size: .9rem; }
+
+.simple label { display: block; margin: 1rem 0 .35rem; font-weight: 500; }
+.simple input { width: 100%; min-height: 3rem; padding: 0 .9rem; border: 1px solid var(--field-line); border-radius: .5rem; background: var(--field); color: var(--ink); font: inherit; }
+.simple :is(input, button, a):focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+.simple-password { position: relative; }
+.simple-password input { padding-right: 4.5rem; }
+#toggle-password { position: absolute; inset: 0 0 0 auto; padding: 0 1rem; border: 0; border-radius: .5rem; background: none; color: var(--link); font: inherit; font-weight: 600; cursor: pointer; }
+#toggle-password[hidden] { display: none; }
+
+.simple :is(.button-main, .button-plain) { display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 3rem; margin: 0; border-width: 1px; border-style: solid; border-radius: .5rem; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.simple form .button-main { margin-top: 1.5rem; }
+.simple .button-main + .button-plain { margin-top: .75rem; }
+.simple .button-plain:disabled { opacity: 1; border-style: dashed; color: var(--quiet); cursor: default; }
+.google-btn svg { width: 1.25rem; height: 1.25rem; }
+.simple-main a:not([class]), .recovery-link { display: block; width: fit-content; margin: .75rem auto 0; padding: .5rem; color: var(--link); }
+
+.simple-main .simple-or { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; color: var(--quiet); }
+.simple-or::before, .simple-or::after { content: ""; flex: 1; height: 1px; background: var(--menu-line); }
+
+.simple-error { margin: 0 0 1rem; padding: .75rem .9rem; border: 1px solid #b91c1c; border-radius: .5rem; background: #fef2f2; color: #991b1b; }
+.dark .simple-error { border-color: #f87171; background: #450a0a; color: #fecaca; }
+.simple-main .simple-error p { margin: 0; }
+.simple code { display: block; margin-bottom: 1.25rem; padding: .9rem; border: 1px solid var(--field-line); border-radius: .5rem; overflow-wrap: anywhere; user-select: all; font-size: 1rem; }
+.simple-wait { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--page); font-size: 1.1rem; }
+
+@media (max-width: 63.99rem) {
+  .simple { flex-direction: column; }
+  .simple-brand { flex: none; flex-direction: row; justify-content: flex-start; gap: .9rem; padding: calc(1rem + env(safe-area-inset-top)) 1.5rem 1rem; text-align: left; font-size: .9rem; }
+  .simple-brand .app-logo { width: 3.5rem; height: 3.5rem; }
+  .simple-brand b { font-size: 1.5rem; }
+  .simple-main { align-items: flex-start; padding-top: 2.25rem; }
+}

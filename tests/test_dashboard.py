@@ -149,6 +149,34 @@ def test_notices_are_the_newest_from_boards_i_can_see(get):
     assert get("barback").get_json()["notices"][0]["title"] == "Bar only"
 
 
+def test_another_company_with_the_same_venue_ids_shares_nothing(get):
+    """Venue and work area ids can match across companies, so the company has to match too."""
+    def note(company, title):
+        Note(scope="venue", author_id="L-x", author_name="Someone", company_id=company, venue_id="V1", title=title,
+             text="", created_at=datetime(2026, 3, 1)).save()
+    note("C1", "Ours")
+    shift()
+    shift(None)
+    shift("sous", status="draft")
+    describe("BOH-EXE-202")  # the rival's role, described by our company and not by theirs
+    rival = get("rival")
+    data = rival.get_json()
+    assert rival.status_code == 200
+    assert to_do(rival) == {"write_job_descriptions": 1}
+    assert (data["working"], data["my_shifts"], data["notices"]) == ([], [], [])
+
+    note("C2", "Theirs")
+    shift("rival", company="C2")
+    shift(None, company="C2")
+    shift(None, company="C2", status="draft", date="2026-03-05")
+    data = get("rival").get_json()
+    assert [n["title"] for n in data["notices"]] == ["Theirs"] and len(data["working"]) == 1
+    ours = get("sous")
+    assert to_do(ours) == {"open_shifts": 1, "draft_shifts": 1, "write_job_descriptions": 1}
+    assert [w["name"] for w in ours.get_json()["working"]] == ["Cook Test"]
+    assert [n["title"] for n in ours.get_json()["notices"]] == ["Ours"]
+
+
 def test_someone_with_no_venue_still_gets_a_dashboard(get):
     data = get("placeless").get_json()
     assert data["working"] is None and data["my_shifts"] == []  # None: they have no roster to see

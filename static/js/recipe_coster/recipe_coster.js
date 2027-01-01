@@ -215,7 +215,13 @@
         throw new Error(data.error || 'Unable to save recipe');
       }
 
-      alert('Recipe saved successfully.');
+      let message = 'Recipe saved successfully.';
+      if (window.RecipePhoto) {
+        await window.RecipePhoto.save(data.recipe_id).catch((error) => {
+          message = `Your recipe is saved, but the photo isn't. ${error.message} You can add it from the recipe's edit page.`;
+        });
+      }
+      alert(message);
       console.info('Recipe saved', { recipe_id: data.recipe_id });
     } catch (error) {
       console.error('Recipe save failed', error);

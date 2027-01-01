@@ -6,6 +6,7 @@ DELETE | `/api/v1/maestro/chats/<chat_id>` | `maestro.delete_chat`
 DELETE | `/api/v1/notes/<note_id>` | `feature_notes.delete_note`
 DELETE | `/api/v1/profiles/<payroll_id>/photo` | `feature_profiles.delete_photo`
 DELETE | `/api/v1/recipes/<recipe_id>/mine` | `feature_recipes.remove_from_mine`
+DELETE | `/api/v1/recipes/<recipe_id>/photo` | `feature_recipes.remove_photo`
 DELETE | `/api/v1/recipes/<recipe_id>/venue` | `feature_recipes.remove_from_venue`
 DELETE | `/api/v1/rostering/shifts/<shift_id>` | `feature_rostering.delete_shift`
 GET | `/` | `main.index`
@@ -101,6 +102,7 @@ GET | `/readyz` | `readiness`
 GET | `/recipes` | `navigation.recipes`
 GET | `/recipes/<recipe_id>` | `recipe.recipe_detail`
 GET | `/recipes/<recipe_id>/edit` | `recipe.recipe_edit`
+GET | `/recipes/photos/<name>` | `recipe.recipe_photo`
 GET | `/recipes/search` | `recipe.recipe_search`
 GET | `/reporting` | `navigation.reporting`
 GET | `/resources` | `navigation.resources`
@@ -218,4 +220,5 @@ PUT | `/api/v1/maestro/access/people/<person_id>` | `maestro.change_person`
 PUT | `/api/v1/notes/<note_id>` | `feature_notes.update_note`
 PUT | `/api/v1/profiles/<payroll_id>/photo` | `feature_profiles.save_photo`
 PUT | `/api/v1/recipes/<recipe_id>` | `feature_recipes.update_recipe`
+PUT | `/api/v1/recipes/<recipe_id>/photo` | `feature_recipes.set_photo`
 PUT | `/api/v1/rostering/shifts/<shift_id>` | `feature_rostering.update_shift`

@@ -12,7 +12,7 @@ def template(name):
     return (ROOT / "templates" / name).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", [*LAYOUTS, "errors/404.html", "errors/500.html"])
+@pytest.mark.parametrize("name", [*LAYOUTS, "base/simple.html"])
 def test_the_theme_is_set_before_the_page_shows(name):
     head = template(name).split("</head>")[0]
     script = re.search(r"<script[^>]*js/ui/theme_pref\.js[^>]*>", head)

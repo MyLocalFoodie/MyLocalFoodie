@@ -103,6 +103,10 @@ Setting | Requirement | Example consumer
 `PASSWORD_POLICY_SPECIAL_CHARS` | Optional override | `app/utils/security/passwordManager_utils.py`
 `PASSWORD_ROTATION_DAYS` | Optional override | `app/utils/security/passwordManager_utils.py`
 `PORT` | Optional override | `run.py`
+`R2_ACCESS_KEY_ID` | Feature-specific | `app/services/photos/photos_services.py`
+`R2_BUCKET` | Feature-specific | `app/services/photos/photos_services.py`
+`R2_ENDPOINT_URL` | Feature-specific | `app/services/photos/photos_services.py`
+`R2_SECRET_ACCESS_KEY` | Feature-specific | `app/services/photos/photos_services.py`
 `RECIPE_GENERATOR_ANTHROPIC_MODEL` | Optional override | `app/services/recipe_generator/recipe_generator_services.py`
 `RECIPE_GENERATOR_OPENAI_MODEL` | Optional override | `app/services/recipe_generator/recipe_generator_services.py`
 `REDIS_CONNECT_TIMEOUT` | Feature-specific | `app/config/redis_langcache/redis_langcache_config.py`

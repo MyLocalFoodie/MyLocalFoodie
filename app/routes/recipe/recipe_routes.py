@@ -15,10 +15,12 @@ Route Structure:
     GET  /recipes/search         -> Recipe search page
     GET  /recipes/<recipe_id>    -> Recipe detail page
     GET  /recipes/<recipe_id>/edit -> Edit page
+    GET  /recipes/photos/<name>  -> A recipe's photo
 """
-from flask import Blueprint, render_template, session, redirect, url_for, abort
+from flask import Blueprint, Response, render_template, session, redirect, url_for, abort
 import logging
 
+from app.services.photos import photos_services as photos
 from app.services.recipes.recipes_services import NotAllowedError, RecipesService, can_view, to_steps
 
 # ============================================================================
@@ -127,6 +129,28 @@ def recipe_edit(recipe_id):
     return render_template(
         'recipe/recipe_edit.html', recipe=service.to_form(recipe), saved=recipe.to_public_dict(),
         is_author=service.is_author(recipe))
+
+
+@recipe_bp.app_context_processor
+def _photos_ready():
+    """Lets pages offer photos only when there's somewhere to keep them."""
+    return {'photos_ready': photos.ready}
+
+
+@recipe_bp.route('/photos/<name>')
+def recipe_photo(name):
+    """A recipe's photo, for anyone signed in. The names can't be guessed, and a new photo gets a new name."""
+    if 'user' not in session:
+        abort(404)
+    try:
+        data = photos.load(name)
+    except photos.PhotoStorageError:
+        return Response(status=503)
+    if data is None:
+        abort(404)
+    response = Response(data, mimetype='image/jpeg')
+    response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+    return response
 
 
 # ============================================================================

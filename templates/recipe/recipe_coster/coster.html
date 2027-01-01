@@ -26,6 +26,9 @@
 {{ script_nonce(attrs='src="' ~ url_for('static', filename='js/components/allergen_search/allergen_search_component.js') ~ '" defer') }}
 
 <!-- Core Scripts (deferred) -->
+{% if photos_ready() %}
+{{ script_nonce(attrs='src="' ~ url_for('static', filename='js/components/recipe_photo.js') ~ '" defer') }}
+{% endif %}
 {{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/ingredients_modal.js') ~ '" defer') }}
 {{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/instructions_modal.js') ~ '" defer') }}
 {{ script_nonce(attrs='src="' ~ url_for('static', filename='js/recipe_coster/recipe_coster.js') ~ '" defer') }}
@@ -106,14 +109,19 @@
     >
       <i class="fas fa-list icon-main" aria-hidden="true"></i> Add steps
     </button>
-    <button
-      type="button"
-      id="addrecipeImage"
-      class="coster-button button-plain"
-      aria-label="Add Image"
-    >
-      <i class="fas fa-image icon-main" aria-hidden="true"></i> Add image
-    </button>
+    {% if photos_ready() %}
+    <div data-photo>
+      <canvas data-photo-new class="recipe-photo" role="img" aria-label="The photo you chose" hidden></canvas>
+      <input type="file" accept="image/*" data-photo-file hidden>
+      <div class="photo-buttons">
+        <button type="button" class="coster-button button-plain" data-photo-choose>
+          <i class="fas fa-image icon-main" aria-hidden="true"></i> <span data-photo-label>Add photo</span>
+        </button>
+        <button type="button" data-photo-remove class="coster-button button-plain" hidden>Remove photo</button>
+      </div>
+      <p data-photo-message class="photo-message" role="status"></p>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Recipe Details -->
