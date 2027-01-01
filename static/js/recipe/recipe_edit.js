@@ -105,6 +105,12 @@
         const data = await response.json().catch(() => null);
         throw new Error((data && data.error) || 'Something went wrong. Reload the page and try again.');
       }
+      recipe.version = (await response.json()).version;
+      if (window.RecipePhoto) {
+        await window.RecipePhoto.save(recipe.recipe_id, recipe.version).catch((e) => {
+          throw new Error(`Your other changes are saved, but the photo isn't. ${e.message}`);
+        });
+      }
       window.location.assign(`/recipes/${encodeURIComponent(recipe.recipe_id)}`);
     } catch (e) {
       showError(e instanceof TypeError

@@ -16,6 +16,20 @@
     </p>
   </div>
 
+  {% if photos_ready() %}
+  <div class="{{ cards.card }}" data-photo>
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Photo</h2>
+    <img data-photo-saved class="recipe-photo" alt="The recipe's photo"{% if saved.img_url %} src="{{ saved.img_url }}"{% else %} hidden{% endif %}>
+    <canvas data-photo-new class="recipe-photo" role="img" aria-label="The photo you chose" hidden></canvas>
+    <input type="file" accept="image/*" data-photo-file hidden>
+    <div class="photo-buttons">
+      <button type="button" data-photo-choose class="px-4 py-2 button-plain rounded-lg"><span data-photo-label>{{ "Change photo" if saved.img_url else "Add photo" }}</span></button>
+      <button type="button" data-photo-remove class="px-4 py-2 button-plain rounded-lg"{% if not saved.img_url %} hidden{% endif %}>Remove photo</button>
+    </div>
+    <p data-photo-message class="photo-message" role="status"></p>
+  </div>
+  {% endif %}
+
   <div class="{{ cards.card }}">
     <h2 class="text-xl font-semibold text-gray-900 mb-4">Recipe Details</h2>
     <div class="space-y-4">
@@ -145,5 +159,8 @@
 <div class="fixed bottom-4 right-4 z-50" role="alert" id="recipe-error"></div>
 <script type="application/json" id="recipe-data" nonce="{{ csp_nonce() }}">{{ recipe|tojson }}</script>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/components/tags/_tags_search.js') }}" defer></script>
+{% if photos_ready() %}
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/components/recipe_photo.js') }}" defer></script>
+{% endif %}
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/recipe/recipe_edit.js') }}" defer></script>
 {% endblock %}

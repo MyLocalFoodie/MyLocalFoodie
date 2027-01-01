@@ -2,9 +2,8 @@
   "date": "2027-01-01",
   "design_refresh": {
     "palette": "light stone menu, purple for actions and selected items, amber only for warnings, white page",
-    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout; sign-in, password and error pages",
+    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout; sign-in, password and error pages; recipe photos (waiting for the R2 settings on Render)",
     "next": [
-      "recipe photos",
       "remaining pages"
     ],
     "not_in_new_look": [],

@@ -92,3 +92,10 @@ html:not(.dark) :is(.panel, .bg-white:is(.shadow, .shadow-sm, .shadow-md), .reso
 /* Links inside sentences */
 main p a:not([class]) { color: #7e22ce; text-decoration: underline; }
 .dark main p a:not([class]) { color: #d8b4fe; }
+
+/* A recipe's photo (static/js/components/recipe_photo.js) */
+.recipe-photo { display: block; max-width: 100%; max-height: 18rem; margin: 0 auto .75rem; border-radius: .5rem; }
+.photo-buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
+.photo-buttons > * { flex: 1; min-height: 2.75rem; padding-inline: .5rem; white-space: nowrap; }
+:is(.recipe-photo, .photo-buttons > *)[hidden] { display: none; }
+.photo-message:not(:empty) { margin-top: .6rem; font-size: .925rem; }

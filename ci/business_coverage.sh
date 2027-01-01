@@ -8,6 +8,7 @@ for file in \
     app/services/payslips/payslips_services.py \
     app/services/rostering/rostering_services.py \
     app/services/recipes/recipes_services.py \
+    app/services/photos/photos_services.py \
     app/services/profiles/profiles_services.py \
     app/services/maestro/maestro_access_services.py \
     app/services/maestro/maestro_services.py
