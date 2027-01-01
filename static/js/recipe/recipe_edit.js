@@ -106,6 +106,8 @@
         throw new Error((data && data.error) || 'Something went wrong. Reload the page and try again.');
       }
       recipe.version = (await response.json()).version;
+      // If the photo fails, they can save again: rows now match the ingredients as just saved
+      Array.from(ingredients.children).forEach((row, i) => { row.dataset.row = i; });
       if (window.RecipePhoto) {
         await window.RecipePhoto.save(recipe.recipe_id, recipe.version).catch((e) => {
           throw new Error(`Your other changes are saved, but the photo isn't. ${e.message}`);
