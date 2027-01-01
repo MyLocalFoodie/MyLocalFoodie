@@ -22,7 +22,8 @@ def test_the_theme_is_set_before_the_page_shows(name):
 
 @pytest.mark.parametrize("name", LAYOUTS)
 def test_every_layout_has_one_switch(name):
-    assert template(name).count("components/_theme_toggle.html") == 1
+    assert template(name).count("components/_app_header.html") == 1
+    assert template("components/_app_header.html").count("components/_theme_toggle.html") == 1
 
 
 @pytest.mark.parametrize("name", ["tailwind.css", "output.css", "dark_page.css"])

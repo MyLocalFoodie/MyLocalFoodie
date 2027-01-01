@@ -1,0 +1,12 @@
+{# The bar above every page. app_shell.js keeps the greeting and time current. #}
+{% set user = session.get('user') or {} %}
+<header class="app-header">
+  <span class="app-logo"></span>
+  <div>
+    <h1 id="welcome-message" data-name="{{ user.get('preferred_name') or user.get('first_name') or display_name or 'User' }}">
+      {{- (time_based_greeting or 'Hello')|capitalize }}, {{ user.get('preferred_name') or user.get('first_name') or display_name or 'User' -}}
+    </h1>
+    <p>{{ user.get('venue_name') or 'Your Venue' }} <span id="current-time">{{ current_time }}</span></p>
+  </div>
+  {% include "components/_theme_toggle.html" %}
+</header>

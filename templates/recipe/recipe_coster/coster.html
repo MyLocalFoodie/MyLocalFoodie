@@ -42,8 +42,7 @@
   #costing .schema-hidden { display: none; }
 
   /* Left panel logo + header: constrain and prevent overflow */
-  .lr-logo-wrap { display:flex; align-items:center; overflow:hidden; margin-bottom:1.5rem; }
-  .lr-logo      { width:3.5rem; height:3.5rem; max-width:3.5rem; max-height:3.5rem; margin-right:.5rem; flex-shrink:0; }
+  .lr-logo-wrap { display:flex; align-items:center; gap:.5rem; overflow:hidden; margin-bottom:1.5rem; }
   .lr-title     { font-weight:600; font-size:1.125rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#1f2937; }
 
   /* Ensure left panel scrolls if content grows */
@@ -119,11 +118,7 @@
 <div class="space-y-6 left-panel-scroll">
   <!-- Logo / Brand -->
   <div class="lr-logo-wrap">
-    <img
-      alt="Le Repertoire Logo"
-      class="lr-logo"
-      src="{{ url_for('static', filename='img/black-logo.png') }}"
-    >
+    <span class="app-logo"></span>
     <h2 class="lr-title">Recipe Coster</h2>
   </div>
 

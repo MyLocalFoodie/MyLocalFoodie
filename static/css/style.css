@@ -12,7 +12,7 @@
 :root {
     --bs-primary: #ff6900;
     --bs-secondary: #f1f3f4;
-    --bs-bodyfont: "Roboto", sans-serif;
+    --bs-bodyfont: 'Inter', system-ui, sans-serif;
     --bs-secondaryfont: "Oswald-Medium", sans-serif;
 }
 
@@ -200,7 +200,7 @@ body {
 
 /* HEADINGS (kept) */
 h1, h2 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Source Serif 4', Georgia, serif;
     color: #111827;
 }
 

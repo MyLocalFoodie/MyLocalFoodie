@@ -44,9 +44,12 @@ def check_account(browser):
             visible("[name=user_id]").send_keys(payroll.replace("-", ""))
             visible("#password").send_keys(password)
             visible(".login-btn").click()
-            visible("#drawer-open").click()
-            visible("#settings-toggle").click()
-            visible("#settings-menu a[href='/settings/security']").click()
+            menu = ".app-menu-side"
+            if not browser.find_element(By.CSS_SELECTOR, menu).is_displayed():
+                visible("#drawer-open").click()
+                menu = "#drawer"
+            visible(f"{menu} summary").click()
+            visible(f"{menu} a[href='/settings/security']").click()
             code = submit(password, "Change1!" + secrets.token_hex(12))
             assert len(code) == 43
             visible("main a").click()

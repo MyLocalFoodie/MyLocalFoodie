@@ -1,5 +1,17 @@
 /* Centralized font-face declarations (no Jinja; static URLs) */
 @font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('/static/fonts/SourceSerif4.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Analogist';
   src: url('/static/fonts/Analogist.ttf') format('truetype');
   font-display: swap;
