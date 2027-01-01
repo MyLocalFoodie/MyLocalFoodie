@@ -13,7 +13,7 @@
   const agents = new Map([...$('list').querySelectorAll('[data-agent]')].map((link) => [link.dataset.agent, {
     name: link.querySelector('strong').textContent, summary: link.querySelector('span').textContent, row: link.parentElement,
   }]));
-  const narrow = window.matchMedia('(max-width: 63.99rem)'); // same width as maestro.css
+  const narrow = window.matchMedia('(max-width: 79.99rem)'); // same width as maestro.css
   const EXAMPLES = {
     general: ['What should I check before opening for the day?', 'How do I handle a complaint about slow service?', 'Help me plan a quiet Tuesday night'],
     'cuisine-pro': ['Cost a mushroom risotto for 40 people', 'What can I use instead of crème fraîche?', 'How long can cooked rice stay in the fridge?'],
@@ -393,7 +393,6 @@
     route();
   });
   window.addEventListener('hashchange', route);
-  $('app-menu').addEventListener('click', () => { showSide(false); document.getElementById('drawer-open').click(); });
   $('side-open').addEventListener('click', () => showSide(true));
   $('side-close').addEventListener('click', () => showSide(false));
   $('scrim').addEventListener('click', () => showSide(false));

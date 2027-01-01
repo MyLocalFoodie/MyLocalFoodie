@@ -33,7 +33,7 @@ def test_every_maestro_control_the_script_uses_is_on_the_page():
     names |= set(re.findall(r"'(\w+)'", re.search(r"VIEWS = (\[[^\]]+\])", script).group(1)))
     assert {"side", "main", "scrim", "start", "agents", "agent", "messages"} <= names
     assert not [name for name in names if f'id="maestro-{name}"' not in page]
-    assert 'id="drawer-open"' in (ROOT / "templates/base/main.html").read_text(encoding="utf-8")
+    assert 'id="drawer-open"' in (ROOT / "templates/components/_app_menu.html").read_text(encoding="utf-8")
 
 
 def test_every_agent_has_example_questions():

@@ -1,0 +1,108 @@
+{# The app's one menu. Wide screens: always beside the page. Phones and tablets: a bottom bar, whose More button
+   slides in the whole menu. Styles are in css/app_shell.css and behaviour is in js/ui/app_shell.js. #}
+{% set icons = {
+  'home': 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  'chat': 'M4 5h16v11H9l-5 4z',
+  'book': 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
+  'menu': 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+  'cart': 'M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01',
+  'leaf': 'M5 19C5 9 11 5 20 4c0 10-5 15-13 14M5 21c2-6 5-9 9-11',
+  'cal': 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  'people': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.500M18 14a6.5 6.5 0 0 1 3.5 6',
+  'pay': 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  'job': 'M4 8h16v12H4zM9 8V4h6v4M4 13h16',
+  'chart': 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  'folder': 'M3 6h7l2 3h9v11H3z',
+  'flag': 'M5 21V4h13l-3 4 3 4H5',
+  'note': 'M5 4h14v11l-5 5H5zM14 20v-5h5',
+  'google': 'M20 12h-8M20 12a8 8 0 1 1-2.5-5.8',
+  'gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M18.4 5.600l-2.1 2.100M7.7 16.300l-2.1 2.1',
+  'more': 'M4 7h16M4 12h16M4 17h16',
+  'x': 'M6 6l12 12M18 6L6 18',
+  'list': 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
+} %}
+{# Each page is listed once: label, icon, address, then other addresses that belong to it. #}
+{% set menu = [
+  ('', [
+    ('Dashboard', 'home', url_for_safe('auth_bp.dashboard', 'navigation.home'), ['/home']),
+    ('Maestro', 'chat', url_for('navigation.maestro_chat'), ['/maestro']),
+  ]),
+  ('Kitchen', [
+    ('Recipes', 'book', url_for('navigation.recipes'), ['/menu-dev/recipe-search', '/menu-dev/recipe-generator', '/menu-dev/recipe-coster']),
+    ('Menu development', 'menu', url_for('navigation.menu_development'), ['/menu-dev']),
+    ('Ordering', 'cart', url_for('navigation.ordering'), []),
+    ('Allergens', 'leaf', url_for('navigation.allergen_database'), []),
+  ]),
+  ('Team', [
+    ('Rosters', 'cal', url_for('navigation.rosters'), []),
+    ('Staff', 'people', url_for('navigation.staff'), []),
+    ('Staff directory', 'list', url_for('navigation.staff_directory'), ['/directory']),
+    ('Payslips', 'pay', url_for('navigation.payslips'), []),
+    ('Job descriptions', 'job', url_for('navigation.job_descriptions'), []),
+  ]),
+  ('Business', [
+    ('Reporting', 'chart', url_for('navigation.reporting'), []),
+    ('Resources', 'folder', url_for('navigation.resources'), []),
+    ('Onboarding', 'flag', url_for('navigation.onboarding'), []),
+    ('Notes', 'note', url_for('navigation.notes'), []),
+    ('Google', 'google', url_for('navigation.google'), []),
+  ]),
+] %}
+{# The longest address that starts this page's address is the page you're on #}
+{% set here = namespace(label='', length=0) %}
+{% for _, links in menu %}{% for label, _, href, others in links %}{% for start in [href] + others %}
+  {% if (request.path ~ '/').startswith(start.rstrip('/') ~ ('' if start == '/maestro' else '/')) and start|length > here.length %}
+    {% set here.label = label %}{% set here.length = start|length %}
+  {% endif %}
+{% endfor %}{% endfor %}{% endfor %}
+{% set user = session.get('user') or {} %}
+{% set name = user.get('preferred_name') or user.get('first_name') or 'User' %}
+
+{% macro icon(key) %}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ icons[key] }}"/></svg>{% endmacro %}
+
+{% macro link(label, key, href, page=None) %}
+<a href="{{ href }}" class="app-menu-link"{{ ' aria-current="page"'|safe if here.label == (page or label) }}>{{ icon(key) }}{{ label }}</a>
+{% endmacro %}
+
+{% macro brand() %}
+<p class="app-menu-brand"><span class="app-logo"></span><span><b>Le Répertoire</b>{{ user.get('venue_name') or 'Your Venue' }}</span></p>
+{% endmacro %}
+
+{% macro all_links() %}
+<div class="app-menu-links">
+  {% for group, links in menu %}
+  <div>{% if group %}<p>{{ group }}</p>{% endif %}
+    {% for label, key, href, _ in links %}{{ link(label, key, href) }}{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<details class="app-menu-account">
+  <summary><span class="app-menu-initial" aria-hidden="true">{{ name[0]|upper }}</span><span>{{ name }}<small>Settings, log out</small></span>{{ icon('gear') }}</summary>
+  <a href="{{ url_for('navigation.settings_profile') }}">Profile</a>
+  <a href="{{ url_for('navigation.settings_preferences') }}">Preferences</a>
+  <a href="{{ url_for('navigation.settings_security') }}">Security</a>
+  <a href="{{ url_for_safe('auth_bp.logout', 'menu_dev.dashboard') }}">Log out</a>
+</details>
+{% endmacro %}
+
+<a class="app-skip" href="#app">Skip to page</a>
+
+<nav class="app-menu-side" aria-label="Main menu">
+  {{ brand() }}
+  {{ all_links() }}
+</nav>
+
+<nav class="app-menu-bar" aria-label="Quick menu">
+  {{ link('Home', 'home', menu[0][1][0][2], 'Dashboard') }}
+  {{ link('Recipes', 'book', url_for('navigation.recipes')) }}
+  {{ link('Rosters', 'cal', url_for('navigation.rosters')) }}
+  {{ link('Maestro', 'chat', url_for('navigation.maestro_chat')) }}
+  <button type="button" id="drawer-open" aria-haspopup="dialog" aria-controls="drawer">{{ icon('more') }}More</button>
+</nav>
+
+<dialog id="drawer" aria-label="Menu">
+  <nav class="app-menu-drawer" aria-label="Main menu">
+    <div class="app-menu-top">{{ brand() }}<button type="button" id="drawer-close" aria-label="Close menu">{{ icon('x') }}</button></div>
+    {{ all_links() }}
+  </nav>
+</dialog>

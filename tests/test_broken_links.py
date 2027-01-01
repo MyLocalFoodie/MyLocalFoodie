@@ -48,9 +48,10 @@ def test_no_inline_event_handlers():
 
 
 def test_home_menu_links_work(client):
-    html = client.get("/home").get_data(as_text=True)
+    # The menu leads straight to most pages; the generator and suppliers are one step further in
+    html = "".join(client.get(page).get_data(as_text=True) for page in ("/home", "/recipes", "/resources"))
     assert 'href="#"' not in html
-    links = set(re.findall(r'<a\s+href="(/[^"#]*)"', html))
+    links = set(re.findall(r'<a\s[^>]*?href="(/[^"#]*)"', html))
     assert {"/allergen-database", "/staff/directory", "/menu-dev/recipe-generator",
             "/resources/suppliers/"} <= links
     broken = {u: client.get(u).status_code for u in links if "logout" not in u}

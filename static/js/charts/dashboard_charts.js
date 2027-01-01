@@ -18,7 +18,7 @@ const CHART_COLORS = {
 };
 
 const CHART_DEFAULTS = {
-    fontFamily: "'Roboto', sans-serif",
+    fontFamily: "'Inter', sans-serif",
     fontSize: 12,
     padding: 16,
     responsive: true,
