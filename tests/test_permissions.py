@@ -1,7 +1,7 @@
 """The permissions table: what each role can do, and how far it reaches."""
 import pytest
 
-from app.modules.auth import DEPARTMENTS, PERMISSIONS, Access
+from app.modules.auth import COMPANY, DEPARTMENT, DEPARTMENTS, PERMISSIONS, VENUE, WORK_AREA, Access
 from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 
 ROLES = {role["role_id"]: role["role"] for levels in load_role_mappings().values() for roles in levels.values() for role in roles}
@@ -17,7 +17,11 @@ def access(role_id):
     ("ADM-MGT-101", "BOH FOH GSH ADM", "BOH FOH GSH ADM", True),  # Finance Manager
     ("FOH-EXE-307", "BOH FOH GSH ADM", "BOH FOH GSH ADM", False),  # Venue Manager
     ("BOH-EXE-201", "BOH", "BOH", True),  # Group Executive Chef
-    ("BOH-EXE-202", "BOH", "BOH", False),  # Executive Chef
+    ("BOH-EXE-202", "BOH", "BOH", True),  # Executive Chef
+    ("BOH-EXE-203", "BOH", "BOH", True),  # Executive Sous Chef
+    ("BOH-EXE-204", "BOH", "BOH", True),  # Executive Sous Chef Banquets
+    ("BOH-EXE-205", "BOH", "BOH", False),  # Chef de Cuisine Banquets
+    ("BOH-EXE-206", "BOH", "BOH", False),  # Chef de Cuisine
     ("BOH-EXE-207", "BOH", "BOH", False),  # Head Chef
     ("BOH-SRM-202", "BOH", "BOH", False),  # Sous Chef
     ("BOH-MGT-201", "BOH", "", False),  # Junior Sous Chef
@@ -64,3 +68,42 @@ def test_every_rule_is_for_a_role_or_level_that_exists():
 
 def test_restaurant_manager_is_one_role():
     assert [role_id for role_id, name in ROLES.items() if name == "Restaurant Manager"] == ["FOH-SRM-303"]
+
+
+@pytest.mark.parametrize("permission, reach", [  # department doesn't matter for these
+    ("rosters.see", {"EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE}),
+    ("rosters.change", {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA}),
+    ("notices.see", {"EXE": COMPANY, "SRM": VENUE}),
+    ("notices.post_to_venue", {"EXE": COMPANY, "SRM": VENUE}),
+    ("notices.post_to_work_area", {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA}),
+    ("recipes.edit", {"EXE": DEPARTMENT, "SRM": DEPARTMENT, "MGT": WORK_AREA, "DPM": WORK_AREA}),
+    ("recipes.remove_from_venue", {"EXE": DEPARTMENT, "SRM": DEPARTMENT}),
+    ("staff.see", {"EXE": COMPANY, "SRM": COMPANY}),
+    ("staff.see_pay", {"EXE": COMPANY}),
+    ("staff.change", {"EXE": COMPANY, "SRM": COMPANY}),
+    ("maestro.manage", {"EXE": COMPANY, "SRM": VENUE, "MGT": VENUE}),
+    ("maestro.change_budget", {"EXE": COMPANY, "SRM": VENUE}),
+    ("calendars.change_venue", {"EXE": VENUE, "SRM": VENUE}),
+])
+def test_what_each_level_can_do(permission, reach):
+    for role_id in ROLES:
+        who = access(role_id)
+        assert who.scope(permission) == reach.get(who.level), role_id
+
+
+def test_payslips_job_descriptions_and_calendars_have_named_roles():
+    can = lambda permission: {r for r in ROLES if access(r).can(permission)}  # noqa: E731
+    level = lambda *levels: {r for r in ROLES if r.split("-")[1] in levels}  # noqa: E731
+    assert can("payslips.issue") == level("EXE") | {
+        "ADM-SRM-101", "ADM-MGT-101", "ADM-DPM-101", "ADM-DPM-108", "ADM-EMP-104"}
+    assert can("job_descriptions.write") == level("EXE", "SRM", "MGT") | {"ADM-DPM-106"}
+    assert {r for r in ROLES if access(r).scope("job_descriptions.write") == COMPANY} == level("EXE") | {
+        "ADM-SRM-104", "ADM-MGT-106", "ADM-DPM-106"}
+    assert can("calendars.change_company") == {r for r in ROLES if r.startswith(("ADM-EXE", "ADM-SRM"))}
+    assert can("calendars.change_work_area") == level("EXE", "SRM", "MGT") - {r for r in ROLES if r.startswith("FOH-MGT")}
+
+
+def test_ranks_go_up_the_ladder():
+    ladder = [access(role_id) for role_id in ("BOH-EMP-201", "BOH-SDM-201", "BOH-DPM-201", "BOH-MGT-201", "BOH-SRM-202", "BOH-EXE-207")]
+    assert [who.rank for who in ladder] == [0, 1, 2, 3, 4, 5]
+    assert ladder[3].outranks(ladder[2]) and not ladder[3].outranks(ladder[3]) and access(None).rank == 0

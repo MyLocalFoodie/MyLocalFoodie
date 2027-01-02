@@ -4,7 +4,7 @@
 
   const $ = (id) => document.getElementById(id);
   const { money, label } = window.Takings;
-  const { figures, byArea, percent, weekName, SHORT } = window.Costs;
+  const { figures, byArea, percent, unsplitNote, weekName, SHORT } = window.Costs;
   const { today, el, fill, api, say, sayNotLoaded, run, button, leftOut } = window.pageTools($('costs'), $('costs-message'), '/api/v1/costs');
   const COVERS = { 1: 'That day', 7: 'The week up to it', 14: 'The two weeks up to it' };
   const FEW = 10;
@@ -213,9 +213,12 @@
   }
 
   function weekRow(week, area) {
+    const { name, amount, days, unsplit } = week.sales[area];
+    let note = `${week.finished ? '' : 'So far, '}${money2(amount || 0)} ${name}${week.finished && days < 7 ? `, ${days} of 7 days` : ''}`;
+    if (unsplit) note = unsplitNote(week.sales[area]);
+    else if (amount === null) note = `No ${name} entered`;
     return el('tr', null,
-      el('th', { scope: 'row' }, weekName(week), el('small', null, week.takings === null ? 'No takings entered'
-        : `${week.finished ? '' : 'So far, '}${money2(week.takings)} without ${data.tax}${week.finished && week.takings_days < 7 ? `, ${week.takings_days} of 7 days` : ''}`)),
+      el('th', { scope: 'row' }, weekName(week), el('small', null, note)),
       week.costs.filter((cost) => cost.area === area).map((cost) => {
         const over = week.finished && cost.over > 0;
         return el('td', { className: over ? 'costs-over' : '', title: over ? 'Over target' : null },

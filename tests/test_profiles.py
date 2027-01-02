@@ -164,3 +164,29 @@ def test_pages(api):
     assert 'data-payroll-id="me"' in api("cook", path="/settings/profile", base="").text
     assert 'data-payroll-id="cook"' in api("senior", path="/employee/cook/edit", base="").text
     assert api(None, path="/employee/cook/edit", base="").status_code == 302
+
+
+def test_only_group_executives_choose_the_other_venues_someone_leads(api, db):
+    places = {"headchef": ("BOH-EXE-207", "V1"), "execchef": ("BOH-EXE-202", "V1"), "ceo": ("ADM-EXE-101", "V1"),
+              "waiter": ("FOH-EMP-304", "V2"), "third": ("FOH-EMP-304", "V3"), "elsewhere": ("FOH-EMP-304", "V9")}
+    for who, (role_id, venue) in places.items():
+        company = "C2" if who == "elsewhere" else "C1"
+        record = person(who, "EXE", company=company, role_id=role_id, venue_id=venue)
+        db.business_users.insert_one({**record, "venue_name": venue})
+        db.employee.insert_one({**record, "venue_name": venue})
+
+    save = lambda who, target, venues: api(who, "PATCH", f"/{target}", json={"other_venue_ids": venues})  # noqa: E731
+    saved = save("ceo", "headchef", ["V2", "V1"])  # their main venue isn't another one
+    assert saved.status_code == 200 and saved.get_json()["other_venues"] == [{"id": "V2", "name": "V2"}]
+    assert [v["id"] for v in saved.get_json()["venue_choices"]] == ["V2", "V3"]
+    assert db.business_users.find_one({"payroll_id": "headchef"})["other_venue_ids"] == ["V2"]
+
+    assert save("headchef", "headchef", ["V3"]).status_code == 403
+    assert save("execchef", "headchef", ["V3"]).status_code == 403
+    assert save("ceo", "execchef", ["V2"]).status_code == 403  # already sees every venue
+    assert save("ceo", "waiter", ["V1"]).status_code == 403  # doesn't lead one
+    for wrong in (["V9"], ["nowhere"], "V2", [1], None):
+        assert save("ceo", "headchef", wrong).status_code == 400
+    seen = api("headchef").get_json()
+    assert seen["can_set_venues"] is False and seen["venue_choices"] == [] and len(seen["other_venues"]) == 1
+    assert save("ceo", "headchef", []).get_json()["other_venues"] == []

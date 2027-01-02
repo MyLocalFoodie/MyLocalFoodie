@@ -7,17 +7,20 @@ Staff profiles: seeing and changing people's details and photos.
 | Executive and senior management | change for lower levels, see for everyone else in the company |  |
 | Everyone else                   | nobody else's             | nobody else's                     |
 
-Roles, venues and pay aren't changed here, because they decide access and wages.
+Who can do this is in app/modules/auth/permissions_system_module.py. Group executives also choose which other venues someone leads, such as a Head Chef at two of them.
+That person then sees takings and costs at each one, as far as their role allows.
+
+Roles, main venues and pay aren't changed here, because they decide access and wages.
 """
 from __future__ import annotations
 
 from app.clock import utc_naive
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from bson.binary import Binary
 
-from app.services.staff_directory.directory_services import COMPANY_WIDE_TIERS, get_role_tier
+from app.modules.auth import Access
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 from app.utils.onboarding.phoneNumber_validator_utils import normalize_aus_phone_number
 
@@ -29,8 +32,6 @@ PHOTOS_COLLECTION = "staff_photos"
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
 PHOTO_TYPES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png"}
 
-# Role levels from lowest to highest. Any other level ranks as an employee.
-RANKS = {"SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
 EMPLOYMENT_TYPES = ("full time", "part time", "casual")
 
 # field -> (label, shortest, longest), as the staff models require
@@ -47,7 +48,7 @@ RECORD_FIELDS = {"first_name", "last_name", "date_of_birth", "hired_date", "empl
 IN_EMPLOYMENT = {"hired_date", "employment_type"}
 
 STORED_FIELDS = {
-    "_id": 0, "payroll_id": 1, "company_id": 1, "role_id": 1, "role_name": 1, "venue_name": 1,
+    "_id": 0, "payroll_id": 1, "company_id": 1, "role_id": 1, "role_name": 1, "venue_id": 1, "venue_name": 1, "other_venue_ids": 1,
     "work_area_name": 1, "work_email": 1, "first_name": 1, "last_name": 1, "preferred_name": 1,
     "date_of_birth": 1, "address": 1, "suburb": 1, "state": 1, "post_code": 1, "personal_contact": 1,
     "next_of_kin": 1, "employment_details.hired_date": 1, "employment_details.employment_type": 1,
@@ -56,10 +57,6 @@ STORED_FIELDS = {
 
 class NotAllowedError(Exception):
     """The signed-in user may not do this."""
-
-
-def _rank(person: Dict[str, Any]) -> int:
-    return RANKS.get(((person.get("role_id") or "").split("-") + [""])[1], 0)
 
 
 def _text(value: Any, label: str, shortest: int, longest: int) -> str:
@@ -103,6 +100,7 @@ class ProfilesService:
         if not viewer or not viewer.get("company_id"):
             raise NotAllowedError("Your account isn't linked to an active staff record")
         self.viewer = viewer
+        self.access = Access(viewer)
 
     # ----- Reading -----
     def get_profile(self, payroll_id: Optional[str] = None) -> Dict[str, Any]:
@@ -121,16 +119,18 @@ class ProfilesService:
         person = self._find(payroll_id)
         if not isinstance(data, dict) or not data:
             raise ValueError("There's nothing to save")
-        if set(data) - CONTACT_FIELDS - RECORD_FIELDS:
+        if set(data) - CONTACT_FIELDS - RECORD_FIELDS - {"other_venue_ids"}:
             raise ValueError("Some of those details can't be changed here")
         if (data.keys() & CONTACT_FIELDS and not self._can_edit_contact(person)) or (
                 data.keys() & RECORD_FIELDS and not self._can_edit_record(person)):
             raise NotAllowedError("You can't change those details")
+        if "other_venue_ids" in data and not self._can_set_venues(person):
+            raise NotAllowedError("You can't change which venues this person leads")
 
         changes = {}
         for field, value in data.items():
             path = f"employment_details.{field}" if field in IN_EMPLOYMENT else field
-            changes[path] = self._clean(field, value)
+            changes[path] = self._other_venues(person, value) if field == "other_venue_ids" else self._clean(field, value)
         if data.keys() & IN_EMPLOYMENT and not isinstance(person.get("employment_details"), dict):
             raise ValueError("This person has no employment record to change")
 
@@ -167,8 +167,7 @@ class ProfilesService:
     # ----- Rules -----
     def _find(self, payroll_id: Optional[str]) -> Dict[str, Any]:
         payroll_id = payroll_id or self.viewer["payroll_id"]
-        if payroll_id != self.viewer["payroll_id"] and (
-                get_role_tier(self.viewer.get("role_id")) not in COMPANY_WIDE_TIERS):
+        if payroll_id != self.viewer["payroll_id"] and not self.access.can("staff.see"):
             raise NotAllowedError("You can only see your own profile")
         return self._load(payroll_id)
 
@@ -183,15 +182,31 @@ class ProfilesService:
         return person["payroll_id"] == self.viewer["payroll_id"]
 
     def _is_above(self, person: Dict[str, Any]) -> bool:
-        return (get_role_tier(self.viewer.get("role_id")) in COMPANY_WIDE_TIERS
-                and _rank(self.viewer) > _rank(person))
+        return self.access.can("staff.change") and self.access.outranks(Access(person))
 
     def _can_edit_contact(self, person: Dict[str, Any]) -> bool:
         return self._is_self(person) or self._is_above(person)
 
     def _can_edit_record(self, person: Dict[str, Any]) -> bool:
         # Nobody ranks above an executive, so they keep their own record up to date
-        return self._is_above(person) or (self._is_self(person) and _rank(person) == RANKS["EXE"])
+        return self._is_above(person) or (self._is_self(person) and self.access.can("staff.change_own_record"))
+
+    def _can_set_venues(self, person: Dict[str, Any]) -> bool:
+        """Only for people whose role is about the venues they lead."""
+        theirs = Access(person)
+        return (self.access.can("staff.set_venues") and bool(person.get("venue_id"))
+                and theirs.can("takings.see") and not theirs.whole_company("takings.see"))
+
+    def _company_venues(self) -> Dict[str, str]:
+        people = self.db[USERS_COLLECTION].find(
+            {"company_id": self.viewer["company_id"], "venue_id": {"$nin": [None, ""]}}, {"venue_id": 1, "venue_name": 1})
+        return dict(sorted({p["venue_id"]: p.get("venue_name") or p["venue_id"] for p in people}.items(), key=lambda v: v[1].lower()))
+
+    def _other_venues(self, person: Dict[str, Any], chosen: Any) -> List[str]:
+        venues = self._company_venues()
+        if not isinstance(chosen, list) or not all(isinstance(v, str) and v in venues for v in chosen):
+            raise ValueError("Choose from your company's venues")
+        return sorted(set(chosen) - {person["venue_id"]})
 
     # ----- Helpers -----
     @staticmethod
@@ -221,6 +236,16 @@ class ProfilesService:
             raise ValueError("Choose full time, part time or casual")
         return value
 
+    def _venue_details(self, person: Dict[str, Any]) -> Dict[str, Any]:
+        others = person.get("other_venue_ids") or []
+        can_set = self._can_set_venues(person)
+        names = self._company_venues() if others or can_set else {}
+        return {
+            "other_venues": [{"id": v, "name": names[v]} for v in others if v in names],
+            "can_set_venues": can_set,
+            "venue_choices": [{"id": v, "name": name} for v, name in names.items() if v != person.get("venue_id")] if can_set else [],
+        }
+
     def _to_dict(self, person: Dict[str, Any]) -> Dict[str, Any]:
         job = person.get("employment_details") or {}
         kin = person.get("next_of_kin") or {}
@@ -239,6 +264,7 @@ class ProfilesService:
             "employment_type": (job.get("employment_type") or "").lower().replace("-", " "),
             # Changes with each new photo, so the page shows the latest one
             "photo": int(photo["updated_at"].timestamp() * 1000) if photo else None,
+            **self._venue_details(person),
             "is_self": self._is_self(person),
             "can_edit_contact": self._can_edit_contact(person),
             "can_edit_record": self._can_edit_record(person),

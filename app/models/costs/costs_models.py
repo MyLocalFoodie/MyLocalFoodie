@@ -1,4 +1,4 @@
-"""What a venue spent, and the share of takings it aims to spend."""
+"""What a venue spent, and the share of sales it aims to spend."""
 from __future__ import annotations
 
 import mongoengine as me
@@ -35,7 +35,7 @@ class Cost(me.Document):
 
 
 class CostTargets(me.Document):
-    """A venue's targets, in tenths of a percent of takings without tax."""
+    """A venue's targets, in tenths of a percent of its sales without tax."""
     company_id = me.StringField(required=True)
     venue_id = me.StringField(required=True)
     targets = me.DictField()  # a type and work area, such as "food" or "wages_BOH": tenths of a percent

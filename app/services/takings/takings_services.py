@@ -2,7 +2,10 @@
 Takings: what a venue took each day, who can see it, and where it comes from.
 
 Who can see them is in app/modules/auth/permissions_system_module.py: managers see and
-enter takings for their own venue, and group and finance roles for every venue.
+enter takings for the venues they lead, and group and finance roles for every venue.
+
+A day can be split into food and drink sales, which costs are measured against. What's left of
+the total is anything else, such as room hire.
 
 Days are entered by hand, read from a spreadsheet, or read from a linked till. A till
 never replaces a day that someone entered. Nothing is estimated or filled in.
@@ -115,10 +118,14 @@ class VenueFigures:
 
     def _venues(self) -> Dict[str, str]:
         """The venues the viewer can see, by name."""
+        found: Dict[str, Any] = {"$nin": [None, ""]}
         if not self.whole_company:
-            return {self.viewer["venue_id"]: self.viewer.get("venue_name") or self.viewer["venue_id"]}
+            others = self.viewer.get("other_venue_ids") or []
+            if not others:
+                return {self.viewer["venue_id"]: self.viewer.get("venue_name") or self.viewer["venue_id"]}
+            found = {"$in": [self.viewer["venue_id"], *others]}
         people = self.db[USERS_COLLECTION].find(
-            {"company_id": self.company_id, "venue_id": {"$nin": [None, ""]}}, {"venue_id": 1, "venue_name": 1})
+            {"company_id": self.company_id, "venue_id": found}, {"venue_id": 1, "venue_name": 1})
         venues: Dict[str, str] = {}
         for p in people:
             venues[p["venue_id"]] = p.get("venue_name") or venues.get(p["venue_id"]) or p["venue_id"]
@@ -172,7 +179,8 @@ class TakingsService(VenueFigures):
             **self._figures(place, day),
             "venue_id": place["venue_id"],
             "venues": [{"id": key, "name": name} for key, name in venues.items()],
-            "days": [{"date": _day(d.date), "amount": _money(d.cents), "source": d.source, "by": d.entered_by,
+            "days": [{"date": _day(d.date), "amount": _money(d.cents), "food": _money(d.food_cents),
+                      "drinks": _money(d.drinks_cents), "source": d.source, "by": d.entered_by,
                       "complete": d.complete} for d in days],
             "can_link": self.can_link,
             "tills": [{"id": till.ID, "name": till.NAME, "ready": till.ready()} for till in TILLS.values()],
@@ -212,8 +220,18 @@ class TakingsService(VenueFigures):
     # ----- Entering -----
     def enter(self, date: str, data: Any) -> Dict[str, Any]:
         data = self._details(data)
-        place, day, cents = self._place(data.get("venue_id")), _check_past(_date(date)), _cents(data.get("amount"))
-        self._save(place, {day: cents}, HAND)
+        place, day = self._place(data.get("venue_id")), _check_past(_date(date))
+        amount, *parts = ("" if data.get(key) is None else data[key] for key in ("amount", "food", "drinks"))
+        food = drinks = None
+        if parts != ["", ""]:
+            if "" in parts:
+                raise ValueError("Enter both food and drinks, with 0 if there were none")
+            food, drinks = _cents(parts[0], "food sales"), _cents(parts[1], "drink sales")
+            amount = _money(food + drinks) if amount == "" else amount
+        cents = _cents(amount)
+        if food is not None and food + drinks > cents:
+            raise ValueError("Food and drinks come to more than the total")
+        self._save(place, {day: {"cents": cents, "food": food, "drinks": drinks}}, HAND)
         return {"date": _day(day), "amount": _money(cents)}
 
     def remove(self, date: str, venue_id: Optional[str] = None) -> Dict[str, Any]:
@@ -225,34 +243,42 @@ class TakingsService(VenueFigures):
         return {"removed": _day(day)}
 
     def read_spreadsheet(self, name: str, content: bytes, venue_id: Optional[str] = None, date_column: Any = None,
-                         amount_column: Any = None, save: bool = False) -> Dict[str, Any]:
+                         amount_column: Any = None, save: bool = False, food_columns: Optional[str] = None,
+                         drinks_columns: Optional[str] = None) -> Dict[str, Any]:
         """What a spreadsheet would change, and the change itself if save is True."""
         place = self._place(venue_id)
         try:
-            columns = [None if c in (None, "") else int(c) for c in (date_column, amount_column)]
+            dates, amounts = (c if c == "split" else int(c) if c else None for c in (date_column, amount_column))
+            # Columns to add up, such as "4,5" for beer and wine. "none" is different from not choosing.
+            food, drinks = ([] if c == "none" else [int(x) for x in c.split(",")] if c else None
+                            for c in (food_columns, drinks_columns))
+            if dates == "split":
+                raise ValueError
         except ValueError:
             raise ValueError("Choose one of the columns in this file") from None
-        found = read_takings(name, content, *columns)
+        found = read_takings(name, content, dates, amounts, food, drinks)
         days = {_check_past(datetime.combine(day, time())): entry for day, entry in sorted(found["days"].items())}
         was = {d.date: d.cents for d in Takings.objects(**place, date__in=list(days))} if days else {}
         if save:
             if not days:
                 raise ValueError("There are no takings to save. Choose the column with the takings.")
-            self._save(place, {day: entry["cents"] for day, entry in days.items()}, SPREADSHEET)
+            self._save(place, days, SPREADSHEET)
         return {
             **found, "saved": save,
-            "days": [{"date": _day(day), "amount": _money(entry["cents"]), "was": _money(was.get(day)),
+            "days": [{"date": _day(day), "amount": _money(entry["cents"]), "food": _money(entry["food"]),
+                      "drinks": _money(entry["drinks"]), "was": _money(was.get(day)),
                       "lines": entry["lines"]} for day, entry in days.items()],
         }
 
-    def _save(self, place: Dict[str, str], days: Dict[datetime, int], source: str) -> None:
+    def _save(self, place: Dict[str, str], days: Dict[datetime, Dict[str, Any]], source: str) -> None:
         by, now = self._name(), utc_naive()
         Takings.ensure_indexes()
         Takings._get_collection().bulk_write([
             UpdateOne({**place, "date": day},
-                      {"$set": {"cents": cents, "source": source, "complete": True, "entered_by": by, "updated_at": now}},
+                      {"$set": {"cents": entry["cents"], "food_cents": entry["food"], "drinks_cents": entry["drinks"],
+                                "source": source, "complete": True, "entered_by": by, "updated_at": now}},
                       upsert=True)
-            for day, cents in days.items()], ordered=False)
+            for day, entry in days.items()], ordered=False)
         logger.info("%s day(s) of takings saved for %s by %s", len(days), place["venue_id"], self.viewer.get("linking_id"))
 
     # ----- The till -----

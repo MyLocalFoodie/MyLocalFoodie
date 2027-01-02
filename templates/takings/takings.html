@@ -24,15 +24,18 @@
           <h2 id="enter-title">Enter a day</h2>
           <form id="enter" class="takings-form">
             <label>Date <input type="date" id="enter-date" required></label>
-            <label>Takings <input type="text" id="enter-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required></label>
+            <label>Total <input type="text" id="enter-amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+            <label>Food sales <input type="text" id="enter-food" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+            <label>Drink sales <input type="text" id="enter-drinks" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
             <button type="submit" class="page-button button-main">Save</button>
             <button type="button" id="enter-remove" class="page-button button-plain" hidden>Remove this day</button>
           </form>
+          <p class="takings-quiet">Food and drink sales, including coffee, are what your costs are measured against. Anything else, such as room hire, only goes in the total. Leave the total empty to add up food and drinks.</p>
         </section>
 
         <section aria-labelledby="sheet-title">
           <h2 id="sheet-title">Add a spreadsheet</h2>
-          <p class="takings-quiet">Excel (.xlsx) or CSV, with one column of dates and one of takings. You'll see what it changes before anything is saved.</p>
+          <p class="takings-quiet">Excel (.xlsx) or CSV, with a column of dates and one of takings. Add columns for food and drink sales to split each day. You'll see what it changes before anything is saved.</p>
           <label class="page-button button-plain takings-file">Choose a file <input type="file" id="sheet-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
           <div id="sheet" aria-live="polite"></div>
         </section>

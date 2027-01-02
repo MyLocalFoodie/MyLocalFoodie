@@ -75,7 +75,8 @@ def read_spreadsheet(takings):
     form = request.form
     return takings.read_spreadsheet(
         file.filename or "", file.read(MAX_BYTES + 1), form.get("venue_id"),
-        form.get("date_column"), form.get("amount_column"), form.get("save") == "1")
+        form.get("date_column"), form.get("amount_column"), form.get("save") == "1",
+        form.get("food_columns"), form.get("drinks_columns"))
 
 
 @takings_bp.post("/till/start")

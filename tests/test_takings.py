@@ -90,17 +90,31 @@ def test_managers_stay_at_their_venue_and_executives_cover_the_company(call):
     assert [v["id"] for v in see(call, "manager")["venues"]] == ["V1"]
 
 
-def test_an_executive_chef_or_venue_manager_leads_one_venue(app, call):
+def test_who_leads_one_venue_several_or_all(app, call):
     from app.utils.auth.auth_utils import USERS_COLLECTION
     from app.services.takings import takings_services
     people = takings_services._get_db()[USERS_COLLECTION]
-    for role_id in ("BOH-EXE-202", "BOH-EXE-207", "FOH-EXE-307"):
+    for role_id in ("BOH-EXE-206", "BOH-EXE-207", "FOH-EXE-307"):
         people.update_one({"payroll_id": "manager"}, {"$set": {"role_id": role_id}})
         seen = see(call, "manager")
         assert [v["id"] for v in seen["venues"]] == ["V1"] and seen["can_link"] is True
         assert call("manager", query_string={"date": TODAY, "venue_id": "V2"}).status_code == 403
-    people.update_one({"payroll_id": "manager"}, {"$set": {"role_id": "BOH-EXE-201"}})
-    assert [v["id"] for v in see(call, "manager")["venues"]] == ["V1", "V2"]
+    for role_id in ("BOH-EXE-201", "BOH-EXE-202", "BOH-EXE-203"):
+        people.update_one({"payroll_id": "manager"}, {"$set": {"role_id": role_id}})
+        assert [v["id"] for v in see(call, "manager")["venues"]] == ["V1", "V2"]
+
+
+def test_a_head_chef_at_two_venues_sees_both_and_no_others(call):
+    from app.services.takings import takings_services
+    people = takings_services._get_db()["business_users"]
+    people.insert_one(person("third", "FOH-SRM-303", venue="V3"))
+    people.update_one({"payroll_id": "manager"}, {"$set": {"role_id": "BOH-EXE-207", "other_venue_ids": ["V2", "V9"]}})
+    enter(call, TODAY, "250", "exec", venue_id="V2")
+    seen = see(call, venue_id="V2")
+    assert [v["id"] for v in seen["venues"]] == ["V1", "V2"] and seen["days"][0]["amount"] == "250.00"
+    assert see(call)["venue_id"] == "V1"  # their own comes first
+    for venue in ("V3", "V9"):  # V9 is another company's
+        assert call("manager", query_string={"date": TODAY, "venue_id": venue}).status_code == 403
 
 
 def test_another_company_never_sees_or_changes_them(call):
@@ -116,11 +130,23 @@ def test_another_company_never_sees_or_changes_them(call):
 def test_a_day_is_entered_corrected_and_removed(call):
     enter(call, TODAY, "$1,234.50")
     enter(call, TODAY, 1300.1, "barmanager")
-    assert see(call)["days"] == [{"date": TODAY, "amount": "1300.10", "source": "hand", "by": "Barmanager Test", "complete": True}]
+    assert see(call)["days"] == [{"date": TODAY, "amount": "1300.10", "food": None, "drinks": None, "source": "hand", "by": "Barmanager Test", "complete": True}]
     assert Takings.objects.count() == 1
     assert call("manager", "DELETE", f"/days/{TODAY}").status_code == 200
     assert see(call)["days"] == []
     assert call("manager", "DELETE", f"/days/{TODAY}").status_code == 404
+
+
+def test_a_day_can_be_split_into_food_and_drinks(call):
+    day = lambda: {k: see(call)["days"][0][k] for k in ("amount", "food", "drinks")}  # noqa: E731
+    assert enter(call, TODAY, "1000", food="600", drinks="250").status_code == 200  # and $150 of room hire
+    assert day() == {"amount": "1000.00", "food": "600.00", "drinks": "250.00"}
+    assert enter(call, TODAY, "", food="600", drinks="0").status_code == 200  # the total is worked out
+    assert day() == {"amount": "600.00", "food": "600.00", "drinks": "0.00"}
+    for food, drinks in (("600", ""), ("", "5"), ("600", "401"), ("lots", "1"), ("-1", "1")):
+        assert enter(call, TODAY, "1000", food=food, drinks=drinks).status_code == 400
+    enter(call, TODAY, "900")
+    assert day() == {"amount": "900.00", "food": None, "drinks": None}
 
 
 @pytest.mark.parametrize("amount", ["", None, "lots", "-5", "1.005", "NaN", "Infinity", "99999999999", [], True])
@@ -161,8 +187,8 @@ def test_a_spreadsheet_is_checked_before_anything_is_saved(call):
     enter(call, "2026-03-01", "1000")
     data = upload(call, SHEET).get_json()
     assert (data["columns"], data["date_column"], data["amount_column"]) == (["Date", "Covers", "Takings", "Notes"], 0, 2)
-    assert data["days"] == [{"date": "2026-03-01", "amount": "1200.50", "was": "1000.00", "lines": 1},
-                            {"date": "2026-03-02", "amount": "600.00", "was": None, "lines": 1}]
+    assert data["days"] == [{"date": "2026-03-01", "amount": "1200.50", "food": None, "drinks": None, "was": "1000.00", "lines": 1},
+                            {"date": "2026-03-02", "amount": "600.00", "food": None, "drinks": None, "was": None, "lines": 1}]
     assert [s["row"] for s in data["skipped"]] == [4, 5] and data["saved"] is False
     assert len(see(call)["days"]) == 1
 
@@ -183,6 +209,32 @@ def test_excel_files_work_and_lines_for_one_day_are_added_up(call):
     assert data["amount_column"] is None and data["days"] == []  # two money columns, so it asks
     data = upload(call, out.getvalue(), "t.xlsx", amount_column="1").get_json()
     assert [(d["amount"], d["lines"]) for d in data["days"]] == [("300.30", 2), ("300.00", 1)]
+
+
+SPLIT = (b"Date,Food,Beer,Wine,Coffee,Food cost %,Total sales\n01/03/2026,500,100,50,50,30,800\n"
+         b"02/03/2026,400,100,,,31,500\n03/03/2026,,,,,,300\n04/03/2026,400,200,0,0,30,500\n")
+
+
+def test_a_spreadsheet_can_split_each_day(call):
+    data = upload(call, SPLIT, save="1").get_json()
+    assert (data["amount_column"], data["food_columns"], data["drinks_columns"]) == (6, [1], [2, 3, 4])
+    split = {d["date"]: (d["amount"], d["food"], d["drinks"]) for d in see(call)["days"]}
+    assert split == {"2026-03-01": ("800.00", "500.00", "200.00"), "2026-03-02": ("500.00", "400.00", "100.00"),
+                     "2026-03-03": ("300.00", None, None)}
+    assert [s["row"] for s in data["skipped"]] == [5]  # more food and drinks than takings
+
+    data = upload(call, SPLIT, drinks_columns="2").get_json()
+    assert data["days"][0]["drinks"] == "100.00"
+    data = upload(call, SPLIT, food_columns="none").get_json()
+    assert {d["food"] for d in data["days"]} == {None}
+    for wrong in ({"food_columns": "2"}, {"food_columns": "99"}, {"food_columns": "x"}, {"date_column": "split"}):
+        assert upload(call, SPLIT, **wrong).status_code == 400, wrong
+
+
+def test_food_and_drinks_are_added_up_when_there_is_no_total(call):
+    data = upload(call, b"Date,Food,Drinks\n01/03/2026,500,100\n01/03/2026,10,5\n02/03/2026,,\n").get_json()
+    assert data["amount_column"] == "split"
+    assert [(d["amount"], d["food"], d["drinks"]) for d in data["days"]] == [("615.00", "510.00", "105.00")]
 
 
 @pytest.mark.parametrize("content, name", [

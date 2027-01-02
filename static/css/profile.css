@@ -9,6 +9,9 @@
 .profile-grid dt, .profile-grid label { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .profile-grid dd { margin: 0; }
 .profile-grid input, .profile-grid select { display: block; width: 100%; min-height: 2.75rem; margin-top: 0.2rem; padding: 0.4rem 0.6rem; border: 1px solid #9ca3af; border-radius: 0.5rem; background: var(--surface); color: var(--ink); font-size: 1rem; font-weight: 400; }
+.profile-venues { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.profile-venues label { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; cursor: pointer; }
+.profile-venues input { width: 1.25rem; height: 1.25rem; accent-color: #7e22ce; }
 .profile-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 .profile-button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); color: var(--ink); cursor: pointer; }
 .profile-button:hover { border-color: #7e22ce; }

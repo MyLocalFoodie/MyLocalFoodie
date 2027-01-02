@@ -192,6 +192,36 @@
       message, el('div', { className: 'profile-buttons' }, button));
   }
 
+  /* The other venues someone leads, such as a Head Chef at two of them */
+  function venuesSection() {
+    if (!profile.can_set_venues) {
+      return profile.other_venues.length > 0 && el('section', { className: 'profile-section' }, el('h2', {}, 'Other venues they lead'),
+        el('p', {}, profile.other_venues.map((venue) => venue.name).join(', ')));
+    }
+    if (!profile.venue_choices.length) return null;
+    const message = el('p', { className: 'profile-message', role: 'status' });
+    const button = el('button', { type: 'submit', className: 'profile-button profile-button--main' }, 'Save');
+    const leads = profile.other_venues.map((venue) => venue.id);
+    const boxes = profile.venue_choices.map((venue) => el('input', { type: 'checkbox', value: venue.id, checked: leads.includes(venue.id) }));
+    const submit = async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      show(message, 'Saving…');
+      try {
+        profile = await api(path(), 'PATCH', { other_venue_ids: boxes.filter((box) => box.checked).map((box) => box.value) });
+        show(message, 'Saved.');
+      } catch (error) {
+        show(message, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    return el('form', { className: 'profile-section', onsubmit: submit }, el('h2', {}, 'Other venues they lead'),
+      el('p', { className: 'profile-message' }, `They see takings and costs at ${profile.venue_name || 'their own venue'} and each venue ticked here, as far as their role allows.`),
+      el('div', { className: 'profile-venues' }, boxes.map((box, i) => el('label', {}, box, profile.venue_choices[i].name))),
+      message, el('div', { className: 'profile-buttons' }, button));
+  }
+
   function draw() {
     content.replaceChildren(
       el('div', { 'data-photo': '' }, photoSection()),
@@ -220,7 +250,8 @@
       detailsSection('Work', [
         { name: 'work_email', label: 'Work email' }, { name: 'work_area_name', label: 'Work area' },
         { name: 'payroll_id', label: 'Payroll ID' },
-      ], false));
+      ], false),
+      venuesSection() || '');
   }
 
   async function load() {

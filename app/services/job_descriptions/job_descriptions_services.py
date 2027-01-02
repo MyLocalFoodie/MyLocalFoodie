@@ -3,12 +3,12 @@ Job descriptions: what each role in a company is expected to do.
 
 | Who                                       | Reads                                  | Writes            |
 |-------------------------------------------|----------------------------------------|-------------------|
-| Executives (EXE) and HR_ROLES             | every role in the company              | the same          |
+| Executives (EXE) and HR managers          | every role in the company              | the same          |
 | Senior management, management (SRM, MGT)  | own role, lower levels in department   | those lower levels|
 | Dept. and sub-dept. managers (DPM, SDM)   | own role, lower levels in department   | nothing           |
 | Everyone else                             | own role                               | nothing           |
 
-The department is the first part of a role ID, e.g. BOH in "BOH-SRM-201".
+This comes from app/modules/auth/permissions_system_module.py. The department is the first part of a role ID, e.g. BOH in "BOH-SRM-201".
 People confirm they've read their own. Those who can write a description also
 see who has confirmed it.
 """
@@ -23,16 +23,12 @@ from mongoengine.errors import NotUniqueError
 
 from app.models.job_descriptions.job_descriptions_models import (
     JOB_TYPES, JobDescription, JobDescriptionConfirmation)
+from app.modules.auth import COMPANY, Access
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 
 SERVICE_NAMESPACE = "job_descriptions"
 SERVICE_PRIORITY = 100
-
-HR_ROLES = {"ADM-SRM-104", "ADM-MGT-106", "ADM-DPM-106"}  # HR Director, Manager and Supervisor
-WRITERS = {"SRM", "MGT"}  # as well as EXE and HR_ROLES
-# Role levels from lowest to highest
-RANKS = {"EMP": 0, "SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
 
 STARTERS = Path(__file__).resolve().parents[2] / "data" / "job_descriptions.json"
 MAX_LINE, MAX_SUMMARY, MAX_LINES = 300, 3000, 40
@@ -50,12 +46,6 @@ ACTIVE = {"status": {"$ne": "inactive"}}
 
 class NotAllowedError(Exception):
     """The signed-in user may not do this."""
-
-
-def _parts(role_id: Any) -> List[str]:
-    """The department and level in a role ID."""
-    parts = role_id.split("-") if isinstance(role_id, str) else []
-    return parts[:2] if len(parts) == 3 else ["", ""]
 
 
 def _name(person: Dict[str, Any]) -> str:
@@ -82,8 +72,7 @@ class JobDescriptionService:
         self.viewer = viewer
         self.company_id = viewer["company_id"]
         self.role_id = viewer.get("role_id") or ""
-        self.department, self.level = _parts(self.role_id)
-        self.whole_company = self.level == "EXE" or self.role_id in HR_ROLES
+        self.access = Access(viewer)
         self.roles = {
             role["role_id"]: {"id": role["role_id"], "name": role["role"], "group": level}
             for levels in load_role_mappings().values() for level, roles in levels.items() for role in roles
@@ -218,15 +207,17 @@ class JobDescriptionService:
     # ----- Rules -----
     def _is_over(self, role_id: str) -> bool:
         """Whether the viewer looks after this role, so can read its description."""
-        if role_id not in self.roles:
-            return False
-        if self.whole_company:
-            return True
-        department, level = _parts(role_id)
-        return department == self.department and RANKS.get(self.level, 0) > RANKS.get(level, 0)
+        return self._reaches("job_descriptions.see", role_id)
 
     def _can_write(self, role_id: str) -> bool:
-        return self._is_over(role_id) and (self.whole_company or self.level in WRITERS)
+        return self._reaches("job_descriptions.write", role_id)
+
+    def _reaches(self, permission: str, role_id: str) -> bool:
+        if role_id not in self.roles or not self.access.can(permission):
+            return False
+        role = Access({"role_id": role_id})
+        return self.access.scope(permission) == COMPANY or (
+            role.department == self.access.department and self.access.outranks(role))
 
     # ----- Output -----
     def _role_name(self, role_id: str) -> str:

@@ -12,7 +12,7 @@ Who may use Maestro chat, and how much may be spent on it each month.
 | Senior management (SRM) | lower levels in their venue            | their venue   |
 | Management (MGT)        | lower levels in their venue            | view only     |
 
-They see what each of those people spent, but never what anyone asked.
+This comes from app/modules/auth/permissions_system_module.py. They see what each of those people spent, but never what anyone asked.
 """
 from __future__ import annotations
 
@@ -24,15 +24,12 @@ from typing import Any, Dict, Iterator, List, Optional
 from zoneinfo import ZoneInfo
 
 from app.models.chatbot.maestro_models import MaestroPersonSetting, MaestroUsage, MaestroVenueBudget
+from app.modules.auth import Access
 from app.services.maestro.maestro_costs import Meter
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 SERVICE_NAMESPACE = "maestro_access"
 SERVICE_PRIORITY = 100
-
-# Role levels from lowest to highest. Any other level ranks as an employee.
-RANKS = {"SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
-MANAGEMENT, SENIOR, EXECUTIVE = 3, 4, 5
 
 PERSON_LIMIT, VENUE_LIMIT = 5.0, 50.0  # until someone changes them
 MAX_PERSON_LIMIT, MAX_VENUE_LIMIT = 1_000, 10_000
@@ -52,10 +49,6 @@ def _month() -> str:
     return datetime.now(ZoneInfo("Australia/Sydney")).strftime("%Y-%m")
 
 
-def _rank(person: Dict[str, Any]) -> int:
-    return RANKS.get(((person.get("role_id") or "").split("-") + [""])[1], 0)
-
-
 def _amount(value: Any, highest: int) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or not 0 <= value <= highest:
@@ -73,7 +66,7 @@ class MaestroAccessService:
         if not viewer or not viewer.get("linking_id") or not viewer.get("company_id"):
             raise NotAllowedError("Your account isn't linked to an active staff record")
         self.viewer = viewer
-        self.rank = _rank(viewer)
+        self.access = Access(viewer)
 
     # ----- Using chat -----
     def status(self) -> Dict[str, Any]:
@@ -83,7 +76,7 @@ class MaestroAccessService:
             message = None
         except NotAllowedError as exc:
             message = str(exc)
-        return {"allowed": message is None, "message": message, "can_manage": self.rank >= MANAGEMENT}
+        return {"allowed": message is None, "message": message, "can_manage": self.access.can("maestro.manage")}
 
     def check(self, ignore: Any = None) -> None:
         """Raise if the person can't ask a question now."""
@@ -118,7 +111,7 @@ class MaestroAccessService:
     # ----- Managing it -----
     def overview(self, venue_id: Optional[str] = None) -> Dict[str, Any]:
         """One venue's budget, and the people there that the viewer can change."""
-        self._require(MANAGEMENT)
+        self._require("maestro.manage")
         venues = self._venues()
         if venue_id is None:
             venue_id = self.viewer.get("venue_id") or ""
@@ -141,7 +134,7 @@ class MaestroAccessService:
             "budget": self._budget(venue_id),
             "spent": round(MaestroUsage.objects(
                 company_id=self.viewer["company_id"], venue_id=venue_id, month=month).sum("cost"), 2),
-            "can_change_budget": self.rank >= SENIOR,
+            "can_change_budget": self.access.can("maestro.change_budget"),
             "people": sorted(({
                 **self._person(p, settings.get(p["linking_id"])),
                 "questions": len(spent.get(p["linking_id"], [])),
@@ -151,7 +144,7 @@ class MaestroAccessService:
 
     def change_person(self, person_id: str, data: Any) -> Dict[str, Any]:
         """Change "enabled", "limit" or both for one person."""
-        self._require(MANAGEMENT)
+        self._require("maestro.manage")
         data = data if isinstance(data, dict) else {}
         person = next(iter(self._staff({"linking_id": str(person_id)})), None)
         if not person or not self._can_change(person):
@@ -172,7 +165,7 @@ class MaestroAccessService:
 
     def change_budget(self, data: Any) -> Dict[str, Any]:
         """Change the budget of "venue_id" to "limit"."""
-        self._require(SENIOR)
+        self._require("maestro.change_budget")
         data = data if isinstance(data, dict) else {}
         venue_id = data.get("venue_id")
         if not isinstance(venue_id, str) or venue_id not in self._venues():
@@ -184,21 +177,21 @@ class MaestroAccessService:
         return {"budget": limit}
 
     # ----- Rules -----
-    def _require(self, rank: int) -> None:
-        if self.rank < rank:
-            raise NotAllowedError("Only senior management can change a venue's budget" if rank == SENIOR
+    def _require(self, permission: str) -> None:
+        if not self.access.can(permission):
+            raise NotAllowedError("Only senior management can change a venue's budget" if permission == "maestro.change_budget"
                                   else "Only management can see this page")
 
     def _can_change(self, person: Dict[str, Any]) -> bool:
         """For people in the viewer's company."""
-        if self.rank == EXECUTIVE:
-            return _rank(person) < EXECUTIVE or person["linking_id"] == self.viewer["linking_id"]
-        return bool(self.viewer.get("venue_id")) and person.get("venue_id") == self.viewer["venue_id"] \
-            and _rank(person) < self.rank
+        is_below = self.access.outranks(Access(person))
+        if self.access.whole_company("maestro.manage"):
+            return is_below or person["linking_id"] == self.viewer["linking_id"]
+        return is_below and bool(self.viewer.get("venue_id")) and person.get("venue_id") == self.viewer["venue_id"]
 
     def _venues(self) -> Dict[str, str]:
         """The venues the viewer manages. "" is for people who have no venue."""
-        if self.rank != EXECUTIVE:
+        if not self.access.whole_company("maestro.manage"):
             venue_id = self.viewer.get("venue_id")
             return {venue_id: self.viewer.get("venue_name") or venue_id} if venue_id else {}
         venues: Dict[str, str] = {}
@@ -224,7 +217,7 @@ class MaestroAccessService:
             "name": " ".join(filter(None, [
                 person.get("preferred_name") or person.get("first_name"), person.get("last_name")])),
             "role": person.get("role_name") or "",
-            "enabled": _rank(person) >= MANAGEMENT if enabled is None else enabled,
+            "enabled": Access(person).can("maestro.use") if enabled is None else enabled,
             "limit": PERSON_LIMIT if limit is None else limit,
         }
 

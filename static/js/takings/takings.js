@@ -19,6 +19,8 @@
     $('enter-remove').hidden = !['hand', 'spreadsheet'].includes(day.source);
     $('enter-date').value = day.date;
     $('enter-amount').value = day.amount;
+    $('enter-food').value = day.food ?? '';
+    $('enter-drinks').value = day.drinks ?? '';
     $('enter-amount').focus();
     $('enter-amount').select();
   }
@@ -26,7 +28,7 @@
   function stopChanging() {
     changing = null;
     $('enter-remove').hidden = true;
-    $('enter-amount').value = '';
+    ['enter-amount', 'enter-food', 'enter-drinks'].forEach((id) => { $(id).value = ''; });
   }
 
   async function remove(day) {
@@ -36,6 +38,9 @@
     await load();
     say(`Removed ${longDay(day.date)}.`);
   }
+
+  const split = (day) => (day.food === null ? 'Not split into food and drinks'
+    : `Food ${money(day.food, data.currency)}, drinks ${money(day.drinks, data.currency)}`);
 
   function from(day) {
     if (!day.complete) return 'So far, from the till';
@@ -51,7 +56,7 @@
     $('days').replaceChildren(...(shown.length ? shown.map((day) => {
       const name = longDay(day.date);
       return el('li', null,
-        el('span', null, el('b', null, name), el('small', null, from(day))),
+        el('span', null, el('b', null, name), el('small', null, split(day)), el('small', null, from(day))),
         el('b', { className: 'takings-amount' }, money(day.amount, data.currency)),
         el('button', { type: 'button', className: 'takings-link', 'aria-label': `Change ${name}`, onclick: () => change(day) }, 'Change'));
     }) : [el('li', { className: 'takings-quiet' }, 'Nothing entered yet.')]));
@@ -70,7 +75,9 @@
     event.preventDefault();
     run(event.submitter, async () => {
       const day = $('enter-date').value;
-      const saved = await api(`/days/${day}`, 'PUT', { amount: $('enter-amount').value, venue_id: venueId });
+      const saved = await api(`/days/${day}`, 'PUT', {
+        amount: $('enter-amount').value, food: $('enter-food').value, drinks: $('enter-drinks').value, venue_id: venueId,
+      });
       stopChanging();
       await load();
       say(`Saved ${money(saved.amount, data.currency)} for ${longDay(saved.date)}.`);
@@ -101,11 +108,22 @@
   }
 
   function showSheet(found) {
-    const columns = { date_column: found.date_column, ...(found.amount_column === null ? {} : { amount_column: found.amount_column }) };
+    const joined = (key) => found[key].join(',') || 'none';
+    const columns = {
+      date_column: found.date_column, food_columns: joined('food_columns'), drinks_columns: joined('drinks_columns'),
+      ...(found.amount_column === null ? {} : { amount_column: found.amount_column }),
+    };
+    const isSplit = found.food_columns.length > 0 && found.drinks_columns.length > 0;
     const choose = (text, key) => el('label', null, text, el('select', {
       onchange: (event) => run(event.target, () => readSheet({ ...columns, [key]: event.target.value })),
     }, found[key] === null && el('option', { value: '', selected: true, disabled: true }, 'Choose a column'),
-    found.columns.map((name, i) => el('option', { value: i, selected: i === found[key] }, name))));
+    found.columns.map((name, i) => el('option', { value: i, selected: i === found[key] }, name)),
+    key === 'amount_column' && isSplit && el('option', { value: 'split', selected: found[key] === 'split' }, 'Food and drinks added up')));
+    const choosePart = (text, key) => el('label', null, text, el('select', {
+      onchange: (event) => run(event.target, () => readSheet({ ...columns, [key]: event.target.value })),
+    }, el('option', { value: 'none' }, 'None'),
+    found[key].length > 1 && el('option', { value: joined(key), selected: true }, found[key].map((i) => found.columns[i]).join(' + ')),
+    found.columns.map((name, i) => el('option', { value: i, selected: found[key].length === 1 && i === found[key][0] }, name))));
 
     const status = (day) => {
       const lines = day.lines > 1 ? `${day.lines} lines added up` : '';
@@ -114,9 +132,12 @@
     };
     const count = found.days.length;
     fill($('sheet'),
-      el('div', { className: 'takings-form' }, choose('Dates', 'date_column'), choose('Takings', 'amount_column')),
+      el('div', { className: 'takings-form' }, choose('Dates', 'date_column'), choose('Total', 'amount_column'),
+        choosePart('Food sales', 'food_columns'), choosePart('Drink sales', 'drinks_columns')),
+      !isSplit && count > 0 && el('p', { className: 'takings-quiet' },
+        "These days won't be split into food and drinks, so costs can't be measured against them."),
       el('ul', { className: 'takings-rows takings-preview', tabIndex: 0, 'aria-label': 'What this file adds' }, found.days.map((day) => el('li', null,
-        el('span', null, el('b', null, label(day.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })), el('small', null, status(day))),
+        el('span', null, el('b', null, label(day.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })), isSplit && el('small', null, split(day)), el('small', null, status(day))),
         el('b', { className: 'takings-amount' }, money(day.amount, data.currency))))),
       leftOut(found),
       el('div', { className: 'takings-buttons' },

@@ -183,16 +183,36 @@ def _read_amount(amount: Any, allow_credit: bool = False) -> int:
         raise ValueError(f"“{str(amount)[:30]}” {e}") from None
 
 
-def read_takings(name: str, data: bytes, date_column: Optional[int], amount_column: Optional[int]) -> Dict[str, Any]:
-    """Cents for each date, adding up lines with the same date. amount_column is None if it has to be chosen."""
-    table = _Table(name, data, date_column, amount_column)
+def _sales_columns(table: _Table, kind: str) -> List[int]:
+    """The columns named as food or drink sales. A till can list beer, wine and coffee separately."""
+    return [c for c in table.amount_columns() if cost_type(table.columns[c]) == kind
+            and not re.search(r"%|\b(costs?|gp|margin|profit|tax|gst|qty|quantity|covers)\b", table.columns[c].lower())]
+
+
+def read_takings(name: str, data: bytes, date_column: Optional[int], amount_column: Any,
+                 food: Optional[List[int]] = None, drinks: Optional[List[int]] = None) -> Dict[str, Any]:
+    """
+    Cents for each date, adding up lines with the same date, with food and drinks if the file
+    splits them. amount_column is None if it has to be chosen, or "split" to add up food and drinks.
+    """
+    total = None if amount_column == "split" else amount_column
+    table = _Table(name, data, date_column, total, *(food or []), *(drinks or []))
+    food = _sales_columns(table, "food") if food is None else food
+    drinks = _sales_columns(table, "drinks") if drinks is None else drinks
+    if set(food) & set(drinks):
+        raise ValueError("Choose different columns for food and drinks")
+    is_split = bool(food and drinks)
+    if amount_column == "split" and not is_split:
+        amount_column = None
     if amount_column is None:
-        choices = table.amount_columns()
+        choices = [c for c in table.amount_columns() if c not in (*food, *drinks)] if is_split else table.amount_columns()
         amount_column = table.named(AMOUNT_NAMES, choices)
-        if amount_column is None and len(choices) == 1:
+        if amount_column is None and is_split:
+            amount_column = "split"
+        elif amount_column is None and len(choices) == 1:
             amount_column = choices[0]
 
-    days: Dict[date, Dict[str, int]] = {}
+    days: Dict[date, Dict[str, Any]] = {}
     skipped = []
     if amount_column is not None:
         for i, row in table.lines():
@@ -200,14 +220,28 @@ def read_takings(name: str, data: bytes, date_column: Optional[int], amount_colu
                 day = read_date(row[table.date_column])
                 if not day:
                     raise ValueError("No date")
-                cents = _read_amount(row[amount_column])
+                parts = [None, None]
+                if is_split and not all(_blank(row[c]) for c in (*food, *drinks)):
+                    parts = [sum(_read_amount(row[c]) for c in columns if not _blank(row[c])) for columns in (food, drinks)]
+                if amount_column == "split":
+                    if None in parts:
+                        raise ValueError("No amount")
+                    cents = sum(parts)
+                else:
+                    cents = _read_amount(row[amount_column])
+                if None not in parts and sum(parts) > cents:
+                    raise ValueError("Food and drinks come to more than the total")
             except ValueError as e:
                 skipped.append({"row": i, "why": str(e)})
                 continue
-            entry = days.setdefault(day, {"cents": 0, "lines": 0})
+            entry = days.setdefault(day, {"cents": 0, "food": 0, "drinks": 0, "lines": 0})
             entry["cents"] += cents
             entry["lines"] += 1
-    return {"columns": table.columns, "date_column": table.date_column, "amount_column": amount_column, "days": days,
+            for key, part in zip(("food", "drinks"), parts):
+                # One line that isn't split means the day's split isn't known
+                entry[key] = None if part is None or entry[key] is None else entry[key] + part
+    return {"columns": table.columns, "date_column": table.date_column, "amount_column": amount_column,
+            "food_columns": food, "drinks_columns": drinks, "days": days,
             "skipped": skipped[:MAX_SKIPPED], "skipped_count": len(skipped)}
 
 
