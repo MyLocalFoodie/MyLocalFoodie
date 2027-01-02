@@ -7,8 +7,10 @@ Staff profiles: seeing and changing people's details and photos.
 | Executive and senior management | change for lower levels, see for everyone else in the company |  |
 | Everyone else                   | nobody else's             | nobody else's                     |
 
+Head Chefs and Chefs de Cuisine only see and change people at the venues they lead.
+
 Who can do this is in app/modules/auth/permissions_system_module.py. Group executives also choose which other venues someone leads, such as a Head Chef at two of them.
-That person then sees takings and costs at each one, as far as their role allows.
+That person then sees rosters, notices, takings and costs at each one, as far as their role allows.
 
 Roles, main venues and pay aren't changed here, because they decide access and wages.
 """
@@ -169,7 +171,11 @@ class ProfilesService:
         payroll_id = payroll_id or self.viewer["payroll_id"]
         if payroll_id != self.viewer["payroll_id"] and not self.access.can("staff.see"):
             raise NotAllowedError("You can only see your own profile")
-        return self._load(payroll_id)
+        person = self._load(payroll_id)
+        if not self._is_self(person) and not self.access.whole_company("staff.see") \
+                and person.get("venue_id") not in self.access.venues:
+            raise NotAllowedError("You can only see people at the venues you lead")
+        return person
 
     def _load(self, payroll_id: str) -> Dict[str, Any]:
         person = self.db[USERS_COLLECTION].find_one(

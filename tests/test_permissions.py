@@ -5,6 +5,7 @@ from app.modules.auth import COMPANY, DEPARTMENT, DEPARTMENTS, PERMISSIONS, VENU
 from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 
 ROLES = {role["role_id"]: role["role"] for levels in load_role_mappings().values() for roles in levels.values() for role in roles}
+VENUE_CHEFS = {"BOH-EXE-205", "BOH-EXE-206", "BOH-EXE-207"}  # Chefs de Cuisine and Head Chef
 
 
 def access(role_id):
@@ -88,7 +89,8 @@ def test_restaurant_manager_is_one_role():
 def test_what_each_level_can_do(permission, reach):
     for role_id in ROLES:
         who = access(role_id)
-        assert who.scope(permission) == reach.get(who.level), role_id
+        leads_a_venue = role_id in VENUE_CHEFS and not permission.startswith(("maestro", "recipes"))
+        assert who.scope(permission) == (VENUE if leads_a_venue else reach.get(who.level)), role_id
 
 
 def test_payslips_job_descriptions_and_calendars_have_named_roles():

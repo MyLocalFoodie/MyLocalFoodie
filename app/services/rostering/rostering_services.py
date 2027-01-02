@@ -6,8 +6,9 @@ These come from app/modules/auth/permissions_system_module.py, and everyone sees
 | Role level                  | Can see           | Can change        |
 |-----------------------------|-------------------|-------------------|
 | Executive (EXE)             | the whole company | the whole company |
-| Senior management (SRM)     | the whole company | their venue       |
-| Management, dept. (MGT/DPM) | their venue       | their work area   |
+| Head Chef, Chef de Cuisine  | venues they lead  | venues they lead  |
+| Senior management (SRM)     | the whole company | venues they lead  |
+| Management, dept. (MGT/DPM) | venues they lead  | their work area   |
 | Everyone else               | their work area   | nothing           |
 
 Draft shifts are only visible to people who can change them.
@@ -33,7 +34,7 @@ REACH = {COMPANY: PLACE[:1], VENUE: PLACE[:2], WORK_AREA: PLACE}
 
 STAFF_FIELDS = (
     "linking_id", "first_name", "last_name", "preferred_name", "role_id", "role_name",
-    "company_id", "venue_id", "venue_name", "work_area_id", "work_area_name", "status",
+    "company_id", "venue_id", "venue_name", "other_venue_ids", "work_area_id", "work_area_name", "status",
 )
 ACTIVE = {"status": {"$ne": "inactive"}}
 MAX_NOTES = 500
@@ -50,7 +51,8 @@ def _scope(viewer: Dict[str, Any], fields: Optional[tuple]) -> Optional[Dict[str
 
 
 def _within(scope: Optional[Dict[str, Any]], record: Dict[str, Any]) -> bool:
-    return scope is not None and all(record.get(k) == v for k, v in scope.items())
+    return scope is not None and all(
+        record.get(k) in v["$in"] if isinstance(v, dict) else record.get(k) == v for k, v in scope.items())
 
 
 def _parse_date(value: Any) -> datetime:
@@ -74,6 +76,10 @@ class RosterService:
         self.viewer = viewer
         self.view_scope = _scope(viewer, REACH[access.scope("rosters.see") or WORK_AREA])
         self.edit_scope = _scope(viewer, REACH.get(access.scope("rosters.change")))
+        # Someone can lead several venues
+        for permission, scope in (("rosters.see", self.view_scope), ("rosters.change", self.edit_scope)):
+            if scope and access.scope(permission) == VENUE:
+                scope["venue_id"] = {"$in": access.venues}
 
     # ----- Reading -----
     def get_week(
@@ -99,7 +105,7 @@ class RosterService:
         if work_area_id and work_area_id not in areas:
             raise NotAllowedError("You can't see that work area's roster")
 
-        place = {**self.view_scope, "venue_id": venue_id}
+        place = {**self.view_scope, "venue_id": venue_id}  # one of theirs, as checked above
         if work_area_id:
             place["work_area_id"] = work_area_id
         shifts = [
@@ -263,7 +269,7 @@ class RosterService:
     def _places_without_staff(self, staff: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Venues and work areas whose staff have all left, but that still have shifts."""
         staffed = {(p.get("venue_id"), p.get("work_area_id")) for p in staff}
-        found = Shift.objects(**self.view_scope).aggregate([{"$group": {"_id": {
+        found = Shift.objects(__raw__=self.view_scope).aggregate([{"$group": {"_id": {
             "venue_id": "$venue_id", "work_area_id": "$work_area_id", "status": "$status"}}}])
         empty = {
             (g["_id"]["venue_id"], g["_id"]["work_area_id"]) for g in found

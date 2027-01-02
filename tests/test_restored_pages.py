@@ -16,7 +16,7 @@ def app():
 def client(app, monkeypatch):
     users = mongomock.MongoClient().db.business_users
     users.insert_many([
-        _user("DK-000001", "Exec", "BOH-EXE-207"),
+        _user("DK-000001", "Exec", "BOH-EXE-202"),
         _user("DK-000002", "Senior", "BOH-SRM-202"),
         _user("DK-000003", "Cook", "BOH-EMP-201"),
         _user("DB-000004", "Barback", "FOH-EMP-301", work_area_id="WAI-0001-0002"),

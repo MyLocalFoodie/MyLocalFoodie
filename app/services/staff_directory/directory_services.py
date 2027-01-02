@@ -10,7 +10,7 @@ Auto-Discovery Compliance:
 from typing import Any, Dict, List, Optional, Tuple
 import logging
 
-from app.modules.auth import Access
+from app.modules.auth import VENUE, Access
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 logger = logging.getLogger(__name__)
@@ -72,7 +72,8 @@ class DirectoryService:
             return None
         viewer = self.users.find_one(
             {'payroll_id': payroll_id},
-            {'_id': 0, 'payroll_id': 1, 'company_id': 1, 'work_area_id': 1, 'role_id': 1}
+            {'_id': 0, 'payroll_id': 1, 'company_id': 1, 'work_area_id': 1, 'role_id': 1,
+             'venue_id': 1, 'other_venue_ids': 1}
         )
         if not viewer or not viewer.get('company_id'):
             return None
@@ -83,9 +84,10 @@ class DirectoryService:
     def get_directory(self, viewer: Dict[str, Any]) -> List[Dict[str, Any]]:
         """
         List the employees a viewer may see: the whole company for executive and
-        senior management, otherwise only the viewer's own work area.
+        senior management, the venues they lead for Head Chefs, otherwise only the
+        viewer's own work area.
         """
-        query = {'company_id': viewer['company_id']}
+        query = self._reach(viewer)
         if not viewer['access'].can('staff.see'):
             if not viewer.get('work_area_id'):
                 return []
@@ -101,11 +103,19 @@ class DirectoryService:
         viewer: Dict[str, Any],
         payroll_id: str
     ) -> Optional[Dict[str, Any]]:
-        """Get one employee from the viewer's own company, or None."""
+        """Get one employee the viewer may see, or None."""
         return self.users.find_one(
-            {'payroll_id': payroll_id, 'company_id': viewer['company_id']},
+            {'payroll_id': payroll_id, **self._reach(viewer)},
             self._projection(PROFILE_FIELDS, viewer)
         )
+
+    @staticmethod
+    def _reach(viewer: Dict[str, Any]) -> Dict[str, Any]:
+        """The viewer's company, or only the venues they lead in it."""
+        query = {'company_id': viewer['company_id']}
+        if viewer['access'].scope('staff.see') == VENUE:
+            query['venue_id'] = {'$in': viewer['access'].venues}
+        return query
 
     @staticmethod
     def _projection(fields: Tuple[str, ...], viewer: Dict[str, Any]) -> Dict[str, int]:
