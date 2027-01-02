@@ -58,6 +58,9 @@
   const TO_DO = {
     open_shifts: ['shift without cover', 'shifts without cover', 'In the next seven days', '/rosters'],
     draft_shifts: ['shift not published', 'shifts not published', "Staff can't see drafts yet", '/rosters'],
+    timesheets_to_approve: ['timesheet to approve', 'timesheets to approve', "Check your team's hours", '/timesheets'],
+    timesheets_returned: ['timesheet sent back to you', 'timesheets sent back to you', 'Correct it, then send it again', '/timesheets'],
+    timesheets_to_add: ['shift with no timesheet', 'shifts with no timesheet', 'Add the hours you worked in the last week', '/timesheets'],
     confirm_job_description: ['job description to confirm', '', "Read yours, then confirm you've read it", '/job-descriptions'],
     write_job_descriptions: ['role with no job description', 'roles with no job description', 'People work in these roles now', '/job-descriptions'],
   };

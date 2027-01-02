@@ -14,6 +14,7 @@ from app.services.job_descriptions.job_descriptions_services import JobDescripti
 from app.services.notes.notes_services import NotAllowedError as NotesNotAllowed
 from app.services.notes.notes_services import NotesService
 from app.services.rostering.rostering_services import NotAllowedError, RosterService
+from app.services.rostering.timesheets_services import TimesheetService
 from app.services.takings.takings_services import NotAllowedError as TakingsNotAllowed
 from app.services.takings.takings_services import TakingsService
 
@@ -43,7 +44,7 @@ class DashboardService:
         except NotAllowedError:  # no venue or work area, so no roster to see
             week = None
         return {
-            "to_do": self._to_do(week),
+            "to_do": self._to_do(week, today),
             "working": self._working(week, today) if week else None,
             "my_shifts": [
                 {key: shift[key] for key in ("date", "is_rdo", "start_time", "end_time", "notes")}
@@ -61,12 +62,14 @@ class DashboardService:
         except TakingsNotAllowed:
             return None
 
-    def _to_do(self, week: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def _to_do(self, week: Optional[Dict[str, Any]], today: str) -> List[Dict[str, Any]]:
         shifts = [s for s in week["shifts"] if s["can_edit"]] if week else []
         counts = {
             "open_shifts": sum(not s["linking_id"] for s in shifts),
             "draft_shifts": sum(bool(s["linking_id"]) and s["status"] == DRAFT for s in shifts),
         }
+        if self.roster.viewer.get("linking_id"):
+            counts.update(TimesheetService(self.payroll_id).get_to_do(today))
         if self.jobs:
             jobs = self.jobs.get_overview()
             counts["confirm_job_description"] = int(jobs["mine"]["written"] and not jobs["mine"]["confirmed"])

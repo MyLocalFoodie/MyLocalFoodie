@@ -79,6 +79,7 @@ def test_restaurant_manager_is_one_role():
     ("rosters.see", {"EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE}),
     ("calendars.see", {"EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE}),
     ("rosters.change", {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA}),
+    ("timesheets.approve", {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA}),
     ("notices.see", {"EXE": COMPANY, "SRM": VENUE}),
     ("notices.post_to_venue", {"EXE": COMPANY, "SRM": VENUE}),
     ("notices.post_to_work_area", {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA}),

@@ -1,0 +1,82 @@
+{% extends "base/dashboard_base.html" %}
+{# js/rostering/timesheets.js fills this in from /api/v1/rostering/timesheets, which checks who may see what. #}
+
+{% block title %}Timesheets{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/takings.css') }}">
+<div id="timesheets" class="takings" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}">
+  <h1 class="page-title">Timesheets</h1>
+  {% include "staff_dashboard/roster/_tabs.html" %}
+  <p id="timesheets-message" class="takings-message" role="status"></p>
+
+  <div id="timesheets-body" class="takings-body" hidden>
+    <section id="waiting-section" aria-labelledby="waiting-title" hidden>
+      <div class="takings-top">
+        <h2 id="waiting-title">To approve</h2>
+        <div id="waiting-all"></div>
+      </div>
+      <ul id="waiting" class="takings-rows"></ul>
+      <p id="waiting-more" class="takings-quiet" hidden></p>
+    </section>
+
+    <div class="timesheets-week">
+      <h2 id="week" aria-live="polite"></h2>
+      <div class="takings-buttons">
+        <button type="button" id="week-before" class="page-button button-plain">Previous week</button>
+        <button type="button" id="week-after" class="page-button button-plain">Next week</button>
+      </div>
+    </div>
+    <div class="takings-columns">
+      <section aria-labelledby="mine-title">
+        <div class="takings-top">
+          <h3 id="mine-title">My hours</h3>
+          <button type="button" id="add" class="takings-link">Add unrostered work</button>
+        </div>
+        <ul id="mine" class="takings-rows"></ul>
+      </section>
+      <section id="team-section" aria-labelledby="team-title" hidden>
+        <h3 id="team-title">My team</h3>
+        <ul id="team" class="takings-rows"></ul>
+      </section>
+    </div>
+  </div>
+
+  <dialog id="hours" class="timesheets-dialog" aria-labelledby="hours-title">
+    <form id="hours-form">
+      <h2 id="hours-title"></h2>
+      <p id="hours-detail" class="takings-quiet"></p>
+      <p id="hours-error" class="takings-warning" role="alert" hidden></p>
+      <div class="takings-form">
+        <label id="hours-day" class="takings-wide">Date <input type="date" id="hours-date" required></label>
+        <label>Started <input type="time" id="hours-start" required></label>
+        <label>Finished <input type="time" id="hours-end" required></label>
+        <label class="takings-wide">Unpaid break (minutes) <input type="number" id="hours-break" min="0" step="1" inputmode="numeric"></label>
+        <label class="takings-wide">Notes <textarea id="hours-notes" rows="2" maxlength="500"></textarea></label>
+      </div>
+      <div class="takings-buttons">
+        <button type="submit" class="page-button button-main">Send</button>
+        <button type="button" id="hours-cancel" class="page-button button-plain">Cancel</button>
+        <button type="button" id="hours-remove" class="takings-link">Remove this timesheet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="back" class="timesheets-dialog" aria-labelledby="back-title">
+    <form id="back-form">
+      <h2 id="back-title">Send back</h2>
+      <p id="back-detail" class="takings-quiet"></p>
+      <p id="back-error" class="takings-warning" role="alert" hidden></p>
+      <div class="takings-form">
+        <label class="takings-wide">What needs to change? <textarea id="back-reason" rows="3" maxlength="500" required></textarea></label>
+      </div>
+      <div class="takings-buttons">
+        <button type="submit" class="page-button button-main">Send back</button>
+        <button type="button" id="back-cancel" class="page-button button-plain">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/page_tools.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/rostering/timesheets.js') }}" defer></script>
+{% endblock %}

@@ -13,6 +13,7 @@ Sidebar Navigation Routes
     /google
     /payslips
     /payslips/<payslip_id>
+    /timesheets
     /takings
     /takings/linked
     /costs
@@ -145,6 +146,12 @@ def allergen_database():
 @sidebar_bp.get("/rosters")
 def rosters():
     return render_template("staff_dashboard/roster/rostering.html")
+
+
+@sidebar_bp.get("/timesheets")
+def timesheets():
+    """The page loads its data from the API, which checks who may see it."""
+    return render_template("staff_dashboard/roster/timesheets.html")
 
 
 # -----------------------------------------------------------------------------

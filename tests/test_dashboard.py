@@ -9,6 +9,7 @@ from app import create_app
 from app.models.job_descriptions.job_descriptions_models import JobDescription
 from app.models.notes.notes_models import Note
 from app.models.roster.roster_models import Shift
+from app.models.roster.timesheet_models import Timesheet
 from tests.support.database import connect_mock
 
 ROOT = Path(__file__).parents[1]
@@ -210,3 +211,15 @@ def test_the_page_uses_the_shared_layout_and_is_the_same_at_both_addresses(app):
 
 def test_the_old_scripts_are_gone():
     assert not (ROOT / "static/js/home.js").exists() and not (ROOT / "static/js/charts/reporting_metrics.js").exists()
+
+
+def test_timesheets_to_add_approve_and_correct(get):
+    describe("BOH-EMP-201")
+    shift(date="2026-03-02")
+    assert to_do(get("cook"))["timesheets_to_add"] == 1
+    sheet = Timesheet(linking_id="L-cook", company_id="C1", venue_id="V1", work_area_id="KITCHEN", date=datetime(2026, 3, 2),
+                      shift_id=str(Shift.objects.get().id), start_time="09:00", end_time="17:00").save()
+    assert "timesheets_to_add" not in to_do(get("cook"))
+    assert to_do(get("sous"))["timesheets_to_approve"] == 1 and "timesheets_to_approve" not in to_do(get("other"))
+    sheet.update(status="returned")
+    assert to_do(get("cook"))["timesheets_returned"] == 1

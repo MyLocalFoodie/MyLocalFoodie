@@ -64,6 +64,13 @@ def _parse_date(value: Any) -> datetime:
         raise ValueError("Choose a valid date") from None
 
 
+def _parse_text(value: Any, label: str) -> str:
+    value = value or ""
+    if not isinstance(value, str) or len(value) > MAX_NOTES:
+        raise ValueError(f"{label} can be up to {MAX_NOTES} characters")
+    return value.strip()
+
+
 class RosterService:
     """Roster actions for one signed-in person."""
 
@@ -74,14 +81,18 @@ class RosterService:
         viewer = self._find_person({"payroll_id": payroll_id}) if payroll_id else None
         if not viewer:
             raise NotAllowedError("Your account isn't linked to an active staff record")
-        access = Access(viewer)
         self.viewer = viewer
-        self.view_scope = _scope(viewer, REACH[access.scope("rosters.see") or WORK_AREA])
-        self.edit_scope = _scope(viewer, REACH.get(access.scope("rosters.change")))
-        # Someone can lead several venues
-        for permission, scope in (("rosters.see", self.view_scope), ("rosters.change", self.edit_scope)):
-            if scope and access.scope(permission) == VENUE:
-                scope["venue_id"] = {"$in": access.venues}
+        self.view_scope = self._reach("rosters.see", WORK_AREA)
+        self.edit_scope = self._reach("rosters.change")
+
+    def _reach(self, permission: str, default: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """The places the viewer has this permission for, as a query, or None."""
+        access = Access(self.viewer)
+        name = access.scope(permission) or default
+        scope = _scope(self.viewer, REACH.get(name))
+        if scope and name == VENUE:  # someone can lead several venues
+            scope["venue_id"] = {"$in": access.venues}
+        return scope
 
     # ----- Reading -----
     def get_week(
@@ -217,10 +228,7 @@ class RosterService:
             raise ValueError("Choose who has the day off")
         self._set_times(shift, data)
 
-        notes = data.get("notes") or ""
-        if not isinstance(notes, str) or len(notes) > MAX_NOTES:
-            raise ValueError(f"Notes can be up to {MAX_NOTES} characters")
-        shift.notes = notes.strip()
+        shift.notes = _parse_text(data.get("notes"), "Notes")
         shift.status = data.get("status")
         if shift.status not in (DRAFT, PUBLISHED):
             raise ValueError("Save the shift as a draft or publish it")

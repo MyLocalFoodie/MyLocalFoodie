@@ -36,7 +36,7 @@ def menus(client, path):
 
 @pytest.mark.parametrize("path, current", [
     ("/home", "Dashboard"), ("/maestro-chat", "Maestro"), ("/recipes", "Recipes"), ("/menu-development", "Menu development"),
-    ("/menu-dev/recipe-generator", "Recipes"), ("/menu-dev/menu-planner", "Menu development"), ("/rosters", "Rosters"), ("/staff", "Staff"), ("/payslips", "Payslips"), ("/takings", "Takings"), ("/costs", "Costs"),
+    ("/menu-dev/recipe-generator", "Recipes"), ("/menu-dev/menu-planner", "Menu development"), ("/rosters", "Rosters"), ("/timesheets", "Rosters"), ("/staff", "Staff"), ("/payslips", "Payslips"), ("/takings", "Takings"), ("/costs", "Costs"),
     ("/resources", "Resources"), ("/allergen-database", "Allergens"), ("/settings/preferences", None),
 ])
 def test_every_page_has_the_whole_menu_and_marks_where_you_are(client, path, current):

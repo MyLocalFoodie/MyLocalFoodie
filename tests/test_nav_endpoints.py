@@ -69,6 +69,7 @@ RENDER_ENDPOINTS = [
     ("/rosters", "navigation.rosters"),
     ("/notes", "navigation.notes"),
     ("/payslips", "navigation.payslips"),
+    ("/timesheets", "navigation.timesheets"),
     ("/takings", "navigation.takings"),
     ("/costs", "navigation.costs"),
     ("/job-descriptions", "navigation.job_descriptions"),
