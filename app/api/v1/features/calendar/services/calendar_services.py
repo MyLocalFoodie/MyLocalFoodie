@@ -32,6 +32,7 @@ from app.models.calendar import (
     INVITATION_STATUS_DECLINED,
     INVITATION_STATUS_CANCELLED,
 )
+from app.modules.auth import VENUE, Access
 from app.api.v1.features.calendar.services.calendar_access_services import (
     can_user_read_calendar,
     can_user_write_to_calendar,
@@ -93,6 +94,7 @@ class UserContext:
         role_name: str,
         first_name: str = "",
         last_name: str = "",
+        other_venue_ids: Optional[List[str]] = None,
     ):
         self.payroll_id = payroll_id
         self.linking_id = linking_id
@@ -106,6 +108,7 @@ class UserContext:
         self.role_name = role_name
         self.first_name = first_name
         self.last_name = last_name
+        self.other_venue_ids = other_venue_ids or []
 
     @classmethod
     def from_current_user(cls, current_user) -> UserContext:
@@ -149,8 +152,21 @@ def _to_user_context(user) -> UserContext:
             role_name=user.get("role_name", ""),
             first_name=user.get("first_name", ""),
             last_name=user.get("last_name", ""),
+            other_venue_ids=user.get("other_venue_ids"),
         )
     raise TypeError(f"Expected dict or UserContext, got {type(user)}")
+
+
+def _shared_events(ctx: UserContext) -> List[Q]:
+    """Venue and work area events this person can see, the same as can_user_read_calendar."""
+    access = Access({
+        "role_id": ctx.role_id, "venue_id": ctx.venue_id, "other_venue_ids": ctx.other_venue_ids})
+    venue, work_area = {"venue_id": ctx.venue_id}, {"venue_id": ctx.venue_id, "work_area_id": ctx.work_area_id}
+    if access.whole_company("calendars.see"):
+        venue, work_area = {}, {}
+    elif access.scope("calendars.see") == VENUE:
+        venue = work_area = {"venue_id__in": access.venues}
+    return [Q(calendar_type="venue", **venue), Q(calendar_type="work_area", **work_area)]
 
 
 # ============================================================================
@@ -192,6 +208,7 @@ class CalendarService:
                 user_company_id=ctx.company_id,
                 user_venue_id=ctx.venue_id,
                 user_work_area_id=ctx.work_area_id,
+                user_other_venue_ids=ctx.other_venue_ids,
                 calendar_company_id=cal.company_id,
                 calendar_venue_id=cal.venue_id,
                 calendar_work_area_id=cal.work_area_id,
@@ -310,6 +327,7 @@ class CalendarService:
             user_company_id=ctx.company_id,
             user_venue_id=ctx.venue_id,
             user_work_area_id=ctx.work_area_id,
+            user_other_venue_ids=ctx.other_venue_ids,
             calendar_company_id=calendar.company_id,
             calendar_venue_id=calendar.venue_id,
             calendar_work_area_id=calendar.work_area_id,
@@ -402,10 +420,7 @@ class CalendarService:
             Q(calendar_type="user", owner_payroll_id=user.payroll_id),
             # Company calendar (all same company)
             Q(calendar_type="company"),
-            # Venue calendar (same venue)
-            Q(calendar_type="venue", venue_id=user.venue_id),
-            # Work area calendar (same work area)
-            Q(calendar_type="work_area", work_area_id=user.work_area_id),
+            *_shared_events(user),
             # Events where user is a guest
             Q(guests=user.payroll_id),
         ]
@@ -679,8 +694,7 @@ class CalendarEventService:
         sub_queries = [
             Q(calendar_type="user", owner_payroll_id=ctx.payroll_id),
             Q(calendar_type="company"),
-            Q(calendar_type="venue", venue_id=ctx.venue_id),
-            Q(calendar_type="work_area", work_area_id=ctx.work_area_id),
+            *_shared_events(ctx),
             Q(guests=ctx.payroll_id),
         ]
         query &= (
@@ -767,6 +781,7 @@ class CalendarEventService:
             user_company_id=ctx.company_id,
             user_venue_id=ctx.venue_id,
             user_work_area_id=ctx.work_area_id,
+            user_other_venue_ids=ctx.other_venue_ids,
             calendar_company_id=event.company_id,
             calendar_venue_id=event.venue_id,
             calendar_work_area_id=event.work_area_id,
