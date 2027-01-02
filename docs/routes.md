@@ -46,7 +46,7 @@ GET | `/api/v1/onboarding/work-areas` | `onboarding.get_work_areas`
 GET | `/api/v1/payslips` | `feature_payslips.get_overview`
 GET | `/api/v1/payslips/<payslip_id>` | `feature_payslips.get_payslip`
 GET | `/api/v1/payslips/employees/<linking_id>` | `feature_payslips.get_employee`
-GET | `/api/v1/payslips/employees/<linking_id>/rostered-hours` | `feature_payslips.get_rostered_hours`
+GET | `/api/v1/payslips/employees/<linking_id>/hours` | `feature_payslips.get_hours`
 GET | `/api/v1/personas/active` | `maestro_personas.active_persona`
 GET | `/api/v1/personas/list` | `maestro_personas.list_personas`
 GET | `/api/v1/product-search/categories` | `feature_product_search.get_product_categories`

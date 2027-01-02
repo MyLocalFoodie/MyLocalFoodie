@@ -55,11 +55,11 @@ def get_employee(payslips, linking_id):
     return payslips.get_employee(linking_id)
 
 
-@payslips_bp.get("/employees/<linking_id>/rostered-hours")
+@payslips_bp.get("/employees/<linking_id>/hours")
 @payslips_view
-def get_rostered_hours(payslips, linking_id):
+def get_hours(payslips, linking_id):
     """Query: start and end (YYYY-MM-DD), both included."""
-    return payslips.get_rostered_hours(linking_id, request.args.get("start"), request.args.get("end"))
+    return payslips.get_hours(linking_id, request.args.get("start"), request.args.get("end"))
 
 
 @payslips_bp.post("/estimate")

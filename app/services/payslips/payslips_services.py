@@ -5,7 +5,7 @@ Everyone sees their own payslips. Executives (EXE) and payroll and finance manag
 also issue, see and cancel payslips for anyone in their company, whatever that person's
 level. The roles are in app/modules/auth/permissions_system_module.py.
 
-Tax, leave and hours can be suggested (see estimate and get_rostered_hours), but
+Tax, leave and hours can be suggested (see estimate and get_hours), but
 the person issuing the payslip has the final say on every figure.
 """
 from __future__ import annotations
@@ -25,6 +25,7 @@ from app.models.business_entities.companies_models import BusinessEntity
 from app.models.payslips.payslips_models import (
     CANCELLED, ISSUED, Deduction, Earning, Leave, Payslip)
 from app.models.roster.roster_models import PUBLISHED, Shift
+from app.models.roster.timesheet_models import APPROVED, Timesheet
 from app.modules.auth import Access
 from app.services.payslips.pay_countries import COUNTRIES, DEFAULT_COUNTRY
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
@@ -163,8 +164,12 @@ class PayslipService:
             },
         }
 
-    def get_rostered_hours(self, linking_id: str, start: Any, end: Any) -> Dict[str, str]:
-        """One person's published shifts from start to end, as hours on weekdays, Saturdays and Sundays."""
+    def get_hours(self, linking_id: str, start: Any, end: Any) -> Dict[str, Any]:
+        """One person's hours from start to end, on weekdays, Saturdays and Sundays.
+
+        They come from approved timesheets, and from the roster for shifts without one. Also how many
+        of each were used, and how many timesheets nobody has approved yet.
+        """
         self._require_issuer()
         person = self._employee(linking_id)
         first = _date(start, "the first day of the pay period")
@@ -172,9 +177,22 @@ class PayslipService:
         if not timedelta(0) <= last - first < timedelta(days=MAX_ROSTER_DAYS):
             raise ValueError(f"Choose a pay period of up to {MAX_ROSTER_DAYS} days")
         totals = {"weekday": Decimal(0), "saturday": Decimal(0), "sunday": Decimal(0)}
+        theirs = {"company_id": self.company_id, "linking_id": person["linking_id"]}
+        # A day either side too, as work can run past midnight into this pay period or out of it
+        nearby = list(Timesheet.objects(
+            date__gte=first - timedelta(days=1), date__lte=last + timedelta(days=1), **theirs))
+        approved = [sheet for sheet in nearby if sheet.status == APPROVED]
+        rostered = [
+            shift for shift in Shift.objects(
+                status=PUBLISHED, is_rdo__ne=True, date__gte=first, date__lte=last, **theirs)
+            if not any((sheet.shift_id == str(shift.id) and sheet.date == shift.date)
+                       or (sheet.starts_at < shift.ends_at and shift.starts_at < sheet.ends_at)
+                       for sheet in approved)
+        ]
+        in_period = [sheet for sheet in nearby if first <= sheet.date <= last]
+        worked = [sheet for sheet in in_period if sheet.status == APPROVED]
         # Everything is paid in the period a shift starts in, including the part after midnight
-        for shift in Shift.objects(company_id=self.company_id, linking_id=person["linking_id"],
-                                   status=PUBLISHED, is_rdo__ne=True, date__gte=first, date__lte=last):
+        for shift in worked + rostered:
             midnight = shift.date + timedelta(days=1)
             before = (min(shift.ends_at, midnight) - shift.starts_at).total_seconds() / 60
             after = max((shift.ends_at - midnight).total_seconds() / 60, 0)
@@ -187,7 +205,10 @@ class PayslipService:
             for day, minutes in ((shift.date, before), (midnight, after)):
                 name = {5: "saturday", 6: "sunday"}.get(day.weekday(), "weekday")
                 totals[name] += Decimal(str(minutes))
-        return {name: str((minutes / 60).quantize(CENT, ROUND_HALF_UP)) for name, minutes in totals.items()}
+        return {
+            **{name: str((minutes / 60).quantize(CENT, ROUND_HALF_UP)) for name, minutes in totals.items()},
+            "approved": len(worked), "rostered": len(rostered), "waiting": len(in_period) - len(worked),
+        }
 
     def estimate(self, data: Any) -> Dict[str, Any]:
         """Suggested tax and leave for one pay. Tax is None if there are no tables for that date."""

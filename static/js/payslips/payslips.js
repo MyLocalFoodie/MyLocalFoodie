@@ -195,14 +195,14 @@
     const deductions = [];
     const earningRows = el('div', {});
     const deductionRows = el('div', {});
-    const start = el('input', { type: 'date', required: true, onchange: () => clearRoster() });
-    const end = el('input', { type: 'date', required: true, onchange: () => clearRoster() });
+    const start = el('input', { type: 'date', required: true, onchange: () => clearHours() });
+    const end = el('input', { type: 'date', required: true, onchange: () => clearHours() });
     const paid = el('input', { type: 'date', required: true });
     const number = inputs({ value: defaults.business_number });
-    const payType = el('select', { onchange: () => { if (payType.value === 'salary') clearRoster(); update(); } }, el('option', { value: 'hourly' }, 'Hourly'), el('option', { value: 'salary' }, 'Salary'));
+    const payType = el('select', { onchange: () => { if (payType.value === 'salary') clearHours(); update(); } }, el('option', { value: 'hourly' }, 'Hourly'), el('option', { value: 'salary' }, 'Salary'));
     payType.value = defaults.pay_type;
     const annual = amount({ value: defaults.annual_rate || '' });
-    const annualField = field('Annual salary', annual);
+    const annualField = field('Annual salary', annual, "Timesheets aren't needed, and extra hours don't add to the pay.");
     const options = (choices) => Object.entries(choices).map(([value, label]) => el('option', { value }, label));
     const canEstimate = Object.keys(country.tax_categories).length > 0;
     const frequency = el('select', {}, options(country.frequencies));
@@ -212,7 +212,7 @@
     const loan = el('input', { type: 'checkbox', checked: defaults.study_loan });
     const tax = amount({ required: true, oninput: () => { tax.dataset.typed = 'yes'; } });
     const taxHint = el('small', {});
-    const rosterMessage = el('p', { className: 'payslips-message', role: 'status' });
+    const hoursMessage = el('p', { className: 'payslips-message', role: 'status' });
     const leave = defaults.leave.map((l) => {
       const accrued = amount({ required: true, value: '0.00', oninput: () => { accrued.dataset.typed = 'yes'; } });
       return {
@@ -237,7 +237,7 @@
     /* Only a preview: the server works out the totals that are saved. */
     function update() {
       annualField.hidden = payType.value !== 'salary';
-      rosterButton.hidden = payType.value === 'salary'; // a salary already covers these hours
+      hoursButton.hidden = payType.value === 'salary'; // a salary already covers these hours
       annual.required = payType.value === 'salary';
       const needsHours = payType.value === 'salary' && canEstimate && leave.length > 0;
       salaryHoursField.hidden = !needsHours;
@@ -313,51 +313,56 @@
       }, 300);
     }
 
-    /* Rostered hours belong to one pay period, so they go when the dates change. */
-    const LOADING = 'Loading the roster...';
-    let rosterRequest = 0;
-    function clearRoster() {
-      rosterRequest += 1; // ignore an answer still on its way
-      const wasLoading = rosterMessage.textContent === LOADING;
-      rosterMessage.textContent = '';
-      const lines = earnings.filter((line) => line.fromRoster);
+    /* These hours belong to one pay period, so they go when the dates change. */
+    const LOADING = 'Loading the hours...';
+    let hoursRequest = 0;
+    function clearHours() {
+      hoursRequest += 1; // ignore an answer still on its way
+      const wasLoading = hoursMessage.textContent === LOADING;
+      hoursMessage.textContent = '';
+      const lines = earnings.filter((line) => line.filledIn);
       lines.forEach((line) => line.remove());
       if (!earnings.length) addFirstEarning();
-      if ((lines.length || wasLoading) && payType.value !== 'salary') rosterMessage.textContent = 'The pay period changed. Fill in the hours again.';
+      if ((lines.length || wasLoading) && payType.value !== 'salary') hoursMessage.textContent = 'The pay period changed. Fill in the hours again.';
     }
 
-    const rosterButton = el('button', { type: 'button', className: 'payslips-button', onclick: () => fillFromRoster() }, 'Fill in hours from the roster');
-    async function fillFromRoster() {
+    const hoursButton = el('button', { type: 'button', className: 'payslips-button', onclick: () => fillInHours() }, 'Fill in hours from timesheets');
+    const plural = (count, name) => `${count} ${name}${count === 1 ? '' : 's'}`;
+    const unapproved = (hours) => (hours.waiting
+      ? ` ${plural(hours.waiting, 'timesheet')} ${hours.waiting === 1 ? "isn't" : "aren't"} approved yet, so ${hours.waiting === 1 ? "its hours aren't" : "their hours aren't"} used.` : '');
+    async function fillInHours() {
       if (!start.value || !end.value) {
-        rosterMessage.textContent = 'Choose the pay period first.';
+        hoursMessage.textContent = 'Choose the pay period first.';
         return;
       }
-      rosterRequest += 1;
-      const mine = rosterRequest;
-      rosterMessage.textContent = LOADING;
+      hoursRequest += 1;
+      const mine = hoursRequest;
+      hoursMessage.textContent = LOADING;
       try {
-        const hours = await api(`/employees/${encodeURIComponent(employeeId)}/rostered-hours?${new URLSearchParams({ start: start.value, end: end.value })}`);
-        if (mine !== rosterRequest) return;
+        const hours = await api(`/employees/${encodeURIComponent(employeeId)}/hours?${new URLSearchParams({ start: start.value, end: end.value })}`);
+        if (mine !== hoursRequest) return;
         const found = [['Ordinary hours', hours.weekday, defaults.hourly_rate], ['Saturday hours', hours.saturday], ['Sunday hours', hours.sunday]]
           .filter(([, value]) => Number(value) > 0);
         // Replace lines filled in before, and the untouched line the form starts with
-        earnings.filter((line) => line.fromRoster || (found.length && line.isSalary && !isByHour(line) && !line.amount.dataset.typed)
+        earnings.filter((line) => line.filledIn || (found.length && line.isSalary && !isByHour(line) && !line.amount.dataset.typed)
           || (found.length && line.isFirst && line.hours.value === '' && (line.rate.value !== '' || line.amount.value === '')))
           .forEach((line) => line.remove());
         if (!found.length) {
           if (!earnings.length) addFirstEarning();
-          rosterMessage.textContent = 'No published shifts in this pay period.';
+          hoursMessage.textContent = `No approved timesheets or published shifts in this pay period.${unapproved(hours)}`;
           return;
         }
         found.forEach(([label, value, rate]) => {
           const line = addEarning(label, rate || '');
           line.hours.value = value;
-          line.fromRoster = true;
+          line.filledIn = true;
         });
         update();
-        rosterMessage.textContent = 'These are rostered hours. Check them against the hours actually worked, enter the weekend rates, and list public holidays separately.';
+        const sources = [hours.approved && plural(hours.approved, 'approved timesheet'),
+          hours.rostered && `${plural(hours.rostered, 'rostered shift')} with no approved timesheet`].filter(Boolean);
+        hoursMessage.textContent = `These hours are from ${sources.join(' and ')}.${unapproved(hours)} Enter any weekend rates, and list public holidays separately.`;
       } catch (error) {
-        if (mine === rosterRequest) rosterMessage.textContent = error.message;
+        if (mine === hoursRequest) hoursMessage.textContent = error.message;
       }
     }
 
@@ -412,7 +417,7 @@
         canEstimate && field('How often', frequency)),
       el('fieldset', {}, el('legend', {}, 'Earnings'),
         el('p', { className: 'payslips-message' }, 'Enter hours and a rate, or just an amount. List loadings, penalty rates, allowances and bonuses separately.'),
-        rosterButton, rosterMessage,
+        hoursButton, hoursMessage,
         earningRows, el('button', { type: 'button', className: 'payslips-button', onclick: () => addEarning() }, 'Add earnings')),
       el('fieldset', {}, el('legend', {}, 'Tax and deductions'),
         canEstimate && el('div', { className: 'payslips-fields' }, field('Tax situation', category, 'From their tax file number declaration.')),
