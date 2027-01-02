@@ -44,6 +44,7 @@ from flask import Blueprint, request, jsonify, current_app, g
 from mongoengine import ValidationError
 
 # Authentication & Security
+from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 from app.utils.auth.decorators import require_auth
 from app.utils.validation.mongodb_sanitization import sanitize_request_json
 
@@ -105,7 +106,10 @@ def _get_current_user() -> Dict[str, Any]:
     if missing:
         raise ValueError(f"User missing required fields: {', '.join(missing)}")
 
-    return user
+    # Not kept in the session: the other venues they lead
+    record = _get_db()[USERS_COLLECTION].find_one(
+        {"payroll_id": user["payroll_id"]}, {"_id": 0, "other_venue_ids": 1})
+    return {**user, "other_venue_ids": (record or {}).get("other_venue_ids")}
 
 
 def _success(data, status_code=200):

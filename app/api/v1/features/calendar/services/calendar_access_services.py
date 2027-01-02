@@ -8,7 +8,8 @@ Centralized authorization policy for calendar features.
 Who can change each calendar is in app/modules/auth/permissions_system_module.py:
 - company_calendar: ADM-EXE-*, ADM-SRM-* (RW); all same company (RO)
 - venue_calendar: Executives + Supervisors (RW); all same venue (RO)
-- work_area_calendar: Executives + Managers (RW); all same venue (RO)
+- work_area_calendar: Executives + Managers (RW); all same work area (RO)
+- Other venue and work area calendars: RO for anyone who can see that venue's roster
 - user_calendar: Owner + accepted executives (RW); invited same company (RO)
 
 CRITICAL: All calendar queries MUST use these functions to enforce authorization.
@@ -24,9 +25,9 @@ Auto-Discovery Compliance:
 from __future__ import annotations
 
 import logging
-from typing import Optional, NamedTuple
+from typing import List, Optional, NamedTuple
 
-from app.modules.auth import Access
+from app.modules.auth import VENUE, Access
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,15 @@ class PermissionResult(NamedTuple):
 # ============================================================================
 # Calendar Access Policy
 # ============================================================================
+
+
+def _sees_venue(
+    role_id: str, venue_id: str, other_venue_ids: Optional[List[str]], calendar_venue_id: str
+) -> bool:
+    """Whether someone's roster access reaches every calendar at this venue."""
+    access = Access({"role_id": role_id, "venue_id": venue_id, "other_venue_ids": other_venue_ids})
+    return access.whole_company("calendars.see") or (
+        access.scope("calendars.see") == VENUE and calendar_venue_id in access.venues)
 
 
 class CalendarAccessPolicy:
@@ -115,13 +125,15 @@ class CalendarAccessPolicy:
         user_venue_id: str,
         calendar_company_id: str,
         calendar_venue_id: str,
+        user_other_venue_ids: Optional[List[str]] = None,
     ) -> PermissionResult:
         """
         Check access to venue_calendar.
 
         Rules:
         - RW: Executives + Supervisors (FOH/BOH/GSH/ADM) with same venue_id
-        - RO: All other users with same venue_id
+        - RO: All other users with same venue_id, and anyone whose roster
+          access reaches that venue (calendars.see)
         - NO: Different company_id
 
         Args:
@@ -160,6 +172,13 @@ class CalendarAccessPolicy:
                 reason="Same venue read-only",
             )
 
+        if _sees_venue(user_role_id, user_venue_id, user_other_venue_ids, calendar_venue_id):
+            return PermissionResult(
+                allowed=True,
+                can_write=False,
+                reason="Leads this venue, read-only",
+            )
+
         # Different venue, same company: no access
         return PermissionResult(
             allowed=False,
@@ -175,14 +194,17 @@ class CalendarAccessPolicy:
         user_work_area_id: str,
         calendar_company_id: str,
         calendar_work_area_id: str,
+        calendar_venue_id: str = "",
+        user_other_venue_ids: Optional[List[str]] = None,
     ) -> PermissionResult:
         """
         Check access to work_area_calendar.
 
         Rules:
         - RW: Executives + Managers (FOH/BOH/GSH/ADM) with same work_area
-        - RO: All other users with same venue_id
-        - NO: Different company_id
+        - RO: All other users with same work_area, and anyone whose roster
+          access reaches that venue (calendars.see)
+        - NO: Other work areas, and different company_id
 
         Args:
             user_role_id: User's role ID
@@ -203,22 +225,26 @@ class CalendarAccessPolicy:
                 reason="Cross-company access denied",
             )
 
-        # Check RW permissions (must be in work area)
-        if Access({"role_id": user_role_id}).can("calendars.change_work_area"):
-            if user_work_area_id == calendar_work_area_id:
-                return PermissionResult(
-                    allowed=True,
-                    can_write=True,
-                    reason="Work area executive/manager",
-                )
+        # A work area belongs to one venue, so both have to match
+        if user_work_area_id and (user_venue_id, user_work_area_id) == (calendar_venue_id, calendar_work_area_id):
+            can_write = Access({"role_id": user_role_id}).can("calendars.change_work_area")
+            return PermissionResult(
+                allowed=True,
+                can_write=can_write,
+                reason="Work area executive/manager" if can_write else "Same work area read-only",
+            )
 
-        # Same venue gets RO (work areas belong to venues)
-        # NOTE: This assumes work_area has a venue relationship
-        # For now, allow same company RO
+        if _sees_venue(user_role_id, user_venue_id, user_other_venue_ids, calendar_venue_id):
+            return PermissionResult(
+                allowed=True,
+                can_write=False,
+                reason="Roster access to this venue, read-only",
+            )
+
         return PermissionResult(
-            allowed=True,
+            allowed=False,
             can_write=False,
-            reason="Same venue read-only",
+            reason="Different work area",
         )
 
     @staticmethod
@@ -311,6 +337,7 @@ def can_user_write_to_calendar(
     owner_payroll_id: Optional[str] = None,
     is_invited: bool = False,
     invitation_accepted: bool = False,
+    user_other_venue_ids: Optional[List[str]] = None,
 ) -> PermissionResult:
     """
     Check if user can WRITE to a calendar.
@@ -350,6 +377,7 @@ def can_user_write_to_calendar(
             user_venue_id,
             calendar_company_id,
             calendar_venue_id or "",
+            user_other_venue_ids,
         )
     elif calendar_type == "work_area":
         result = policy.check_work_area_calendar_access(
@@ -359,6 +387,8 @@ def can_user_write_to_calendar(
             user_work_area_id,
             calendar_company_id,
             calendar_work_area_id or "",
+            calendar_venue_id or "",
+            user_other_venue_ids,
         )
     elif calendar_type == "user":
         result = policy.check_user_calendar_access(
@@ -400,6 +430,7 @@ def can_user_read_calendar(
     owner_payroll_id: Optional[str] = None,
     is_invited: bool = False,
     invitation_accepted: bool = False,
+    user_other_venue_ids: Optional[List[str]] = None,
 ) -> PermissionResult:
     """
     Check if user can READ a calendar.
@@ -427,6 +458,7 @@ def can_user_read_calendar(
             user_venue_id,
             calendar_company_id,
             calendar_venue_id or "",
+            user_other_venue_ids,
         )
     elif calendar_type == "work_area":
         return policy.check_work_area_calendar_access(
@@ -436,6 +468,8 @@ def can_user_read_calendar(
             user_work_area_id,
             calendar_company_id,
             calendar_work_area_id or "",
+            calendar_venue_id or "",
+            user_other_venue_ids,
         )
     elif calendar_type == "user":
         return policy.check_user_calendar_access(
