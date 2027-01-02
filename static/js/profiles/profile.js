@@ -217,7 +217,7 @@
       }
     };
     return el('form', { className: 'profile-section', onsubmit: submit }, el('h2', {}, 'Other venues they lead'),
-      el('p', { className: 'profile-message' }, `They see takings and costs at ${profile.venue_name || 'their own venue'} and each venue ticked here, as far as their role allows.`),
+      el('p', { className: 'profile-message' }, `They see rosters, notices, takings and costs at ${profile.venue_name || 'their own venue'} and each venue ticked here, as far as their role allows.`),
       el('div', { className: 'profile-venues' }, boxes.map((box, i) => el('label', {}, box, profile.venue_choices[i].name))),
       message, el('div', { className: 'profile-buttons' }, button));
   }

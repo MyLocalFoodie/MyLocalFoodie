@@ -7,9 +7,12 @@ each board comes from app/modules/auth/permissions_system_module.py:
 | Role level                                   | Venue's board | Work area boards             |
 |----------------------------------------------|---------------|------------------------------|
 | Executive (EXE)                              | posts, any    | posts, any in the company    |
-| Senior management (SRM)                      | posts, own    | posts, any in their venue    |
+| Head Chef, Chef de Cuisine, Venue Manager    | posts, own    | posts, any in their venue    |
+| and senior management (SRM)                  |               |                              |
 | Management, dept., sub-dept. (MGT/DPM/SDM)   | reads, own    | posts, own work area         |
 | Everyone else                                | reads, own    | reads, own work area         |
+
+"Own" and "their venue" include any other venues on their staff record that they lead.
 
 Venue notices: anyone who can post there can edit them, but only the author can
 delete them. Work area notices: people can edit and delete their own, and those
@@ -36,7 +39,7 @@ MAX_TITLE, MAX_TEXT = 100, 5000
 
 STAFF_FIELDS = {
     "_id": 0, "payroll_id": 1, "linking_id": 1, "first_name": 1, "last_name": 1, "preferred_name": 1,
-    "role_id": 1, "company_id": 1, "venue_id": 1, "venue_name": 1, "work_area_id": 1, "work_area_name": 1,
+    "role_id": 1, "company_id": 1, "venue_id": 1, "venue_name": 1, "other_venue_ids": 1, "work_area_id": 1, "work_area_name": 1,
 }
 
 
@@ -162,7 +165,7 @@ class NotesService:
     def _sees_board(self, venue_id: str, work_area_id: Optional[str]) -> bool:
         if self.access.whole_company("notices.see"):
             return True
-        if not venue_id or venue_id != self.viewer.get("venue_id"):
+        if venue_id not in self.access.venues:
             return False
         return not work_area_id or self.access.can("notices.see") or work_area_id == self.viewer.get("work_area_id")
 

@@ -34,7 +34,7 @@ LEVELS = ("EMP", "SDM", "DPM", "MGT", "SRM", "EXE")  # lowest to highest
 # How far a permission reaches
 COMPANY = "every venue and department"
 COMPANY_DEPARTMENT = "their department at every venue"
-VENUE = "every department at their venue"
+VENUE = "every department at the venues they lead"  # Access.venues: their own, and any others on their record
 DEPARTMENT = "their department at their venue"
 WORK_AREA = "their work area"
 
@@ -74,7 +74,19 @@ SENIOR_COSTS = {
     "SRM": DEPARTMENT,
 }
 
-SENIOR_MANAGEMENT = {"EXE": COMPANY, "SRM": COMPANY}
+# Limited to the venues they lead in rosters, notices and staff records too
+VENUE_HEADS = {
+    "BOH-EXE-205": VENUE,  # Chef de Cuisine Banquets
+    "BOH-EXE-206": VENUE,  # Chef de Cuisine
+    "BOH-EXE-207": VENUE,  # Head Chef
+    "FOH-EXE-307": VENUE,  # Venue Manager
+}
+VENUE_LEADERS = {
+    **VENUE_HEADS,
+    "BOH-SRM": VENUE,  # Senior Sous Chef and Sous Chef
+    "FOH-SRM-303": VENUE,  # Restaurant Manager
+}
+SENIOR_MANAGEMENT = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY}
 
 PERMISSIONS: Dict[str, Dict[str, str]] = {
     "takings.see": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE, "MGT": VENUE},  # and enter
@@ -84,18 +96,18 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
     "costs.set_targets": SENIOR_COSTS,
 
     # Everyone sees their own work area's roster
-    "rosters.see": {"EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE},
-    "rosters.change": {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA},
+    "rosters.see": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE},
+    "rosters.change": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA},
 
     # Everyone sees their venue's notices and their own work area's
-    "notices.see": {"EXE": COMPANY, "SRM": VENUE},
-    "notices.post_to_venue": {"EXE": COMPANY, "SRM": VENUE},
-    "notices.post_to_work_area": {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA},
+    "notices.see": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE},
+    "notices.post_to_venue": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE},
+    "notices.post_to_work_area": {
+        **VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA},
 
     "calendars.change_company": {"ADM-EXE": COMPANY, "ADM-SRM": COMPANY},
     "calendars.change_venue": {"EXE": VENUE, "SRM": VENUE},
-    "calendars.change_work_area": {  # front of house managers (FOH-MGT) can't
-        "EXE": WORK_AREA, "SRM": WORK_AREA, "ADM-MGT": WORK_AREA, "BOH-MGT": WORK_AREA, "GSH-MGT": WORK_AREA},
+    "calendars.change_work_area": {"EXE": WORK_AREA, "SRM": WORK_AREA, "MGT": WORK_AREA},
     "calendars.change_invited": {"EXE": COMPANY},  # someone else's own calendar, once they've accepted an invitation
 
     # Everyone edits their own recipes. These are for recipes by people at lower levels.
@@ -120,12 +132,13 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
 
     # Everyone sees who works in their own work area, and keeps their own contact details up to date
     "staff.see": SENIOR_MANAGEMENT,
-    "staff.see_pay": {"EXE": COMPANY},
+    "staff.see_pay": {**VENUE_HEADS, "EXE": COMPANY},
     "staff.change": SENIOR_MANAGEMENT,  # people at lower levels
     "staff.change_own_record": {"EXE": COMPANY},  # nobody is above them to do it
     # The other venues someone leads
     "staff.set_venues": {"ADM-EXE": COMPANY, "FOH-EXE-303": COMPANY, "GSH-EXE-401": COMPANY},
 
+    # Head Chefs and Venue Managers look after Maestro across the company, as well as at their venues.
     # Chat starts on for these, and off for everyone else until a manager turns it on
     "maestro.use": {"EXE": COMPANY, "SRM": COMPANY, "MGT": COMPANY},
     "maestro.manage": {"EXE": COMPANY, "SRM": VENUE, "MGT": VENUE},  # people at lower levels
@@ -147,6 +160,8 @@ class Access:
         is_real = len(parts) == 3 and parts[0] in DEPARTMENTS and parts[1] in LEVELS
         self.role_id, self.department, self.level = (role_id, parts[0], parts[1]) if is_real else ("", "", "")
         self.rank = level_rank(self.level)
+        # Needs venue_id and other_venue_ids from the staff record
+        self.venues = [v for v in (person.get("venue_id"), *(person.get("other_venue_ids") or [])) if v]
 
     def outranks(self, other: "Access") -> bool:
         return self.rank > other.rank

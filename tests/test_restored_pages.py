@@ -16,7 +16,7 @@ def app():
 def client(app, monkeypatch):
     users = mongomock.MongoClient().db.business_users
     users.insert_many([
-        _user("DK-000001", "Exec", "BOH-EXE-207"),
+        _user("DK-000001", "Exec", "BOH-EXE-202"),
         _user("DK-000002", "Senior", "BOH-SRM-202"),
         _user("DK-000003", "Cook", "BOH-EMP-201"),
         _user("DB-000004", "Barback", "FOH-EMP-301", work_area_id="WAI-0001-0002"),
@@ -31,7 +31,7 @@ def _user(payroll_id, last_name, role_id, company_id="CNY-0001", work_area_id="W
     return {
         "payroll_id": payroll_id, "first_name": "Test", "last_name": last_name,
         "role_id": role_id, "role_name": "Role", "company_id": company_id,
-        "work_area_id": work_area_id, "work_email": f"{payroll_id}@example.com",
+        "venue_id": "VEN-0001-01", "work_area_id": work_area_id, "work_email": f"{payroll_id}@example.com",
         "password": "SECRET-HASH", "tax_file_number": "SECRET-TFN",
         "date_of_birth": datetime(1990, 1, 2), "status": "active",
         "employment_details": {"pay_type": "hourly", "pay_rate": {"hourly_rate": 41.5}},

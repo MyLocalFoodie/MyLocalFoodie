@@ -5,6 +5,8 @@ from app.modules.auth import COMPANY, DEPARTMENT, DEPARTMENTS, PERMISSIONS, VENU
 from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 
 ROLES = {role["role_id"]: role["role"] for levels in load_role_mappings().values() for roles in levels.values() for role in roles}
+VENUE_HEADS = {"BOH-EXE-205", "BOH-EXE-206", "BOH-EXE-207", "FOH-EXE-307"}  # Chefs de Cuisine, Head Chef, Venue Manager
+SOUS_CHEFS = {role_id for role_id in ROLES if role_id.startswith("BOH-SRM")}
 
 
 def access(role_id):
@@ -88,7 +90,10 @@ def test_restaurant_manager_is_one_role():
 def test_what_each_level_can_do(permission, reach):
     for role_id in ROLES:
         who = access(role_id)
-        assert who.scope(permission) == reach.get(who.level), role_id
+        leads_a_venue = role_id in VENUE_HEADS and not permission.startswith(("maestro", "recipes"))
+        if role_id in SOUS_CHEFS | {"FOH-SRM-303"} and permission in ("rosters.see", "staff.see", "staff.change"):
+            leads_a_venue = True
+        assert who.scope(permission) == (VENUE if leads_a_venue else reach.get(who.level)), role_id
 
 
 def test_payslips_job_descriptions_and_calendars_have_named_roles():
@@ -100,7 +105,7 @@ def test_payslips_job_descriptions_and_calendars_have_named_roles():
     assert {r for r in ROLES if access(r).scope("job_descriptions.write") == COMPANY} == level("EXE") | {
         "ADM-SRM-104", "ADM-MGT-106", "ADM-DPM-106"}
     assert can("calendars.change_company") == {r for r in ROLES if r.startswith(("ADM-EXE", "ADM-SRM"))}
-    assert can("calendars.change_work_area") == level("EXE", "SRM", "MGT") - {r for r in ROLES if r.startswith("FOH-MGT")}
+    assert can("calendars.change_work_area") == level("EXE", "SRM", "MGT")
 
 
 def test_ranks_go_up_the_ladder():
