@@ -162,7 +162,7 @@ def test_cost_per_hour(call, people):  # noqa: F811
     assert wages(call)["per_hour"] is None  # entered wages don't come with hours
 
 
-def test_one_persons_salary_is_never_given_away(call, people):  # noqa: F811
+def test_salaries_are_only_for_people_who_see_pay(call, people):  # noqa: F811
     sheet("ana")
     set_targets(call, wages_BOH=25), take(1100)
     everything, mine = wages(call), wages(call, who="sous")
@@ -175,14 +175,16 @@ def test_one_persons_salary_is_never_given_away(call, people):  # noqa: F811
     assert float(wages(call, who="sous")["amount"]) == pytest.approx(400, abs=.01)
     Cost.drop_collection()
     people.insert_one(staff("chef2", "BOH-MGT-201", salary=52000))
-    both = wages(call, who="sous")  # two salaries can't be told apart
-    assert float(both["amount"]) == pytest.approx(2740 * SUPER, abs=.01) and both["private"] is False
-    people.update_one({"payroll_id": "sous"}, {"$set": {"employment_details": PAID[4]["employment_details"]}})
-    people.delete_one({"payroll_id": "chef2"})
-    assert wages(call, who="sous")["private"] is True  # they know their own
+    people.insert_one(staff("chef3", "BOH-MGT-201", salary=104000))
+    assert amount(call) == pytest.approx((1740 + 1000 + 2000) * SUPER, abs=.01)
+    before = wages(call, who="sous")  # however many there are, as changing one's start date would show what they're paid
+    assert float(before["amount"]) == pytest.approx(240 * SUPER, abs=.01) and before["private"] is True
+    people.update_one({"payroll_id": "chef3"}, {"$set": {"employment_details.hired_date": MONDAY + timedelta(days=1)}})
+    assert amount(call) == pytest.approx((1740 + 1000 + 2000 * 6 / 7) * SUPER, abs=.01)
+    assert wages(call, who="sous") == before
 
 
-def test_a_kitchen_with_only_one_salary_shows_nothing(call, people):  # noqa: F811
+def test_a_kitchen_with_only_salaries_shows_nothing(call, people):  # noqa: F811
     people.update_many({"role_id": {"$regex": "^BOH"}, "payroll_id": {"$nin": ["chef", "sous"]}}, {"$set": {"venue_id": "V9"}})
     people.update_one({"payroll_id": "sous"}, {"$set": {"employment_details": {"pay_type": "salary"}}})
     mine = wages(call, who="sous")

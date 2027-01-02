@@ -12,8 +12,8 @@ for senior management and above, which in a kitchen is Sous Chef.
 Kitchen and front of house wages are worked out from approved timesheets and salaries (see wages.py).
 Wages that someone enters replace them for the days they cover. One that covers a single day replaces
 its whole week, as it may be a pay run. Everyone who sees wages also sees what an hour costs, so hourly
-pay isn't hidden from them. Salaries are left out if the only one, besides the viewer's own, is
-somebody's the viewer can't see.
+pay isn't hidden from them. Salaries are only in it for people who can see pay. In a total of several,
+changing one person's start date would show what they're paid.
 
 Costs are entered without tax, but takings include it, so it's taken out of the takings
 before they're compared. Everything the kitchen spends is a share of food sales, and everything
@@ -233,6 +233,7 @@ class CostsService(VenueFigures):
         lines = [line for line in self.lines if line.type == "wages" and line.area in SALES]
         if not lines:
             return lambda start: {}
+        sees_pay = self.access.can("staff.see_pay") or self.access.can("payslips.issue")
         wages = Wages(self.db, place, first, today - timedelta(days=1), self._country()["pension_rate"])
         # Every work area's, as wages from before the split could be anyone's and not everyone can see them
         entered = list(Cost.objects(**place, type="wages", date__gte=first))
@@ -250,15 +251,10 @@ class CostsService(VenueFigures):
                             ends = begins + timedelta(days=6)
                         left -= {day for day in left if begins <= day <= ends}
                 found[line] = wages.work_out(line.area, left)
-                if self._gives_away_a_salary(found[line]):
+                if found[line].salaries and not sees_pay:
                     found[line] = found[line]._replace(cents=found[line].hourly, private=True)
             return found
         return week
-
-    def _gives_away_a_salary(self, found: WorkedOut) -> bool:
-        """Whether the viewer could tell what someone else's salary is, and isn't allowed to know."""
-        return (len(found.salaried - {self.viewer.get("linking_id")}) == 1
-                and not self.access.can("staff.see_pay") and not self.access.can("payslips.issue"))
 
     def _where_from(self, found: WorkedOut, entered: bool) -> Dict[str, Any]:
         worked_out = found.cents is not None

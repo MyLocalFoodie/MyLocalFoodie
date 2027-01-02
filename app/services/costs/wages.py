@@ -27,11 +27,11 @@ FIELDS = {"linking_id": 1, "role_id": 1, "venue_id": 1, "status": 1, **{f"employ
 
 class WorkedOut(NamedTuple):
     cents: Optional[Fraction]  # None if there's nothing to go on
-    salaried: Set[str]  # whose salaries are in it
+    salaries: bool  # whether any are in it
     hourly: Optional[Fraction]  # the rest of it
     hours: Fraction  # that the hourly part paid for
     left_out: Dict[str, int]
-    private: bool = False  # salaries were taken out, as they'd show what one person is paid
+    private: bool = False  # salaries were taken out, as the viewer can't see pay
 
 
 def _rate(person: Dict[str, Any], name: str) -> Optional[Fraction]:
@@ -66,7 +66,7 @@ class Wages:
     def work_out(self, area: str, days: Set[datetime]) -> WorkedOut:
         """One work area's wages on these days."""
         if not days:
-            return WorkedOut(None, set(), None, Fraction(0), {"waiting": 0, "missing": 0, "no_rate": 0})
+            return WorkedOut(None, False, None, Fraction(0), {"waiting": 0, "missing": 0, "no_rate": 0})
         staff = {linking_id: person for linking_id, person in self.people.items() if self.areas[linking_id] == area}
         salaried = {linking_id for linking_id, person in staff.items() if _job(person, "pay_type") == "salary"}
         hourly = staff.keys() - salaried
@@ -75,8 +75,7 @@ class Wages:
         missing = [shift for shift in self.shifts if shift.linking_id in hourly and shift.date in days
                    and not any(sheet.is_for(shift) for sheet in self.sheets)]
 
-        hourly_pay = hours = Fraction(0)
-        salaries: Dict[str, Fraction] = {}
+        hourly_pay = salaries = hours = Fraction(0)
         no_rate = set()
         for sheet in approved:
             rate = _rate(staff[sheet.linking_id], "hourly_rate")
@@ -93,7 +92,7 @@ class Wages:
             if paid_days and rate is None:
                 no_rate.add(linking_id)
             elif paid_days:
-                salaries[linking_id] = rate * paid_days / DAYS_PAID * self.on_top
+                salaries += rate * paid_days / DAYS_PAID * self.on_top
         working_here = {linking_id for linking_id in here if staff[linking_id].get("status") != "inactive"}
         # They may be on a salary, but their staff record doesn't say
         no_rate |= {linking_id for linking_id in working_here if not _job(staff[linking_id], "pay_type")}
@@ -101,7 +100,7 @@ class Wages:
         # Salaries alone would look like a very cheap week, unless nobody there is paid by the hour
         enough = (hours or salaries) and (approved or not (sheets or missing or working_here & hourly))
         return WorkedOut(
-            hourly_pay + sum(salaries.values()) if enough else None, set(salaries) if enough else set(),
+            hourly_pay + salaries if enough else None, bool(enough and salaries),
             hourly_pay if hours else None, hours,
             {"waiting": len(sheets) - len(approved), "missing": len(missing), "no_rate": len(no_rate)})
 

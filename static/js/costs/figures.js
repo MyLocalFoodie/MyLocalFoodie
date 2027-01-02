@@ -52,7 +52,7 @@ window.Costs = (function () {
     const from = ['timesheets', 'both'].includes(wages.source) ? `Wages are from approved timesheets${wages.private ? '' : ' and salaries'}, with ${onTop}${
       wages.source === 'both' ? ', and some were entered' : ''}.` : '';
     const hourly = wages.per_hour && `Hourly staff cost ${money(wages.per_hour, currency)} an hour on average.`;
-    const salary = wages.private && 'Salaries aren’t included, because they would show what one person is paid.';
+    const salary = wages.private && 'Salaries aren’t included, as they’re only shown to people who can see pay.';
     return [from, hourly, salary, missing && `Not counted in wages yet: ${missing}.`].filter(Boolean).join(' ');
   }
 
