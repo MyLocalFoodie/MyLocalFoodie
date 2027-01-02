@@ -29,9 +29,9 @@
         headers: {
           Accept: 'application/json',
           ...(method !== 'GET' ? { 'X-CSRFToken': root.dataset.csrfToken } : {}),
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
         },
-        body: body ? JSON.stringify(body) : undefined,
+        body: body && !(body instanceof FormData) ? JSON.stringify(body) : body,
       });
     } catch (_) {
       throw new Error("Couldn't reach the server. Check your connection and try again.");
@@ -102,40 +102,106 @@
       result);
   }
 
+  /* ----- The company's logo ----- */
+  const logoUrl = (version) => `/api/v1/payslips/logo?v=${encodeURIComponent(version)}`;
+
+  function logoSection(version) {
+    const body = el('div', { className: 'payslips-logo' });
+    const message = el('p', { className: 'payslips-message', role: 'status' });
+    async function change(send, done) {
+      body.querySelectorAll('input, button').forEach((control) => { control.disabled = true; });
+      message.className = 'payslips-message';
+      message.textContent = 'Saving…';
+      try {
+        draw((await send()).logo);
+        message.textContent = done;
+      } catch (error) {
+        draw(version);
+        message.className = 'payslips-message payslips-message--error';
+        message.textContent = error.message;
+      }
+    }
+    function draw(latest) {
+      version = latest;
+      const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', onchange: () => {
+        if (!file.files.length) return;
+        const form = new FormData();
+        form.append('logo', file.files[0]);
+        change(() => api('/logo', 'PUT', form), 'Saved. It now shows on every payslip.');
+      } });
+      body.replaceChildren(...[
+        version && el('img', { src: logoUrl(version), alt: 'Your logo' }),
+        el('label', { className: 'payslips-field' }, version ? 'Change the logo' : 'Add your logo', file,
+          el('small', {}, 'Shown at the top of every payslip. A PNG, JPEG or WebP picture of up to 5 MB.')),
+        version && el('button', { type: 'button', className: 'payslips-button payslips-button--danger',
+          onclick: () => change(() => api('/logo', 'DELETE'), 'Removed. Payslips show your company name instead.') }, 'Remove logo'),
+      ].filter(Boolean));
+    }
+    draw(version);
+    return el('section', { className: 'payslips-section' }, el('h2', {}, 'Company logo'), body, message);
+  }
+
   /* ----- One payslip ----- */
   function payslip(p) {
-    const { locale } = p.country;
-    const cash = (value, places) => money(value, p.currency, locale, places);
-    const ytd = p.year_to_date;
-    const number = (text, tag = 'td') => el(tag, { className: 'payslip-number' }, text);
-    const head = (...names) => el('thead', {}, el('tr', {}, names.map((n, i) => (i ? number(n, 'th') : el('th', {}, n)))));
-    const total = (label, value, sum, className) => el('tr', { className },
-      el('th', { scope: 'row' }, label), number(cash(value)), ytd && number(sum === undefined ? '' : cash(sum)));
+    const { country, year_to_date: ytd } = p;
+    const cash = (value, places) => money(value, p.currency, country.locale, places);
+    const date = (value) => value.split('-').reverse().join('/');
+    const number = (text, tag = 'td', className = '') => el(tag, { className: `payslip-number ${className}` }, text);
+    const facts = (className, rows) => el('dl', { className }, rows.filter(Boolean).map(([name, value, strong]) => el('div', {
+      className: strong ? 'payslip-strong' : '' }, el('dt', {}, name), el('dd', {}, value))));
+
+    const hours = p.earnings.reduce((sum, line) => sum + Number(line.hours || 0), 0);
+    const baseRate = (p.earnings.find((line) => line.rate) || {}).rate;
+
+    /* Lines from earlier this tax year are listed too, so each column adds up to its total */
+    const same = (a, b) => ['description', 'paid_to'].every((name) => (a[name] || '').toLowerCase() === (b[name] || '').toLowerCase());
+    function withYear(lines, toDate) {
+      const left = [...toDate];
+      const shown = lines.map((line) => {
+        const at = left.findIndex((each) => same(each, line));
+        return { ...line, year: at < 0 ? '' : cash(left.splice(at, 1)[0].amount) };
+      });
+      return [...shown, ...left.map((line) => ({ ...line, amount: null, year: cash(line.amount) }))];
+    }
+    const cell = (value) => (value === null ? '–' : cash(value));
+    const row = (name, amount, year, { hours: worked, rate, total } = {}) => el('tr', { className: total ? 'payslip-total' : '' },
+      el('th', { scope: 'row' }, name, worked && rate && el('small', { className: 'payslip-narrow' }, `${worked} at ${cash(rate, 4)}`)),
+      number(worked || '', 'td', 'payslip-wide'), number(rate ? cash(rate, 4) : '', 'td', 'payslip-wide'),
+      number(cell(amount)), ytd && number(year));
+    const group = (name, ...rows) => el('tbody', {}, el('tr', { className: 'payslip-group' }, el('th', { scope: 'rowgroup', colSpan: ytd ? 5 : 4 }, name)), rows);
+    const deductions = withYear(p.deductions, p.deductions_to_date);
 
     return el('article', { className: 'payslip' },
       p.status === 'cancelled' && el('p', { className: 'payslips-message payslips-message--error' },
         `Cancelled by ${p.cancelled_by}: ${p.cancel_reason}`),
       el('header', {},
-        el('div', {}, el('h2', {}, p.employee_name), el('p', {}, [p.role_name, p.venue_name].filter(Boolean).join(', ')), el('p', {}, `Payroll ID ${p.payroll_id}`)),
-        el('div', {}, el('h2', {}, p.company_name), p.business_number && el('p', {}, `${p.country.business_number_label} ${p.business_number}`))),
-      el('dl', {},
-        el('div', {}, el('dt', {}, 'Pay period'), el('dd', {}, `${day(p.period_start)} to ${day(p.period_end)}`)),
-        el('div', {}, el('dt', {}, 'Payment date'), el('dd', {}, day(p.payment_date))),
-        p.annual_rate && el('div', {}, el('dt', {}, 'Annual salary'), el('dd', {}, cash(p.annual_rate))),
-        el('div', {}, el('dt', {}, 'Net pay'), el('dd', {}, cash(p.net)))),
-      el('table', {}, head('Earnings', 'Hours', 'Rate', 'Amount'), el('tbody', {},
-        p.earnings.map((e) => el('tr', {}, el('th', { scope: 'row' }, e.description), number(e.hours || ''), number(e.rate ? cash(e.rate, 4) : ''), number(cash(e.amount)))))),
-      el('table', {}, head('Summary', 'This pay', ...(ytd ? ['Year to date'] : [])), el('tbody', {},
-        total('Gross pay', p.gross, ytd && ytd.gross),
-        total(p.country.tax_label, p.tax, ytd && ytd.tax),
-        p.deductions.map((d) => total(`${d.description}${d.paid_to ? `, paid to ${d.paid_to}` : ''}`, d.amount)),
-        total('Net pay', p.net, ytd && ytd.net, 'payslip-total'))),
-      el('table', {}, head('Paid by your employer on top', 'This pay', ...(ytd ? ['Year to date'] : [])), el('tbody', {},
-        total(`${p.country.pension_label}${p.pension_fund ? `, ${p.pension_fund}` : ''}`, p.pension, ytd && ytd.pension))),
-      p.leave.length > 0 && el('table', {}, head('Leave, in hours', 'Accrued', 'Taken', 'Balance'), el('tbody', {},
-        p.leave.map((l) => el('tr', {}, el('th', { scope: 'row' }, l.label), number(l.accrued), number(l.taken), number(l.balance))))),
-      ytd && el('small', {}, `Year to date adds up the payslips issued here since ${day(ytd.from)}.`),
-      el('small', {}, `Issued by ${p.issued_by}.`));
+        p.logo ? el('img', { src: logoUrl(p.logo), alt: p.company_name }) : el('strong', { className: 'payslip-company' }, p.company_name),
+        facts('payslip-dates', [['Period starting', date(p.period_start)], ['Period ending', date(p.period_end)], ['Date paid', date(p.payment_date)]])),
+      el('div', { className: 'payslip-person' },
+        el('div', {}, el('h2', {}, p.employee_name), p.address.map((line) => el('p', {}, line)),
+          el('p', {}, [p.role_name, p.venue_name].filter(Boolean).join(', '))),
+        facts('payslip-summary', [
+          p.annual_rate ? ['Annual salary', cash(p.annual_rate)] : baseRate && ['Base pay rate', `${cash(baseRate, 4)} an hour`],
+          hours > 0 && ['Hours paid', hours.toFixed(2)],
+          ['Gross earnings', cash(p.gross)], ['Net payment', cash(p.net), true], [country.pension_label, cash(p.pension)]])),
+      el('table', {},
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Description'), number('Hours', 'th', 'payslip-wide'), number('Rate', 'th', 'payslip-wide'),
+          number('This pay', 'th'), ytd && number('Year to date', 'th'))),
+        group('Wages and earnings',
+          ...withYear(p.earnings, p.earnings_to_date).map((line) => row(line.description, line.amount, line.year, line)),
+          row('Gross earnings', p.gross, ytd && cash(ytd.gross), { total: true })),
+        group('Tax', row(country.tax_label, p.tax, ytd && cash(ytd.tax))),
+        deductions.length > 0 && group('Deductions', ...deductions.map((line) => row(
+          `${line.description}${line.paid_to ? `, paid to ${line.paid_to}` : ''}`, line.amount, line.year))),
+        el('tbody', {}, row('Net payment', p.net, ytd && cash(ytd.net), { total: true })),
+        group(`${country.pension_label}, paid by your employer on top`, row(p.pension_fund || country.pension_label, p.pension, ytd && cash(ytd.pension)))),
+      p.leave.length > 0 && el('table', {},
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Leave, in hours'), ['Accrued', 'Taken', 'Remaining'].map((name) => number(name, 'th')))),
+        el('tbody', {}, p.leave.map((l) => el('tr', {}, el('th', { scope: 'row' }, l.label), number(l.accrued), number(l.taken), number(l.balance))))),
+      el('footer', {},
+        el('span', {}, p.payroll_id && `Employee ID: ${p.payroll_id}`), el('span', {}, p.company_name),
+        el('span', {}, p.business_number && `${country.business_number_label}: ${p.business_number.replace(/^(\d\d)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}`)),
+      el('small', {}, `${ytd ? `Year to date adds up the payslips issued here since ${day(ytd.from)}. ` : ''}Issued by ${p.issued_by}.`));
   }
 
   function drawPayslip(p) {
@@ -474,6 +540,7 @@
       content.replaceChildren(...[
         el('section', { className: 'payslips-section' }, el('h2', {}, 'My payslips'), list(data.mine, 'You have no payslips yet.')),
         data.can_issue && issuing(data.staff),
+        data.can_issue && logoSection(data.logo),
       ].filter(Boolean));
     } catch (error) {
       content.replaceChildren(problem(error));

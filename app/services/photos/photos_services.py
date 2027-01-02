@@ -67,7 +67,8 @@ def _request(action: str, name: str, **details: Any) -> Any:
         raise PhotoStorageError() from e
 
 
-def _to_jpeg(data: bytes) -> bytes:
+def open_picture(data: bytes) -> Image.Image:
+    """An uploaded picture, the right way up. Raises ValueError if it isn't one we can use."""
     try:
         with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as opened:
             opened.draft("RGB", (LONGEST_SIDE, LONGEST_SIDE))  # opens big JPEGs at a smaller size, to save memory
@@ -77,6 +78,11 @@ def _to_jpeg(data: bytes) -> bytes:
         raise ValueError("Choose a JPEG, PNG or WebP photo") from e
     if not picture:
         raise ValueError("This photo is too big. Choose a smaller one.")
+    return picture
+
+
+def _to_jpeg(data: bytes) -> bytes:
+    picture = open_picture(data)
     picture.thumbnail((LONGEST_SIDE, LONGEST_SIDE))
     page = Image.new("RGB", picture.size, "white")
     page.paste(picture, mask=picture)

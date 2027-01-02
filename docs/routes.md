@@ -6,6 +6,7 @@ DELETE | `/api/v1/costs/entries/<cost_id>` | `feature_costs.remove_cost`
 DELETE | `/api/v1/costs/imports/<import_id>` | `feature_costs.remove_import`
 DELETE | `/api/v1/maestro/chats/<chat_id>` | `maestro.delete_chat`
 DELETE | `/api/v1/notes/<note_id>` | `feature_notes.delete_note`
+DELETE | `/api/v1/payslips/logo` | `feature_payslips.remove_logo`
 DELETE | `/api/v1/profiles/<payroll_id>/photo` | `feature_profiles.delete_photo`
 DELETE | `/api/v1/recipes/<recipe_id>/mine` | `feature_recipes.remove_from_mine`
 DELETE | `/api/v1/recipes/<recipe_id>/photo` | `feature_recipes.remove_photo`
@@ -47,6 +48,7 @@ GET | `/api/v1/payslips` | `feature_payslips.get_overview`
 GET | `/api/v1/payslips/<payslip_id>` | `feature_payslips.get_payslip`
 GET | `/api/v1/payslips/employees/<linking_id>` | `feature_payslips.get_employee`
 GET | `/api/v1/payslips/employees/<linking_id>/hours` | `feature_payslips.get_hours`
+GET | `/api/v1/payslips/logo` | `feature_payslips.get_logo`
 GET | `/api/v1/personas/active` | `maestro_personas.active_persona`
 GET | `/api/v1/personas/list` | `maestro_personas.list_personas`
 GET | `/api/v1/product-search/categories` | `feature_product_search.get_product_categories`
@@ -241,6 +243,7 @@ PUT | `/api/v1/job-descriptions/<role_id>` | `feature_job_descriptions.save`
 PUT | `/api/v1/maestro/access/budget` | `maestro.change_budget`
 PUT | `/api/v1/maestro/access/people/<person_id>` | `maestro.change_person`
 PUT | `/api/v1/notes/<note_id>` | `feature_notes.update_note`
+PUT | `/api/v1/payslips/logo` | `feature_payslips.set_logo`
 PUT | `/api/v1/profiles/<payroll_id>/photo` | `feature_profiles.save_photo`
 PUT | `/api/v1/recipes/<recipe_id>` | `feature_recipes.update_recipe`
 PUT | `/api/v1/recipes/<recipe_id>/photo` | `feature_recipes.set_photo`

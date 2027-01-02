@@ -57,6 +57,7 @@ class Payslip(me.Document):
     employee_name = me.StringField(required=True)
     role_name = me.StringField(default="")
     venue_name = me.StringField(default="")
+    address = me.ListField(me.StringField())  # a line each
 
     period_start = me.DateTimeField(required=True)
     period_end = me.DateTimeField(required=True)

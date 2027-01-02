@@ -1,9 +1,9 @@
 """Payslips API. The rules are in app/services/payslips/payslips_services.py."""
 from functools import wraps
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, Response, g, jsonify, request
 
-from app.services.payslips.payslips_services import NotAllowedError, PayslipService
+from app.services.payslips.payslips_services import MAX_LOGO_BYTES, NotAllowedError, PayslipService
 from app.utils.auth.decorators import require_auth
 
 __bpname__ = "feature_payslips"
@@ -31,7 +31,8 @@ def payslips_view(view):
     @require_auth
     def wrapper(**kwargs):
         try:
-            return jsonify(view(PayslipService(g.user.get("payroll_id")), **kwargs))
+            result = view(PayslipService(g.user.get("payroll_id")), **kwargs)
+            return result if isinstance(result, Response) else jsonify(result)
         except ValueError as e:
             return jsonify({"error": str(e)}), 400
         except NotAllowedError as e:
@@ -47,6 +48,27 @@ def payslips_view(view):
 @payslips_view
 def get_overview(payslips):
     return payslips.get_overview()
+
+
+@payslips_bp.get("/logo")
+@payslips_view
+def get_logo(payslips):
+    """The picture at the top of the company's payslips."""
+    return Response(payslips.get_logo(), mimetype="image/png")
+
+
+@payslips_bp.put("/logo")
+@payslips_view
+def set_logo(payslips):
+    """Form: logo, a JPEG, PNG or WebP picture. Replaces any they have."""
+    file = request.files.get("logo")
+    return payslips.set_logo(file.read(MAX_LOGO_BYTES + 1) if file else b"")
+
+
+@payslips_bp.delete("/logo")
+@payslips_view
+def remove_logo(payslips):
+    return payslips.remove_logo()
 
 
 @payslips_bp.get("/employees/<linking_id>")
