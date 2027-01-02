@@ -10,10 +10,14 @@ from app import create_app
 from app.models.costs.costs_models import Cost, CostTargets
 from app.models.takings.takings_models import Takings
 from tests.support.database import connect_mock
-from tests.test_takings import STAFF
+from tests.test_takings import STAFF, person
 
 TODAY = "2026-03-04"  # a Wednesday
 MONDAY = datetime(2026, 2, 23)  # the last finished week
+
+
+KITCHEN = [person("headchef", "BOH-EXE-207"), person("seniorsous", "BOH-SRM-201"), person("sous", "BOH-SRM-202"),
+           person("juniorsous", "BOH-MGT-201"), person("chefdepartie", "BOH-DPM-201")]
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +29,7 @@ def app():
 def call(app, monkeypatch):
     disconnect()
     db = connect_mock("costs_test")["costs_test"]
-    db.business_users.insert_many([dict(p) for p in STAFF])
+    db.business_users.insert_many([dict(p) for p in STAFF + KITCHEN])
     for name in ("takings", "rostering", "notes", "job_descriptions"):
         monkeypatch.setattr(f"app.services.{name}.{name}_services._get_db", lambda: db)
 
@@ -94,6 +98,49 @@ def test_only_senior_management_and_finance_set_targets(call):
     assert see(call, "barmanager")["can_set_targets"] is False
     assert set_targets(call, "exec", venue_id="V2", food=28).status_code == 200
     assert see(call)["targets"] == {} and see(call, "other")["targets"] == {"food": 28.0}
+
+
+def test_wages_are_only_for_senior_management_and_finance(call):
+    take()
+    set_targets(call, food=30, wages=32)
+    enter(call)
+    wages = enter(call, "900", type="wages", days=7, date="2026-03-01").get_json()["id"]
+    assert latest(call, "wages")["amount"] == "900.00"
+    assert {c["type"] for c in see(call, "finance", venue_id="V1")["costs"]} == {"food", "wages"}
+
+    seen = see(call, "barmanager")
+    assert "wages" not in str(seen).lower() and seen["costs_count"] == 1 and seen["targets"] == {"food": 30.0}
+    assert "wages" not in str(call("barmanager", base="/api/v1/dashboard", query_string={"date": TODAY}).get_json()["costs"]).lower()
+    change = {"type": "food", "date": "2026-02-25", "amount": "1"}
+    assert call("barmanager", "PUT", f"/entries/{wages}", json=change).status_code == 404
+    assert call("barmanager", "DELETE", f"/entries/{wages}").status_code == 404
+    assert enter(call, who="barmanager", type="wages").status_code == 403
+    assert Cost.objects.get(id=wages).cents == 90000
+
+
+@pytest.mark.parametrize("who, status", [
+    ("headchef", 200), ("seniorsous", 200), ("sous", 200), ("juniorsous", 403), ("chefdepartie", 403)])
+def test_in_a_kitchen_wages_start_at_sous_chef(call, who, status):
+    assert enter(call, who=who, type="wages").status_code == status
+    if status == 200:
+        assert [c["type"] for c in see(call, who)["costs"]] == ["wages"]
+    else:
+        enter(call, type="wages")
+        assert "wages" not in str(call(who, query_string={"date": TODAY}).get_json()).lower()
+
+
+def test_wages_in_a_spreadsheet_are_left_out_for_other_managers(call):
+    content = b"Date,Type,Amount\n23/02/2026,Food,100\n24/02/2026,Wages,900\n"
+    found = upload(call, content, who="barmanager").get_json()
+    assert (found["count"], found["wages_left_out"], [t["type"] for t in found["totals"]]) == (1, 1, ["food"])
+    assert upload(call, content, who="barmanager", save="1").get_json()["count"] == 1
+    assert [c.type for c in Cost.objects] == ["food"]
+    assert upload(call, content, who="barmanager", type="wages").status_code == 403
+
+    saved = upload(call, content, save="1").get_json()  # the food is already there, so this adds the wages
+    assert (saved["count"], saved["wages_left_out"]) == (1, 0)
+    assert call("barmanager", "DELETE", f"/imports/{saved['import_id']}").status_code == 403
+    assert Cost.objects(type="wages").count() == 1
 
 
 # ----- By hand -----

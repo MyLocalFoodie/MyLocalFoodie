@@ -150,6 +150,8 @@
       ],
       found.already_entered > 0 && el('p', { className: 'takings-quiet' },
         `${costs(found.already_entered)} already entered, so left out.`),
+      found.wages_left_out > 0 && el('p', { className: 'takings-quiet' },
+        'The wages in this file are left out. Only senior management and finance can add them.'),
       leftOut(found),
       el('div', { className: 'takings-buttons' },
         found.count > 0 && button(`Save ${costs(found.count)}`, () => readSheet(choices, true), 'page-button button-main'),

@@ -2,8 +2,9 @@
 Costs against target: what each venue spends on food, drinks, wages and other things,
 as a share of its takings.
 
-Who sees and enters costs follows takings (see takings_services.py). Executives, finance
-and senior management set the targets.
+Who sees and enters costs follows takings (see takings_services.py), except that only
+executives, senior management and finance see or enter wages. In a kitchen that is Sous
+Chef and above, not Junior Sous Chef (MGT). The same people set the targets.
 
 Costs are entered without tax, but takings include it, so it's taken out of the takings
 before they're compared. Shares are of all takings, not just food or drink sales, as
@@ -64,17 +65,21 @@ class CostsService(VenueFigures):
 
     WHAT = "costs"
 
+    def __init__(self, payroll_id: Optional[str]):
+        super().__init__(payroll_id)
+        self.types = {type_: name for type_, name in TYPES.items() if type_ != "wages" or self.can_link}
+
     # ----- Reading -----
     def get_overview(self, today: Any, venue_id: Optional[str] = None) -> Dict[str, Any]:
         """Everything on the costs page."""
         day = _date(today)
         place = self._place(venue_id or self._own_venue())
-        recent = Cost.objects(**place, date__gt=day - WEEK * WEEKS_SHOWN)
+        recent = Cost.objects(**place, type__in=list(self.types), date__gt=day - WEEK * WEEKS_SHOWN)
         return {
             **self._figures(place, day),
             "venue_id": place["venue_id"],
             "venues": [{"id": key, "name": name} for key, name in self._venues().items()],
-            "types": [{"id": key, "name": name} for key, name in TYPES.items()],
+            "types": [{"id": key, "name": name} for key, name in self.types.items()],
             "covers": list(COVERS),
             "costs": [self._cost_details(cost) for cost in recent.order_by("-date", "-_id").limit(MAX_LISTED)],
             "costs_count": recent.count(),
@@ -123,7 +128,7 @@ class CostsService(VenueFigures):
             weeks.append({
                 "start": _day(start), "end": _day(end), "finished": end < today,
                 "takings": _money(int(_round(net))) if days else None, "takings_days": len(days),
-                "costs": [self._compare(type_, spent.get(type_), net, targets.get(type_)) for type_ in TYPES],
+                "costs": [self._compare(type_, spent.get(type_), net, targets.get(type_)) for type_ in self.types],
             })
         return weeks
 
@@ -141,10 +146,9 @@ class CostsService(VenueFigures):
             "over_amount": _money(int(_round(spent - net * Fraction(goal) / 100))) if known else None,
         }
 
-    @staticmethod
-    def _targets(place: Dict[str, str]) -> Dict[str, float]:
+    def _targets(self, place: Dict[str, str]) -> Dict[str, float]:
         saved = CostTargets.objects(**place).first()
-        return {type_: saved.targets[type_] / 10 for type_ in TYPES if saved and saved.targets.get(type_)}
+        return {type_: saved.targets[type_] / 10 for type_ in self.types if saved and saved.targets.get(type_)}
 
     # ----- Entering -----
     def enter(self, data: Any) -> Dict[str, Any]:
@@ -158,6 +162,7 @@ class CostsService(VenueFigures):
     def _save(self, cost: Cost, data: Dict[str, Any]) -> Dict[str, Any]:
         if data.get("type") not in list(TYPES):
             raise ValueError("Choose food, drinks, wages or other")
+        self._check_type(data["type"])
         days = data.get("days", 1)
         if isinstance(days, bool) or days not in COVERS:
             raise ValueError("Choose how long this cost covers")
@@ -182,7 +187,10 @@ class CostsService(VenueFigures):
     def remove_import(self, import_id: str, venue_id: Optional[str] = None) -> Dict[str, Any]:
         """Undo a whole spreadsheet."""
         place = self._place(venue_id)
-        removed = Cost.objects(**place, import_id=import_id, source=SPREADSHEET).delete()
+        costs = Cost.objects(**place, import_id=import_id, source=SPREADSHEET)
+        if costs.filter(type__nin=list(self.types)).first():
+            raise NotAllowedError("This spreadsheet has wages in it, so only senior management and finance can remove it")
+        removed = costs.delete()
         if not removed:
             raise LookupError("This spreadsheet's costs are already gone")
         logger.info("%s imported cost(s) at %s were removed by %s", removed, place["venue_id"], self.viewer.get("linking_id"))
@@ -199,8 +207,10 @@ class CostsService(VenueFigures):
             raise ValueError("Choose one of the columns in this file") from None
         if days not in COVERS:
             raise ValueError("Choose how long each wage line covers")
+        self._check_type(form.get("type"))
         found = read_costs(name, content, dates, amounts, form.get("type") or None, notes)
-        lines = sorted(found.pop("lines"), key=lambda line: line["date"])
+        read = found.pop("lines")
+        lines = sorted((line for line in read if line["type"] in self.types), key=lambda line: line["date"])
         for line in lines:
             line["date"] = _check_past(datetime.combine(line["date"], time()))
             line["days"] = days if line["type"] == "wages" else 1
@@ -228,7 +238,7 @@ class CostsService(VenueFigures):
             totals[line["type"]] += line["cents"]
         return {
             **found, "saved": save, "import_id": import_id, "wage_days": days,
-            "count": len(new), "already_entered": len(lines) - len(new),
+            "count": len(new), "already_entered": len(lines) - len(new), "wages_left_out": len(read) - len(lines),
             "totals": [{"type": type_, "name": TYPES[type_], "amount": _money(totals[type_])} for type_ in TYPES if type_ in totals],
             "lines": [{"date": _day(line["date"]), "type": line["type"], "amount": _money(line["cents"]), "note": line["note"]}
                       for line in new[:MAX_PREVIEW]],
@@ -247,9 +257,13 @@ class CostsService(VenueFigures):
         return {"targets": self._targets(place)}
 
     # ----- Rules -----
+    def _check_type(self, type_: Any) -> None:
+        if type_ == "wages" and type_ not in self.types:
+            raise NotAllowedError("Only senior management and finance can enter wages")
+
     def _find(self, cost_id: Any) -> Cost:
         """A cost at a venue the viewer can see. Any other gets the same answer as one that doesn't exist."""
-        cost = Cost.objects(id=cost_id, company_id=self.company_id,
+        cost = Cost.objects(id=cost_id, company_id=self.company_id, type__in=list(self.types),
                             venue_id__in=list(self._venues())).first() if ObjectId.is_valid(cost_id) else None
         if not cost:
             raise LookupError("This cost isn't here any more")
