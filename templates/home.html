@@ -42,6 +42,14 @@
       <div id="takings-figures"></div>
     </section>
 
+    <section id="costs-section" aria-labelledby="costs-title" hidden>
+      <div class="dash-heading">
+        <h2 id="costs-title">Costs against target</h2>
+        <a href="{{ url_for('navigation.costs') }}">All costs</a>
+      </div>
+      <div id="costs-figures"></div>
+    </section>
+
     <section id="week-section" aria-labelledby="week-title">
       <h2 id="week-title">Your next seven days</h2>
       <ol id="week"></ol>
@@ -60,5 +68,6 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/figures.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/costs/figures.js') }}" defer></script>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/dashboard/dashboard.js') }}" defer></script>
 {% endblock %}

@@ -1,7 +1,7 @@
 """
 The dashboard: what one signed-in person needs to know today.
 
-Everything comes from the roster, notes, job description and takings services, so what each person
+Everything comes from the roster, notes, job description, takings and costs services, so what each person
 sees follows the rules there. Nothing is estimated or filled in when there's no data.
 """
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from app.models.roster.roster_models import DRAFT, PUBLISHED
+from app.services.costs.costs_services import CostsService
 from app.services.job_descriptions.job_descriptions_services import JobDescriptionService
 from app.services.notes.notes_services import NotAllowedError as NotesNotAllowed
 from app.services.notes.notes_services import NotesService
@@ -49,13 +50,14 @@ class DashboardService:
                 for shift in my_shifts
             ],
             "notices": self._notices(),
-            "takings": self._takings(today),
+            "takings": self._figures(TakingsService, today),
+            "costs": self._figures(CostsService, today),
         }
 
-    def _takings(self, today: str) -> Optional[Dict[str, Any]]:
-        """None for people who can't see takings, and for companies with no venues."""
+    def _figures(self, service: Any, today: str) -> Optional[Dict[str, Any]]:
+        """Takings or costs. None for people who can't see them, and for companies with no venues."""
         try:
-            return TakingsService(self.payroll_id).get_summary(today)
+            return service(self.payroll_id).get_summary(today)
         except TakingsNotAllowed:
             return None
 

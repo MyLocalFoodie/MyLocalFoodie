@@ -1,4 +1,4 @@
-"""Reading daily takings from a CSV or Excel (.xlsx) file."""
+"""Reading takings and costs from a CSV or Excel (.xlsx) file."""
 from __future__ import annotations
 
 import csv
@@ -7,7 +7,7 @@ import re
 import zipfile
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
@@ -18,6 +18,18 @@ DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%y", "%d-%m-%Y", "%d-%m-%y", "%d.
 WEEKDAY = re.compile(r"^(mon|tue|wed|thu|fri|sat|sun)[a-z]*[\s,]+", re.I)
 # Best first
 AMOUNT_NAMES = ("total takings", "takings", "total sales", "net takings", "gross sales", "sales", "revenue", "total", "amount")
+# Costs are entered without tax, so columns without tax come first
+COST_NAMES = ("net", "net amount", "subtotal", "sub total", "total ex gst", "amount ex gst", "total excl gst", "amount excl gst",
+              "ex gst", "cost", "total cost", "amount", "total")
+TYPE_NAMES = ("type", "category", "account", "cost type")
+NOTE_NAMES = ("supplier", "vendor", "contact", "payee", "name", "description", "details", "note", "notes", "reference")
+COST_WORDS = {
+    "food": {"food", "foods", "produce", "meat", "seafood", "fish", "dairy", "bakery", "groceries", "grocery"},
+    "drinks": {"drink", "drinks", "beverage", "beverages", "liquor", "alcohol", "wine", "wines", "beer", "beers", "spirits", "coffee"},
+    "wages": {"wage", "wages", "labour", "labor", "payroll", "salary", "salaries", "superannuation"},
+    "other": {"other", "sundry", "overheads", "rent", "cleaning", "packaging", "utilities", "electricity", "gas", "repairs", "insurance"},
+}
+MAX_NOTE = 100
 
 
 def _blank(value: Any) -> bool:
@@ -48,25 +60,26 @@ def _month_first(value: Any) -> bool:
         return False
 
 
-def read_cents(value: Any) -> int:
+def read_cents(value: Any, allow_credit: bool = False) -> int:
     """A spreadsheet's amount in cents. Sums in spreadsheets can have stray decimals, so these are rounded."""
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise ValueError("isn't an amount")
     try:
-        cents = Decimal(re.sub(r"[$\s,]", "", str(value))) * 100
+        text = re.sub(r"[$\s,]", "", str(value))
+        cents = Decimal(re.sub(r"^\((.+)\)$", r"-\1", text)) * 100  # accountants write -5 as (5)
         if not cents.is_finite() or abs(cents) >= 10 ** 10:
             raise ValueError("isn't an amount")
         cents = int(cents.quantize(Decimal(1), ROUND_HALF_UP))
     except InvalidOperation:
         raise ValueError("isn't an amount") from None
-    if cents < 0:
+    if cents < 0 and not allow_credit:
         raise ValueError("is below zero")
     return cents
 
 
-def _is_amount(value: Any) -> bool:
+def _is_amount(value: Any, allow_credit: bool = False) -> bool:
     try:
-        return not _blank(value) and read_cents(value) >= 0
+        return not _blank(value) and read_cents(value, allow_credit) is not None
     except ValueError:
         return False
 
@@ -80,7 +93,7 @@ def _rows(name: str, data: bytes) -> List[List[Any]]:
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as packed:
                 if sum(item.file_size for item in packed.infolist()) > MAX_UNPACKED:
-                    raise ValueError("This file is too big. Save only the takings sheet, then try again.")
+                    raise ValueError("This file is too big. Save only the sheet you need, then try again.")
             book = load_workbook(io.BytesIO(data), read_only=True, data_only=True, keep_links=False)
             try:
                 sheet = book.active
@@ -111,52 +124,157 @@ def _rows(name: str, data: bytes) -> List[List[Any]]:
     return [row + [None] * (width - len(row)) for row in rows]
 
 
+class _Table:
+    """A file's rows, its column of dates, and the names of its columns."""
+
+    def __init__(self, name: str, data: bytes, date_column: Optional[int], *others: Optional[int]):
+        rows = self.rows = _rows(name, data)
+        width = self.width = len(rows[0]) if rows else 0
+        for column in (date_column, *others):
+            if column is not None and not 0 <= column < width:
+                raise ValueError("Choose one of the columns in this file")
+        if date_column is None:
+            found = [sum(1 for row in rows if read_date(row[c])) for c in range(width)]
+            if not any(found):
+                raise ValueError("We couldn't find a column of dates, such as 31/12/2026")
+            date_column = found.index(max(found))
+        if any(_month_first(row[date_column]) and not read_date(row[date_column]) for row in rows):
+            raise ValueError("These dates look like they have the month first. Change them to day first, such as 31/12/2026.")
+        self.date_column = date_column
+        self.dated = [i for i, row in enumerate(rows) if read_date(row[date_column])]
+        if not self.dated:
+            raise ValueError("There are no dates in that column")
+        header = next((rows[i] for i in range(self.dated[0] - 1, -1, -1) if not all(map(_blank, rows[i]))), [None] * width)
+        self.columns = [f"Column {get_column_letter(c + 1)}" if _blank(header[c]) else str(header[c]).strip()[:60]
+                        for c in range(width)]
+
+    def cells(self, column: int) -> List[Any]:
+        return [self.rows[i][column] for i in self.dated]
+
+    def amount_columns(self, allow_credit: bool = False) -> List[int]:
+        return [c for c in range(self.width) if c != self.date_column
+                and any(_is_amount(value, allow_credit) for value in self.cells(c))]
+
+    def named(self, names: Sequence[str], among: Iterable[int]) -> Optional[int]:
+        """The column with the best of these names."""
+        among = list(among)
+        return next((c for name in names for c in among if self.columns[c].lower() == name), None)
+
+    def lines(self) -> Iterator[Tuple[int, List[Any]]]:
+        """Every row from the first date down, with its number in the file."""
+        for i, row in enumerate(self.rows[self.dated[0]:], self.dated[0] + 1):
+            if not all(map(_blank, row)):
+                yield i, row
+
+
+def _read_amount(amount: Any, allow_credit: bool = False) -> int:
+    if _blank(amount):
+        raise ValueError("No amount")
+    try:
+        return read_cents(amount, allow_credit)
+    except ValueError as e:
+        raise ValueError(f"“{str(amount)[:30]}” {e}") from None
+
+
 def read_takings(name: str, data: bytes, date_column: Optional[int], amount_column: Optional[int]) -> Dict[str, Any]:
     """Cents for each date, adding up lines with the same date. amount_column is None if it has to be chosen."""
-    rows = _rows(name, data)
-    width = len(rows[0]) if rows else 0
-    for column in (date_column, amount_column):
-        if column is not None and not 0 <= column < width:
-            raise ValueError("Choose one of the columns in this file")
-    if date_column is None:
-        found = [sum(1 for row in rows if read_date(row[c])) for c in range(width)]
-        if not any(found):
-            raise ValueError("We couldn't find a column of dates, such as 31/12/2026")
-        date_column = found.index(max(found))
-    if any(_month_first(row[date_column]) and not read_date(row[date_column]) for row in rows):
-        raise ValueError("These dates look like they have the month first. Change them to day first, such as 31/12/2026.")
-
-    dated = [i for i, row in enumerate(rows) if read_date(row[date_column])]
-    if not dated:
-        raise ValueError("There are no dates in that column")
-    header = next((rows[i] for i in range(dated[0] - 1, -1, -1) if not all(map(_blank, rows[i]))), [None] * width)
-    columns = [f"Column {get_column_letter(c + 1)}" if _blank(header[c]) else str(header[c]).strip()[:60] for c in range(width)]
+    table = _Table(name, data, date_column, amount_column)
     if amount_column is None:
-        choices = [c for c in range(width) if c != date_column and any(_is_amount(rows[i][c]) for i in dated)]
-        named = [c for wanted in AMOUNT_NAMES for c in choices if columns[c].lower() == wanted]
-        amount_column = named[0] if named else choices[0] if len(choices) == 1 else None
+        choices = table.amount_columns()
+        amount_column = table.named(AMOUNT_NAMES, choices)
+        if amount_column is None and len(choices) == 1:
+            amount_column = choices[0]
 
     days: Dict[date, Dict[str, int]] = {}
     skipped = []
     if amount_column is not None:
-        for i, row in enumerate(rows[dated[0]:], dated[0] + 1):
-            if all(map(_blank, row)):
-                continue
-            day, amount = read_date(row[date_column]), row[amount_column]
+        for i, row in table.lines():
             try:
+                day = read_date(row[table.date_column])
                 if not day:
                     raise ValueError("No date")
-                if _blank(amount):
-                    raise ValueError("No amount")
-                try:
-                    cents = read_cents(amount)
-                except ValueError as e:
-                    raise ValueError(f"“{str(amount)[:30]}” {e}") from None
+                cents = _read_amount(row[amount_column])
             except ValueError as e:
                 skipped.append({"row": i, "why": str(e)})
                 continue
             entry = days.setdefault(day, {"cents": 0, "lines": 0})
             entry["cents"] += cents
             entry["lines"] += 1
-    return {"columns": columns, "date_column": date_column, "amount_column": amount_column, "days": days,
+    return {"columns": table.columns, "date_column": table.date_column, "amount_column": amount_column, "days": days,
+            "skipped": skipped[:MAX_SKIPPED], "skipped_count": len(skipped)}
+
+
+def cost_type(value: Any) -> Optional[str]:
+    """The type of cost some words describe, or None if they don't say or could be more than one."""
+    words = set(re.findall(r"[a-z]+", str(value).lower())) if isinstance(value, str) else set()
+    found = [kind for kind, names in COST_WORDS.items() if words & names]
+    if "wages" in found:  # "Food prep wages"
+        return "wages"
+    return found[0] if len(found) == 1 else None
+
+
+def read_costs(name: str, data: bytes, date_column: Optional[int], amount_column: Optional[int],
+               kind: Optional[str], note_column: Optional[int]) -> Dict[str, Any]:
+    """
+    Each cost in a file. `kind` is a type of cost for every line, "column:3" to read it from
+    a column, or "own" if each type has its own column of amounts. Anything that has to be
+    chosen comes back as None, with no lines.
+    """
+    type_column = int(kind[7:]) if re.fullmatch(r"column:\d{1,3}", kind or "") else None
+    if kind and type_column is None and kind != "own" and kind not in COST_WORDS:
+        raise ValueError("Choose food, drinks, wages or other")
+    table = _Table(name, data, date_column, amount_column, type_column, note_column)
+    amounts = table.amount_columns(allow_credit=True)
+    own = {c: cost_type(table.columns[c]) for c in amounts if cost_type(table.columns[c])}
+    words = [c for c in range(table.width) if c != table.date_column and c not in amounts]
+    if not kind:
+        known = {c: sum(1 for value in table.cells(c) if cost_type(value)) for c in words}
+        # A supplier can be called "The Wine Company", so most lines have to match, unless the column says what it is
+        listed = [c for c in words if known[c] * 2 > len(table.dated)
+                  or (known[c] and table.columns[c].lower() in TYPE_NAMES)]
+        if listed:
+            type_column = next((c for c in listed if table.columns[c].lower() in TYPE_NAMES), max(listed, key=known.get))
+            kind = f"column:{type_column}"
+        elif len(own) > 1:
+            kind = "own"
+        elif own:
+            kind = next(iter(own.values()))
+    if kind == "own" and not own:
+        raise ValueError("This file has no columns named food, drinks, wages or other")
+    if kind != "own" and amount_column is None:
+        amount_column = table.named(COST_NAMES, amounts)
+        if amount_column is None and len(amounts) == 1:
+            amount_column = amounts[0]
+        elif amount_column is None and len(own) == 1:
+            amount_column = next(iter(own))
+    if note_column is None:
+        note_column = table.named(NOTE_NAMES, (c for c in words if c != type_column))
+
+    lines, skipped = [], []
+    if kind == "own" or (kind and amount_column is not None):
+        for i, row in table.lines():
+            note = "" if note_column is None or _blank(row[note_column]) else " ".join(str(row[note_column]).split())[:MAX_NOTE]
+            try:
+                day = read_date(row[table.date_column])
+                if not day:
+                    raise ValueError("No date")
+                if kind == "own":
+                    found = {type_: 0 for c, type_ in own.items() if not _blank(row[c])}
+                    for c, type_ in own.items():
+                        if not _blank(row[c]):
+                            found[type_] += _read_amount(row[c], True)
+                    if not found:
+                        raise ValueError("No amount")
+                else:
+                    type_ = kind if type_column is None else cost_type(row[type_column])
+                    if not type_:
+                        words_ = "" if _blank(row[type_column]) else str(row[type_column])[:30]
+                        raise ValueError(f"“{words_}” isn't food, drinks, wages or other" if words_ else "No type")
+                    found = {type_: _read_amount(row[amount_column], True)}
+            except ValueError as e:
+                skipped.append({"row": i, "why": str(e)})
+                continue
+            lines += [{"date": day, "type": type_, "cents": cents, "note": note} for type_, cents in found.items() if cents]
+    return {"columns": table.columns, "date_column": table.date_column, "amount_column": None if kind == "own" else amount_column,
+            "type": kind, "note_column": note_column, "has_own_columns": bool(own), "lines": lines,
             "skipped": skipped[:MAX_SKIPPED], "skipped_count": len(skipped)}

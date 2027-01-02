@@ -5,74 +5,13 @@
   const $ = (id) => document.getElementById(id);
   const page = $('takings');
   const { figures, update, money, label } = window.Takings;
-  const pad = (n) => String(n).padStart(2, '0');
-  const now = new Date();
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const { today, el, fill, api, say, sayNotLoaded, run, button, leftOut } = window.pageTools(page, $('takings-message'), '/api/v1/takings');
   const longDay = (day) => label(day, { weekday: 'short', day: 'numeric', month: 'short' });
   let data = null;
   let venueId = '';
   let changing = null; // the day being changed, if any
   let showAll = false;
   const FEW_DAYS = 10;
-
-  /* Text is always added as text, so names and file contents can't inject HTML. */
-  function el(tag, props, ...children) {
-    const node = document.createElement(tag);
-    Object.entries(props || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === false) return;
-      if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-      else if (key in node) node[key] = value;
-      else node.setAttribute(key, value);
-    });
-    node.append(...children.flat().filter(Boolean));
-    return node;
-  }
-
-  async function api(path, method = 'GET', body) {
-    const isForm = body instanceof FormData;
-    let response;
-    try {
-      response = await fetch(`/api/v1/takings${path}`, {
-        method,
-        credentials: 'same-origin',
-        headers: {
-          Accept: 'application/json',
-          ...(method !== 'GET' ? { 'X-CSRFToken': page.dataset.csrfToken } : {}),
-          ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: isForm || !body ? body : JSON.stringify(body),
-      });
-    } catch (_) {
-      throw new Error("Couldn't reach the server. Check your connection and try again.");
-    }
-    const answer = await response.json().catch(() => null);
-    if (!response.ok || !answer) {
-      const error = new Error((answer && answer.error) || 'Something went wrong. Try again.');
-      error.status = response.status;
-      throw error;
-    }
-    return answer;
-  }
-
-  function say(text, bad = false) {
-    $('takings-message').textContent = text;
-    $('takings-message').classList.toggle('takings-warning', bad);
-  }
-
-  /* Runs one action at a time for a button, and shows what went wrong. */
-  async function run(button, action) {
-    if (button) button.disabled = true;
-    try {
-      await action();
-    } catch (error) {
-      say(error.message, true);
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }
-
-  const button = (text, action, className = 'page-button button-plain') =>
-    el('button', { type: 'button', className, onclick: (event) => run(event.currentTarget, action) }, text);
 
   /* ----- Days ----- */
   function change(day) {
@@ -174,15 +113,12 @@
       return [was, lines].filter(Boolean).join(', ');
     };
     const count = found.days.length;
-    $('sheet').replaceChildren(
+    fill($('sheet'),
       el('div', { className: 'takings-form' }, choose('Dates', 'date_column'), choose('Takings', 'amount_column')),
       el('ul', { className: 'takings-rows takings-preview', tabIndex: 0, 'aria-label': 'What this file adds' }, found.days.map((day) => el('li', null,
         el('span', null, el('b', null, label(day.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })), el('small', null, status(day))),
         el('b', { className: 'takings-amount' }, money(day.amount, data.currency))))),
-      found.skipped.length > 0 && el('details', null,
-        el('summary', null, `${found.skipped_count} ${found.skipped_count === 1 ? 'row' : 'rows'} left out`),
-        el('ul', { className: 'takings-quiet' }, found.skipped.map((row) => el('li', null, `Row ${row.row}: ${row.why}`)),
-          found.skipped_count > found.skipped.length && el('li', null, `and ${found.skipped_count - found.skipped.length} more`))),
+      leftOut(found),
       el('div', { className: 'takings-buttons' },
         count > 0 && button(`Save ${count} ${count === 1 ? 'day' : 'days'}`, () => readSheet(columns, true), 'page-button button-main'),
         button('Cancel', async () => clearSheet())));
@@ -308,10 +244,7 @@
       await start();
       say(note, Boolean(note));
     } catch (error) {
-      if (error.status === 401) {
-        say('');
-        $('takings-message').append(el('a', { href: page.dataset.loginUrl }, 'Sign in'), ' to see takings.');
-      } else say(error.message, true);
+      sayNotLoaded(error, 'takings');
     }
   })();
 }());

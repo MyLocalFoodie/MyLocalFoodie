@@ -113,16 +113,23 @@
     return now.length ? `It's your day off. ${later}` : later;
   }
 
-  /* ----- Takings, for managers and finance ----- */
+  /* ----- Takings and costs, for managers and finance ----- */
   function showTakings(data) {
     $('takings-section').hidden = !data;
     if (data) $('takings-figures').replaceChildren(...window.Takings.figures(data, today, { linkToPage: true }));
   }
 
+  function showCosts(data) {
+    $('costs-section').hidden = !data;
+    if (data) $('costs-figures').replaceChildren(...window.Costs.figures(data, { linkToPage: true }));
+  }
+
   async function updateTakings(data) {
     if (!data || !data.update_due) return;
     await window.Takings.update(page.dataset.csrfToken, data.venue_id).catch(() => {}); // the new figures say what's wrong
-    showTakings((await get(`/api/v1/dashboard?date=${today}`)).takings);
+    const fresh = await get(`/api/v1/dashboard?date=${today}`);
+    showTakings(fresh.takings);
+    showCosts(fresh.costs);
   }
 
   /* ----- Recipes ----- */
@@ -167,6 +174,7 @@
       showWorking(data.working);
       showNotices(data.notices);
       showTakings(data.takings);
+      showCosts(data.costs);
       showWeek(data.my_shifts);
       $('dash-summary').textContent = summary(data.my_shifts);
       $('dash-body').hidden = false;

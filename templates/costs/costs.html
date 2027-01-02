@@ -1,0 +1,74 @@
+{% extends "base/dashboard_base.html" %}
+{# Costs against target. js/costs/costs.js fills it in from /api/v1/costs, which checks who may see it. #}
+
+{% block title %}Costs{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/takings.css') }}">
+<div id="costs" class="takings" data-csrf-token="{{ csrf_token() }}" data-login-url="{{ url_for('auth_bp.login') }}">
+  <div class="takings-top">
+    <div>
+      <h1 class="page-title">Costs</h1>
+      <p class="page-intro">What you spend, as a share of takings.</p>
+    </div>
+    <label id="venue-choice" hidden>Venue <select id="venue"></select></label>
+  </div>
+  <p id="costs-message" class="takings-message" role="status"></p>
+
+  <div id="costs-body" class="takings-body" hidden>
+    <section aria-label="Latest finished week" id="figures"></section>
+
+    <div class="takings-columns">
+      <div>
+        <section aria-labelledby="enter-title">
+          <h2 id="enter-title">Enter a cost</h2>
+          <form id="enter" class="takings-form">
+            <label>Type <select id="enter-type" required></select></label>
+            <label>Amount without <span class="tax-name">tax</span> <input type="text" id="enter-amount" inputmode="text" autocomplete="off" placeholder="0.00" required></label>
+            <label><span id="enter-date-name">Date</span> <input type="date" id="enter-date" required></label>
+            <label>Covers <select id="enter-days"></select></label>
+            <label class="takings-wide">Supplier or note <input type="text" id="enter-note" maxlength="100" autocomplete="off" placeholder="Optional"></label>
+            <button type="submit" id="enter-save" class="page-button button-main">Save</button>
+            <button type="button" id="enter-cancel" class="page-button button-plain" hidden>Cancel</button>
+            <button type="button" id="enter-remove" class="page-button button-plain" hidden>Remove</button>
+            <button type="button" id="enter-undo" class="page-button button-plain" hidden>Remove its whole spreadsheet</button>
+          </form>
+          <p class="takings-quiet">For a supplier's credit, put a minus in front.</p>
+        </section>
+
+        <section aria-labelledby="sheet-title">
+          <h2 id="sheet-title">Add a spreadsheet</h2>
+          <p class="takings-quiet">Excel (.xlsx) or CSV: a list of invoices, or a column each for food, drinks and wages. Use amounts without <span class="tax-name">tax</span>. You'll see what it adds before anything is saved.</p>
+          <label class="page-button button-plain takings-file">Choose a file <input type="file" id="sheet-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+          <div id="sheet" aria-live="polite"></div>
+        </section>
+
+        <section aria-labelledby="targets-title">
+          <h2 id="targets-title">Targets</h2>
+          <p class="takings-quiet">Each is a share of all your takings, not only food or drink sales.</p>
+          <form id="targets" class="takings-form"></form>
+        </section>
+      </div>
+
+      <section aria-labelledby="entered-title">
+        <h2 id="entered-title">Costs entered lately</h2>
+        <ul id="entered" class="takings-rows"></ul>
+        <button type="button" id="entered-more" class="page-button button-plain takings-more" hidden></button>
+      </section>
+    </div>
+
+    <section class="costs-section" aria-labelledby="weeks-title">
+      <h2 id="weeks-title">Week by week</h2>
+      <table class="costs-weeks">
+        <caption>Monday to Sunday. Amber is over target. Costs are what you bought, so a big stock order pushes its week up.</caption>
+        <thead><tr id="weeks-head"></tr></thead>
+        <tbody id="weeks"></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/figures.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/page_tools.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/costs/figures.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/costs/costs.js') }}" defer></script>
+{% endblock %}
