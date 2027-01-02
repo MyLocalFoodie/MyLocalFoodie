@@ -47,7 +47,7 @@ window.Costs = (function () {
 
   function wagesNote(wages, onTop) {
     if (!wages || wages.source === undefined) return '';
-    if (wages.private) return 'Wages are hidden, because they would show what one person is paid.';
+    if (wages.private) return 'Wages are hidden, because they could show what one person is paid.';
     const missing = leftOut(wages);
     const from = ['timesheets', 'both'].includes(wages.source) ? `Wages are from approved timesheets and salaries, with ${onTop}${
       wages.source === 'both' ? ', and some were entered' : ''}.` : '';
@@ -67,9 +67,13 @@ window.Costs = (function () {
       }
       return [none];
     }
-    // A type with nothing entered is only worth showing if it has a target
-    const shown = week.costs.filter((cost) => cost.amount !== null || cost.target !== null);
-    const nothing = (cost) => (cost.amount === null ? 'Nothing entered' : `${money(cost.amount, data.currency)} spent`);
+    // A type with no amount is only worth showing if it has a target, or there's a reason to give
+    const shown = week.costs.filter((cost) => cost.amount !== null || cost.target !== null || cost.private || leftOut(cost));
+    const nothing = (cost) => {
+      if (cost.amount !== null) return `${money(cost.amount, data.currency)} spent`;
+      if (cost.private) return 'Hidden';
+      return leftOut(cost) ? 'Not known yet' : 'Nothing entered';
+    };
     const salesNote = (sales) => {
       const { name, amount, days, unsplit } = sales;
       if (unsplit) return `${unsplitNote(sales)}, so there’s no share of ${name} yet.`;

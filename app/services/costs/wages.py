@@ -28,6 +28,7 @@ FIELDS = {"linking_id": 1, "role_id": 1, "venue_id": 1, "status": 1, **{f"employ
 class WorkedOut(NamedTuple):
     cents: Optional[Fraction]  # None if there's nothing to go on
     people: Set[str]  # whose pay is in it
+    days: int  # how many it was worked out for
     left_out: Dict[str, int]
 
 
@@ -63,7 +64,7 @@ class Wages:
     def work_out(self, area: str, days: Set[datetime]) -> WorkedOut:
         """One work area's wages on these days."""
         if not days:
-            return WorkedOut(None, set(), {"waiting": 0, "missing": 0, "no_rate": 0})
+            return WorkedOut(None, set(), 0, {"waiting": 0, "missing": 0, "no_rate": 0})
         staff = {linking_id: person for linking_id, person in self.people.items() if self.areas[linking_id] == area}
         salaried = {linking_id for linking_id, person in staff.items() if _job(person, "pay_type") == "salary"}
         hourly = staff.keys() - salaried
@@ -95,7 +96,7 @@ class Wages:
         # Salaries alone would look like a very cheap week, unless nobody there is paid by the hour
         enough = pay and (approved or not (sheets or missing or working_here & hourly))
         return WorkedOut(
-            sum(pay.values(), Fraction(0)) * self.on_top if enough else None, set(pay) if enough else set(),
+            sum(pay.values(), Fraction(0)) * self.on_top if enough else None, set(pay) if enough else set(), len(days),
             {"waiting": len(sheets) - len(approved), "missing": len(missing), "no_rate": len(no_rate)})
 
     @staticmethod

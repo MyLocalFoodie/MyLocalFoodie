@@ -227,7 +227,7 @@
         const over = week.finished && cost.over > 0;
         return el('td', { className: over ? 'costs-over' : '', title: over ? 'Over target' : null },
           cost.percent === null ? '–' : percent(cost.percent), cost.amount !== null && el('small', null, money2(cost.amount)),
-          cost.private && el('small', null, 'Hidden, as it would show one person’s pay'),
+          cost.private && el('small', null, week.finished ? 'Hidden, as it could show one person’s pay' : 'Hidden until the week is over'),
           missing(cost) && el('small', null, `Not counted: ${missing(cost)}`));
       }));
   }

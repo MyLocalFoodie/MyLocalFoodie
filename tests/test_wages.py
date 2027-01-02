@@ -167,3 +167,18 @@ def test_other_managers_never_see_them(call, people):  # noqa: F811
     sheet("ana"), sheet("ben")
     assert "wages" not in str(see(call, "juniorsous")).lower()
     assert "wages_FOH" not in str(see(call, "sous")) and amount(call, who="sous")
+
+
+def test_totals_cannot_be_compared_to_find_one_persons_pay(call, people):  # noqa: F811
+    """Two totals that share people give away whoever is only in one of them."""
+    sheet("bea"), sheet("bo"), sheet("bea", 1)
+    monday_and_tuesday = [f"{MONDAY + timedelta(days=day):%Y-%m-%d}" for day in (1, 2)]
+    for date in monday_and_tuesday:
+        part = wages(call, "FOH", week=0, who="restaurantmanager", date=date)
+        assert part["amount"] is None and part["private"] is True
+        assert amount(call, "FOH", week=0, date=date)  # a Venue Manager sees pay anyway
+    assert amount(call, "FOH", who="restaurantmanager") == pytest.approx(224 * 3 * SUPER, abs=.01)  # the whole week
+    enter(call, "100", type="wages", area="FOH", days=7, date=f"{MONDAY:%Y-%m-%d}")
+    rest = wages(call, "FOH", who="restaurantmanager")  # without Monday, which was entered
+    assert rest["amount"] is None and rest["private"] is True
+    assert wages(call, "FOH")["source"] == "both"

@@ -11,8 +11,9 @@ for senior management and above, which in a kitchen is Sous Chef.
 
 Kitchen and front of house wages are worked out from approved timesheets and salaries (see wages.py).
 Wages that someone enters replace them for the days they cover. One that covers a single day replaces
-its whole week, as it may be a pay run. A total made up of one person's pay, besides the viewer's own,
-is only for people who can see pay.
+its whole week, as it may be a pay run. Only people who can see pay get a total made up of one person's
+pay, besides the viewer's own, or one for part of a week. Two totals that share some days could be
+compared to find what one person was paid on the others, but whole weeks never share any.
 
 Costs are entered without tax, but takings include it, so it's taken out of the takings
 before they're compared. Everything the kitchen spends is a share of food sales, and everything
@@ -257,7 +258,8 @@ class CostsService(VenueFigures):
 
     def _gives_away_pay(self, found: WorkedOut) -> bool:
         """Whether the viewer could tell what someone else is paid, and isn't allowed to know."""
-        return (len(found.people - {self.viewer.get("linking_id")}) == 1
+        others = found.people - {self.viewer.get("linking_id")}
+        return (bool(others) and (len(others) == 1 or found.days < 7)
                 and not self.access.can("staff.see_pay") and not self.access.can("payslips.issue"))
 
     def _where_from(self, found: WorkedOut, entered: bool) -> Dict[str, Any]:
