@@ -1,0 +1,7 @@
+{# Rosters and timesheets are two pages of one section. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timesheets.css') }}">
+<nav class="roster-tabs" aria-label="Rosters">
+  {% for name, page in (('Roster', 'navigation.rosters'), ('Timesheets', 'navigation.timesheets')) %}
+  <a href="{{ url_for(page) }}"{{ ' aria-current="page"'|safe if request.endpoint == page }}>{{ name }}</a>
+  {% endfor %}
+</nav>

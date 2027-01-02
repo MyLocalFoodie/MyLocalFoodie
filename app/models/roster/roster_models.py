@@ -10,26 +10,10 @@ DRAFT, PUBLISHED = "draft", "published"
 TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
-class Shift(me.Document):
-    company_id = me.StringField(required=True)
-    venue_id = me.StringField(required=True)
-    work_area_id = me.StringField(required=True)
-    linking_id = me.StringField(null=True)  # empty for an open shift
-    date = me.DateTimeField(required=True)  # midnight on the day the shift starts
-    is_rdo = me.BooleanField(default=False)  # rostered day off
-    start_time = me.StringField(regex=TIME_PATTERN)
-    end_time = me.StringField(regex=TIME_PATTERN)  # earlier than the start means next day
-    break_minutes = me.IntField(min_value=0, default=0)  # unpaid
-    notes = me.StringField(max_length=500, default="")
-    status = me.StringField(choices=(DRAFT, PUBLISHED), default=DRAFT)
-    updated_by = me.StringField()
-    updated_at = me.DateTimeField()
+class WorkTimes:
+    """The times a shift and a timesheet share. Needs date, start_time, end_time and break_minutes."""
 
-    meta = {
-        "collection": "payroll_rostered_hours",
-        "strict": False,
-        "indexes": [("company_id", "venue_id", "date"), ("company_id", "linking_id", "date")],
-    }
+    is_rdo = False
 
     @property
     def starts_at(self) -> datetime:
@@ -52,6 +36,28 @@ class Shift(me.Document):
 
     def _at(self, clock: str) -> datetime:
         return datetime.combine(self.date.date(), datetime.strptime(clock, "%H:%M").time())
+
+
+class Shift(WorkTimes, me.Document):
+    company_id = me.StringField(required=True)
+    venue_id = me.StringField(required=True)
+    work_area_id = me.StringField(required=True)
+    linking_id = me.StringField(null=True)  # empty for an open shift
+    date = me.DateTimeField(required=True)  # midnight on the day the shift starts
+    is_rdo = me.BooleanField(default=False)  # rostered day off
+    start_time = me.StringField(regex=TIME_PATTERN)
+    end_time = me.StringField(regex=TIME_PATTERN)  # earlier than the start means next day
+    break_minutes = me.IntField(min_value=0, default=0)  # unpaid
+    notes = me.StringField(max_length=500, default="")
+    status = me.StringField(choices=(DRAFT, PUBLISHED), default=DRAFT)
+    updated_by = me.StringField()
+    updated_at = me.DateTimeField()
+
+    meta = {
+        "collection": "payroll_rostered_hours",
+        "strict": False,
+        "indexes": [("company_id", "venue_id", "date"), ("company_id", "linking_id", "date")],
+    }
 
     def to_dict(self) -> Dict[str, Any]:
         return {

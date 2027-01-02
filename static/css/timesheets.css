@@ -1,0 +1,37 @@
+/* The Roster and Timesheets tabs, and what timesheets add to takings.css. */
+.roster-tabs { display: flex; gap: 1.5rem; margin: .5rem 0 1.5rem; border-bottom: 1px solid #d8dde4; }
+.roster-tabs a { min-height: 2.75rem; padding: .6rem 0; border-bottom: 3px solid transparent; color: #424b59; text-decoration: none; }
+.roster-tabs a:hover { color: #7e22ce; }
+.roster-tabs a[aria-current] { border-color: #7e22ce; color: #7e22ce; font-weight: 600; }
+.roster-tabs a:focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+.dark .roster-tabs { border-color: #374151; }
+.dark .roster-tabs a { color: #d1d5db; }
+.dark .roster-tabs a:hover, .dark .roster-tabs a[aria-current] { border-color: #d8b4fe; color: #d8b4fe; }
+.dark .roster-tabs a:hover:not([aria-current]) { border-color: transparent; }
+
+.takings h3 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.timesheets-week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; }
+#waiting-section { margin-bottom: 2.5rem; }
+.timesheets-week + .takings-columns { margin-top: 1.25rem; }
+.takings-columns .takings-top { align-items: center; min-height: 2.75rem; }
+#team-title { display: flex; align-items: center; min-height: 2.75rem; }
+.timesheets-note { overflow-wrap: anywhere; }
+.takings-rows .timesheets-differs { color: #92400e; font-weight: 600; }
+.dark .takings-rows .timesheets-differs { color: #fcd34d; }
+.takings-rows details { flex: 1 1 100%; min-width: 0; }
+.takings-rows summary { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
+.takings-rows summary > span { flex: 1 1 9rem; }
+.takings-rows summary::after { content: "Show"; color: var(--accent); font-size: .9rem; }
+.takings-rows details[open] > summary::after { content: "Hide"; }
+.takings-rows details ul { margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); list-style: none; }
+
+.timesheets-dialog { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; padding: 1.25rem; overflow-y: auto; border: 0; border-radius: .5rem; background: var(--field); color: var(--ink); }
+.timesheets-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.timesheets-dialog .takings-buttons { margin-top: 1.25rem; }
+.takings :is(input[type="time"], input[type="number"], textarea) { display: block; width: 100%; min-height: 2.75rem; margin-top: .25rem; padding: .4rem .7rem; border: 1px solid var(--edge); border-radius: .5rem; background-color: var(--field); color: var(--ink); font-size: 1rem; }
+.dark .takings :is(input[type="time"], input[type="number"]) { color-scheme: dark; }
+
+@media (max-width: 39.99rem) {
+  #waiting li > span:first-child { flex-basis: 100%; }
+  #waiting li > span:nth-child(2) { flex: 1 1 0; min-width: 0; }
+}

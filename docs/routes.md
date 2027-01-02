@@ -11,6 +11,7 @@ DELETE | `/api/v1/recipes/<recipe_id>/mine` | `feature_recipes.remove_from_mine`
 DELETE | `/api/v1/recipes/<recipe_id>/photo` | `feature_recipes.remove_photo`
 DELETE | `/api/v1/recipes/<recipe_id>/venue` | `feature_recipes.remove_from_venue`
 DELETE | `/api/v1/rostering/shifts/<shift_id>` | `feature_rostering.delete_shift`
+DELETE | `/api/v1/rostering/timesheets/<timesheet_id>` | `feature_rostering.delete_timesheet`
 DELETE | `/api/v1/takings/days/<date>` | `feature_takings.remove_day`
 DELETE | `/api/v1/takings/till` | `feature_takings.unlink`
 GET | `/` | `main.index`
@@ -60,6 +61,7 @@ GET | `/api/v1/recipes/search/global` | `feature_recipe_search.search_global_rec
 GET | `/api/v1/recipes/search/mine` | `feature_recipe_search.search_my_recipes`
 GET | `/api/v1/recipes/search/venue` | `feature_recipe_search.search_venue_recipes`
 GET | `/api/v1/rostering/my-week` | `feature_rostering.my_week`
+GET | `/api/v1/rostering/timesheets` | `feature_rostering.timesheets_week`
 GET | `/api/v1/rostering/week` | `feature_rostering.week`
 GET | `/api/v1/staff-directory/static/<path:filename>` | `feature_staff_directory.static`
 GET | `/api/v1/tags_search/health` | `tags_search.health`
@@ -188,6 +190,7 @@ GET | `/staff/directory` | `navigation.staff_directory`
 GET | `/static/<path:filename>` | `static`
 GET | `/takings` | `navigation.takings`
 GET | `/takings/linked` | `navigation.takings_linked`
+GET | `/timesheets` | `navigation.timesheets`
 PATCH | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session_method_not_allowed`
 PATCH | `/api/v1/profiles/<payroll_id>` | `feature_profiles.update_profile`
 POST | `/api/toggle-columns` | `staff_directory.toggle_columns`
@@ -217,6 +220,9 @@ POST | `/api/v1/recipes/costing` | `feature_recipe_coster.save_costed_recipe`
 POST | `/api/v1/recipes/generate` | `feature_recipe_generator.generate_recipe`
 POST | `/api/v1/recipes/generate/save` | `feature_recipe_generator.save_recipe`
 POST | `/api/v1/rostering/shifts` | `feature_rostering.create_shift`
+POST | `/api/v1/rostering/timesheets` | `feature_rostering.send_timesheet`
+POST | `/api/v1/rostering/timesheets/<timesheet_id>/send-back` | `feature_rostering.send_back_timesheet`
+POST | `/api/v1/rostering/timesheets/approve` | `feature_rostering.approve_timesheets`
 POST | `/api/v1/takings/spreadsheet` | `feature_takings.read_spreadsheet`
 POST | `/api/v1/takings/till/finish` | `feature_takings.finish_link`
 POST | `/api/v1/takings/till/start` | `feature_takings.start_link`
@@ -239,5 +245,6 @@ PUT | `/api/v1/profiles/<payroll_id>/photo` | `feature_profiles.save_photo`
 PUT | `/api/v1/recipes/<recipe_id>` | `feature_recipes.update_recipe`
 PUT | `/api/v1/recipes/<recipe_id>/photo` | `feature_recipes.set_photo`
 PUT | `/api/v1/rostering/shifts/<shift_id>` | `feature_rostering.update_shift`
+PUT | `/api/v1/rostering/timesheets/<timesheet_id>` | `feature_rostering.update_timesheet`
 PUT | `/api/v1/takings/days/<date>` | `feature_takings.enter_day`
 PUT | `/api/v1/takings/till` | `feature_takings.choose_location`

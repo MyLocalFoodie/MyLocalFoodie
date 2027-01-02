@@ -96,6 +96,7 @@ VENUE_LEADERS = {
 }
 SENIOR_MANAGEMENT = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY}
 SEE_ROSTERS = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE}
+CHANGE_ROSTERS = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA}
 
 PERMISSIONS: Dict[str, Dict[str, str]] = {
     "takings.see": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE, "MGT": VENUE},  # and enter
@@ -106,7 +107,8 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
 
     # Everyone sees their own work area's roster
     "rosters.see": SEE_ROSTERS,
-    "rosters.change": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA},
+    "rosters.change": CHANGE_ROSTERS,
+    "timesheets.approve": CHANGE_ROSTERS,  # never their own
 
     # Everyone sees their venue's notices and their own work area's
     "notices.see": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE},

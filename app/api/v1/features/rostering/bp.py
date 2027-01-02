@@ -1,16 +1,17 @@
-"""Rostering API. The rules are in app/services/rostering/rostering_services.py."""
+"""Rostering and timesheets API. The rules are in app/services/rostering."""
 import logging
 from functools import wraps
 
 from flask import Blueprint, g, jsonify, request
 
 from app.services.rostering.rostering_services import NotAllowedError, RosterService
+from app.services.rostering.timesheets_services import TimesheetService
 from app.utils.auth.decorators import require_auth
 
 __bpname__ = "feature_rostering"
 __bpprefix__ = "/api/v1/rostering"
 __bptag__ = "Rostering"
-__bpdescription__ = "Weekly rosters, shifts and days off"
+__bpdescription__ = "Weekly rosters, shifts, days off and timesheets"
 
 logger = logging.getLogger(__name__)
 rostering_bp = blueprint = Blueprint(__bpname__, __name__, url_prefix=__bpprefix__)
@@ -20,22 +21,28 @@ def get_blueprint() -> Blueprint:
     return rostering_bp
 
 
-def roster_view(view):
-    """Pass the view a RosterService for the signed-in person, and report errors as JSON."""
-    @wraps(view)
-    @require_auth
-    def wrapper(**kwargs):
-        try:
-            return jsonify(view(RosterService(g.user.get("payroll_id")), **kwargs))
-        except ValueError as e:
-            return jsonify({"error": str(e)}), 400
-        except NotAllowedError as e:
-            return jsonify({"error": str(e)}), 403
-        except LookupError as e:
-            if type(e) is not LookupError:  # a KeyError or IndexError is a bug
-                raise
-            return jsonify({"error": str(e)}), 404
-    return wrapper
+def view_with(service):
+    """Pass the view this service for the signed-in person, and report errors as JSON."""
+    def decorator(view):
+        @wraps(view)
+        @require_auth
+        def wrapper(**kwargs):
+            try:
+                return jsonify(view(service(g.user.get("payroll_id")), **kwargs))
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
+            except NotAllowedError as e:
+                return jsonify({"error": str(e)}), 403
+            except LookupError as e:
+                if type(e) is not LookupError:  # a KeyError or IndexError is a bug
+                    raise
+                return jsonify({"error": str(e)}), 404
+        return wrapper
+    return decorator
+
+
+roster_view = view_with(RosterService)
+timesheet_view = view_with(TimesheetService)
 
 
 @rostering_bp.get("/week")
@@ -75,3 +82,45 @@ def update_shift(roster, shift_id):
 def delete_shift(roster, shift_id):
     roster.delete_shift(shift_id)
     return {"success": True}
+
+
+@rostering_bp.get("/timesheets")
+@timesheet_view
+def timesheets_week(timesheets):
+    """Query: start=YYYY-MM-DD."""
+    return timesheets.get_week(request.args.get("start"))
+
+
+@rostering_bp.post("/timesheets")
+@timesheet_view
+def send_timesheet(timesheets):
+    """JSON: shift_id (or date, if it wasn't rostered), start_time, end_time, break_minutes, notes."""
+    return timesheets.send(request.get_json(silent=True))
+
+
+@rostering_bp.put("/timesheets/<timesheet_id>")
+@timesheet_view
+def update_timesheet(timesheets, timesheet_id):
+    """JSON: the whole timesheet, as for POST /timesheets."""
+    return timesheets.update(timesheet_id, request.get_json(silent=True))
+
+
+@rostering_bp.delete("/timesheets/<timesheet_id>")
+@timesheet_view
+def delete_timesheet(timesheets, timesheet_id):
+    timesheets.delete(timesheet_id)
+    return {"success": True}
+
+
+@rostering_bp.post("/timesheets/approve")
+@timesheet_view
+def approve_timesheets(timesheets):
+    """JSON: timesheets, a list of {id, version} as they were shown."""
+    return timesheets.approve(request.get_json(silent=True))
+
+
+@rostering_bp.post("/timesheets/<timesheet_id>/send-back")
+@timesheet_view
+def send_back_timesheet(timesheets, timesheet_id):
+    """JSON: version and reason."""
+    return timesheets.send_back(timesheet_id, request.get_json(silent=True))
