@@ -133,7 +133,9 @@ def test_approving_follows_who_can_change_the_roster(api, who, kitchen, bar, oth
     for sheet, status in zip(sheets, (kitchen, bar, other_venue)):
         assert (sheet["id"] in seen) is (status == 200)
         assert send_back(api, who, sheet).status_code == status
-        assert approve(api, who, sheet).status_code == status
+        approved = approve(api, who, sheet)
+        # Another company's looks the same as one that's gone
+        assert approved.status_code == (200 if status == 404 else status) and not (approved.json.get("approved"))
     assert Timesheet.objects(status="returned").count() == (kitchen, bar, other_venue).count(200)
 
 
@@ -169,6 +171,25 @@ def test_hours_changed_after_the_manager_looked_are_not_approved(api):
     assert Timesheet.objects.get(linking_id="L-cook").status == "submitted"
 
 
+def test_a_removed_timesheet_does_not_stop_the_rest_being_approved(api):
+    sheets = [send(api, date=f"2026-03-0{day}") for day in (2, 3, 4)]
+    api("cook", "DELETE", f"/{sheets[1]['id']}")
+    assert approve(api, "manager", *sheets).json == {"approved": 2, "changed": 1}
+
+
+def test_nothing_is_approved_if_one_is_not_theirs_to_approve(api):
+    assert approve(api, "manager", send(api), send(api, "barback")).status_code == 403
+    assert Timesheet.objects(status="approved").count() == 0
+
+
+def test_a_shift_moved_to_another_day_no_longer_matches(api):
+    shift_id = rostered()
+    send(api, shift_id=shift_id, end_time="17:00")
+    assert api("manager").json["waiting"][0]["rostered"]["hours"] == 7.5
+    Shift.objects(id=shift_id).update(date=datetime(2026, 3, 5))
+    assert api("manager").json["waiting"][0]["rostered"] is None
+
+
 def test_people_only_change_their_own(api):
     sheet = send(api)
     for who in ("kitchenhand", "manager", "rival"):
@@ -189,7 +210,7 @@ def test_bad_requests_are_refused(api, path, body):
 def test_bad_ids_are_not_found(api):
     assert api("cook", "PUT", "/x", hours()).status_code == 404
     assert api("cook", "POST", "", hours(shift_id={"$ne": None})).status_code == 404
-    assert approve(api, "manager", {"id": "x", "version": 1}).status_code == 404
+    assert approve(api, "manager", {"id": "x", "version": 1}).json == {"approved": 0, "changed": 1}
 
 
 def test_the_team_week_shows_rostered_and_missing_hours(api):

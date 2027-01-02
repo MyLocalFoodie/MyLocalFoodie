@@ -85,7 +85,8 @@ class TimesheetService(RosterService):
         result = []
         for sheet in sheets:
             shift = shifts.get(sheet.shift_id)
-            if shift and (shift.linking_id != sheet.linking_id or shift.is_rdo or shift.status != PUBLISHED):
+            if shift and ((shift.linking_id, shift.date) != (sheet.linking_id, sheet.date)
+                          or shift.is_rdo or shift.status != PUBLISHED):
                 shift = None  # the roster has changed since
             result.append({
                 **sheet.to_dict(), **people[sheet.linking_id],
@@ -198,20 +199,21 @@ class TimesheetService(RosterService):
 
     # ----- The team's -----
     def approve(self, data: Any) -> Dict[str, int]:
-        """Approve timesheets, each as the viewer saw it. Any that changed since are left alone."""
+        """Approve timesheets, each as the viewer saw it. Any changed or removed since are left out."""
         wanted = self._details(data).get("timesheets")
         if not isinstance(wanted, list) or not 0 < len(wanted) <= MAX_WAITING:
             raise ValueError("Choose the timesheets to approve")
-        approved = 0
-        for item in wanted:
-            sheet = self._get_team(item)
-            approved += self._review(sheet, item["version"], [SUBMITTED], status=APPROVED, reason="")
+        found = [(self._find_team(item), item["version"]) for item in wanted]  # all checked before any is approved
+        approved = sum(self._review(sheet, version, [SUBMITTED], status=APPROVED, reason="")
+                       for sheet, version in found if sheet)
         return {"approved": approved, "changed": len(wanted) - approved}
 
     def send_back(self, timesheet_id: str, data: Any) -> Dict[str, Any]:
         """Send one back, approved or not, so its owner can correct it."""
         data = self._details(data)
-        sheet = self._get_team({"id": timesheet_id, "version": data.get("version")})
+        sheet = self._find_team({"id": timesheet_id, "version": data.get("version")})
+        if not sheet:
+            raise LookupError(CHANGED)
         reason = _parse_text(data.get("reason"), "The reason")
         if not reason:
             raise ValueError("Say what needs to change")
@@ -219,13 +221,14 @@ class TimesheetService(RosterService):
             raise ValueError(CHANGED)
         return sheet.reload().to_dict()
 
-    def _get_team(self, item: Any) -> Timesheet:
+    def _find_team(self, item: Any) -> Optional[Timesheet]:
+        """One the viewer may review, or None if it's gone."""
         if not isinstance(item, dict) or type(item.get("version")) is not int:
             raise ValueError("Choose the timesheets to approve")
         sheet = Timesheet.objects(
             id=item["id"], company_id=self.viewer["company_id"]).first() if _is_id(item.get("id")) else None
         if not sheet:
-            raise LookupError(CHANGED)
+            return None
         if sheet.linking_id == self.viewer["linking_id"]:
             raise NotAllowedError("Someone else has to approve your own timesheet")
         if not _within(self.approve_scope, {field: getattr(sheet, field) for field in PLACE}):

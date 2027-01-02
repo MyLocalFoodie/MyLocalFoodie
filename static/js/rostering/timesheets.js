@@ -49,7 +49,10 @@
     const shifts = new Map(data.shifts.map((shift) => [shift.id, shift]));
     const used = new Set(data.timesheets.map((sheet) => sheet.shift_id));
     const rows = [
-      ...data.timesheets.map((sheet) => [sheet, shifts.get(sheet.shift_id)]),
+      ...data.timesheets.map((sheet) => {
+        const shift = shifts.get(sheet.shift_id);
+        return [sheet, shift && shift.date === sheet.date ? shift : undefined]; // it may have moved to another day
+      }),
       ...data.shifts.filter((shift) => !used.has(shift.id)).map((shift) => [null, shift]),
     ].sort((a, b) => {
       const key = ([sheet, shift]) => `${(sheet || shift).date} ${(sheet || shift).start_time}`;
@@ -117,7 +120,7 @@
   async function approve(sheets) {
     const result = await api('/approve', 'POST', { timesheets: sheets.map(({ id, version }) => ({ id, version })) });
     await load();
-    say(`Approved ${plural(result.approved, 'timesheet')}.${result.changed ? ` ${plural(result.changed, 'timesheet')} changed since you opened this page, so check again.` : ''}`, result.changed > 0);
+    say(`Approved ${plural(result.approved, 'timesheet')}.${result.changed ? ` ${plural(result.changed, 'timesheet')} changed or removed since you opened this page.` : ''}`, result.changed > 0);
   }
 
   function openBack(sheet, name) {
