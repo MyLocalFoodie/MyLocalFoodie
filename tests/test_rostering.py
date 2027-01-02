@@ -238,8 +238,8 @@ def test_drafts_do_not_reveal_an_emptied_venue(api):
     api("exec", "POST", "shifts", json=shift("other", status="draft"))
     rostering_services._get_db().business_users.update_one(
         {"payroll_id": "other"}, {"$set": {"status": "inactive"}})
-    # A Hotel Services Manager sees every venue's roster, but can't change this one
+    # An Operations Manager sees every venue's roster, but can't change this one
     rostering_services._get_db().business_users.update_one(
-        {"payroll_id": "senior"}, {"$set": {"role_id": "FOH-SRM-305"}})
+        {"payroll_id": "senior"}, {"$set": {"role_id": "GSH-SRM-405"}})
     assert week(api, "exec", "&venue_id=V2").status_code == 200
     assert week(api, "senior", "&venue_id=V2").status_code == 403

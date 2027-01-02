@@ -87,12 +87,11 @@ VENUE_HEADS = {
 VENUE_LEADERS = {
     **VENUE_HEADS,
     "BOH-SRM": VENUE,  # Senior Sous Chef and Sous Chef
-    "FOH-SRM-301": VENUE,  # Assistant General Manager
-    "FOH-SRM-302": VENUE,  # F&B Manager
-    "FOH-SRM-303": VENUE,  # Restaurant Manager
-    "FOH-SRM-304": VENUE,  # Banquet Manager
+    "FOH-SRM": VENUE,  # Assistant General, F&B, Restaurant, Banquet and Hotel Services Managers
     "GSH-SRM-401": VENUE,  # Assistant Hotel Manager
+    "GSH-SRM-402": VENUE,  # Guest Services Manager
     "GSH-SRM-403": VENUE,  # Housekeeping Manager
+    "GSH-SRM-404": VENUE,  # Maintenance Manager
 }
 SENIOR_MANAGEMENT = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY}
 SEE_ROSTERS = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE}
