@@ -74,13 +74,19 @@ SENIOR_COSTS = {
     "SRM": DEPARTMENT,
 }
 
-VENUE_HEAD_CHEFS = {
+# Limited to the venues they lead in rosters, notices and staff records too
+VENUE_HEADS = {
     "BOH-EXE-205": VENUE,  # Chef de Cuisine Banquets
     "BOH-EXE-206": VENUE,  # Chef de Cuisine
     "BOH-EXE-207": VENUE,  # Head Chef
+    "FOH-EXE-307": VENUE,  # Venue Manager
 }
-VENUE_CHEFS = {**VENUE_HEAD_CHEFS, "BOH-SRM": VENUE}  # and Senior Sous Chefs and Sous Chefs
-SENIOR_MANAGEMENT = {**VENUE_CHEFS, "EXE": COMPANY, "SRM": COMPANY}
+VENUE_LEADERS = {
+    **VENUE_HEADS,
+    "BOH-SRM": VENUE,  # Senior Sous Chef and Sous Chef
+    "FOH-SRM-303": VENUE,  # Restaurant Manager
+}
+SENIOR_MANAGEMENT = {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY}
 
 PERMISSIONS: Dict[str, Dict[str, str]] = {
     "takings.see": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE, "MGT": VENUE},  # and enter
@@ -90,14 +96,14 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
     "costs.set_targets": SENIOR_COSTS,
 
     # Everyone sees their own work area's roster
-    "rosters.see": {**VENUE_CHEFS, "EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE},
-    "rosters.change": {**VENUE_CHEFS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA},
+    "rosters.see": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE},
+    "rosters.change": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA},
 
     # Everyone sees their venue's notices and their own work area's
-    "notices.see": {**VENUE_CHEFS, "EXE": COMPANY, "SRM": VENUE},
-    "notices.post_to_venue": {**VENUE_CHEFS, "EXE": COMPANY, "SRM": VENUE},
+    "notices.see": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE},
+    "notices.post_to_venue": {**VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE},
     "notices.post_to_work_area": {
-        **VENUE_CHEFS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA},
+        **VENUE_LEADERS, "EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA},
 
     "calendars.change_company": {"ADM-EXE": COMPANY, "ADM-SRM": COMPANY},
     "calendars.change_venue": {"EXE": VENUE, "SRM": VENUE},
@@ -126,13 +132,13 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
 
     # Everyone sees who works in their own work area, and keeps their own contact details up to date
     "staff.see": SENIOR_MANAGEMENT,
-    "staff.see_pay": {**VENUE_HEAD_CHEFS, "EXE": COMPANY},
+    "staff.see_pay": {**VENUE_HEADS, "EXE": COMPANY},
     "staff.change": SENIOR_MANAGEMENT,  # people at lower levels
     "staff.change_own_record": {"EXE": COMPANY},  # nobody is above them to do it
     # The other venues someone leads
     "staff.set_venues": {"ADM-EXE": COMPANY, "FOH-EXE-303": COMPANY, "GSH-EXE-401": COMPANY},
 
-    # Head Chefs look after Maestro across the company, as well as at their venues.
+    # Head Chefs and Venue Managers look after Maestro across the company, as well as at their venues.
     # Chat starts on for these, and off for everyone else until a manager turns it on
     "maestro.use": {"EXE": COMPANY, "SRM": COMPANY, "MGT": COMPANY},
     "maestro.manage": {"EXE": COMPANY, "SRM": VENUE, "MGT": VENUE},  # people at lower levels

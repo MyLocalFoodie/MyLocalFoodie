@@ -84,7 +84,8 @@ class DirectoryService:
     def get_directory(self, viewer: Dict[str, Any]) -> List[Dict[str, Any]]:
         """
         List the employees a viewer may see: the whole company for executive and
-        senior management, the venues they lead for Head Chefs and Sous Chefs, otherwise only the
+        senior management, the venues they lead for Head Chefs, Venue Managers and the
+        like (VENUE_LEADERS in app/modules/auth), otherwise only the
         viewer's own work area.
         """
         query = self._reach(viewer)

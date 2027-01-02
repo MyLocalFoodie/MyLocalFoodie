@@ -6,8 +6,9 @@ These come from app/modules/auth/permissions_system_module.py, and everyone sees
 | Role level                  | Can see           | Can change        |
 |-----------------------------|-------------------|-------------------|
 | Executive (EXE)             | the whole company | the whole company |
-| Head Chef, Chef de Cuisine  | venues they lead  | venues they lead  |
-| Sous Chef (BOH-SRM)         | venues they lead  | venues they lead  |
+| Head Chef, Chef de Cuisine, |                   |                   |
+| Sous Chef, Venue Manager    |                   |                   |
+| and Restaurant Manager      | venues they lead  | venues they lead  |
 | Other senior mgmt. (SRM)    | the whole company | venues they lead  |
 | Management, dept. (MGT/DPM) | venues they lead  | their work area   |
 | Everyone else               | their work area   | nothing           |

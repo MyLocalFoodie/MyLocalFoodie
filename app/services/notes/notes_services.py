@@ -7,8 +7,8 @@ each board comes from app/modules/auth/permissions_system_module.py:
 | Role level                                   | Venue's board | Work area boards             |
 |----------------------------------------------|---------------|------------------------------|
 | Executive (EXE)                              | posts, any    | posts, any in the company    |
-| Head Chef, Chef de Cuisine, and senior       | posts, own    | posts, any in their venue    |
-| management (SRM)                             |               |                              |
+| Head Chef, Chef de Cuisine, Venue Manager    | posts, own    | posts, any in their venue    |
+| and senior management (SRM)                  |               |                              |
 | Management, dept., sub-dept. (MGT/DPM/SDM)   | reads, own    | posts, own work area         |
 | Everyone else                                | reads, own    | reads, own work area         |
 
