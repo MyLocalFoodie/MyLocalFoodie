@@ -41,7 +41,7 @@ def get(app, monkeypatch):
     disconnect()
     db = connect_mock("dashboard_test")["dashboard_test"]
     db.business_users.insert_many([dict(p) for p in STAFF])
-    for name in ("rostering", "notes", "job_descriptions"):
+    for name in ("rostering", "notes", "job_descriptions", "takings"):
         monkeypatch.setattr(f"app.services.{name}.{name}_services._get_db", lambda: db)
 
     def call(who, date=TODAY):

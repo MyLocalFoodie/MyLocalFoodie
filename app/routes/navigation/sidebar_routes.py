@@ -13,6 +13,8 @@ Sidebar Navigation Routes
     /google
     /payslips
     /payslips/<payslip_id>
+    /takings
+    /takings/linked
     /ordering
     /reporting
     /staff
@@ -32,7 +34,9 @@ Notes
 from __future__ import annotations
 
 from datetime import datetime
-from flask import Blueprint, render_template, redirect, url_for
+from urllib.parse import urlencode
+from flask import Blueprint, render_template, redirect, request, url_for
+from markupsafe import escape
 
 from app.config.auth.google_oauth_config import GoogleOAuthConfig
 from app.models.business_entities.workAreas_models import WORK_AREA_TAXONOMY
@@ -172,6 +176,31 @@ def google():
 def payslips(payslip_id=None):
     """The page loads its data from the API, which checks who may see it."""
     return render_template("payslips/payslips.html", payslip_id=payslip_id)
+
+
+# -----------------------------------------------------------------------------
+# Takings
+#   Template: templates/takings/takings.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/takings")
+def takings():
+    """The page loads its data from the API, which checks who may see it."""
+    return render_template("takings/takings.html")
+
+
+@sidebar_bp.get("/takings/linked")
+def takings_linked():
+    """
+    Where a till sends people back to after they sign in there.
+
+    Browsers leave out our sign-in cookie when another site sends someone here, so this
+    only moves on to the takings page. That second step starts on our own site, so the
+    cookie is sent. Don't use the session here: it would replace the real one.
+    """
+    answer = {name: request.args[name] for name in ("code", "state") if request.args.get(name)}
+    address = f"{url_for('navigation.takings')}?{urlencode(answer if len(answer) == 2 else {'link': 'stopped'})}"
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={escape(address)}">'
+            f'<title>Takings</title><p><a href="{escape(address)}">Continue to takings</a></p></html>')
 
 
 # -----------------------------------------------------------------------------

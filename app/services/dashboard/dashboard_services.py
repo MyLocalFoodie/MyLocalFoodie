@@ -1,7 +1,7 @@
 """
 The dashboard: what one signed-in person needs to know today.
 
-Everything comes from the roster, notes and job description services, so what each person
+Everything comes from the roster, notes, job description and takings services, so what each person
 sees follows the rules there. Nothing is estimated or filled in when there's no data.
 """
 from __future__ import annotations
@@ -13,6 +13,8 @@ from app.services.job_descriptions.job_descriptions_services import JobDescripti
 from app.services.notes.notes_services import NotAllowedError as NotesNotAllowed
 from app.services.notes.notes_services import NotesService
 from app.services.rostering.rostering_services import NotAllowedError, RosterService
+from app.services.takings.takings_services import NotAllowedError as TakingsNotAllowed
+from app.services.takings.takings_services import TakingsService
 
 SERVICE_NAMESPACE = "dashboard"
 SERVICE_PRIORITY = 100
@@ -24,6 +26,7 @@ class DashboardService:
     """The dashboard for one signed-in person."""
 
     def __init__(self, payroll_id: Optional[str]):
+        self.payroll_id = payroll_id
         self.roster = RosterService(payroll_id)
         try:
             self.notes: Optional[NotesService] = NotesService(payroll_id)
@@ -46,7 +49,15 @@ class DashboardService:
                 for shift in my_shifts
             ],
             "notices": self._notices(),
+            "takings": self._takings(today),
         }
+
+    def _takings(self, today: str) -> Optional[Dict[str, Any]]:
+        """None for people who can't see takings, and for companies with no venues."""
+        try:
+            return TakingsService(self.payroll_id).get_summary(today)
+        except TakingsNotAllowed:
+            return None
 
     def _to_do(self, week: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
         shifts = [s for s in week["shifts"] if s["can_edit"]] if week else []

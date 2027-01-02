@@ -120,7 +120,11 @@ Setting | Requirement | Example consumer
 `REDIS_URL` | Feature-specific | `app/config/base_config.py`
 `SECRET_KEY` | Required in production | `app/__init__.py`
 `SERVICE_NAME` | Optional override | `app/config/redis_langcache/redis_langcache_config.py`
+`SQUARE_APPLICATION_ID` | Feature-specific | `app/services/takings/square.py`
+`SQUARE_APPLICATION_SECRET` | Feature-specific | `app/services/takings/square.py`
+`SQUARE_ENVIRONMENT` | Optional override | `app/services/takings/square.py`
 `STRICT_IMPORT_VERIFY` | Optional override | `run.py`
+`TILL_TOKEN_KEY` | Feature-specific | `app/services/takings/tills.py`
 `VERIFY_IMPORTS` | Optional override | `run.py`
 `VOYAGE_API_KEY` | Feature-specific | `app/api/v1/chatbot/services/ingestion/voyage_ingest.py`
 `VOYAGE_COLLECTION` | Feature-specific | `app/api/v1/chatbot/services/retrieval/voyage_search.py`
