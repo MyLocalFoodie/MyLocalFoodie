@@ -74,11 +74,12 @@ SENIOR_COSTS = {
     "SRM": DEPARTMENT,
 }
 
-VENUE_CHEFS = {
+VENUE_HEAD_CHEFS = {
     "BOH-EXE-205": VENUE,  # Chef de Cuisine Banquets
     "BOH-EXE-206": VENUE,  # Chef de Cuisine
     "BOH-EXE-207": VENUE,  # Head Chef
 }
+VENUE_CHEFS = {**VENUE_HEAD_CHEFS, "BOH-SRM": VENUE}  # and Senior Sous Chefs and Sous Chefs
 SENIOR_MANAGEMENT = {**VENUE_CHEFS, "EXE": COMPANY, "SRM": COMPANY}
 
 PERMISSIONS: Dict[str, Dict[str, str]] = {
@@ -100,8 +101,7 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
 
     "calendars.change_company": {"ADM-EXE": COMPANY, "ADM-SRM": COMPANY},
     "calendars.change_venue": {"EXE": VENUE, "SRM": VENUE},
-    "calendars.change_work_area": {  # front of house managers (FOH-MGT) can't
-        "EXE": WORK_AREA, "SRM": WORK_AREA, "ADM-MGT": WORK_AREA, "BOH-MGT": WORK_AREA, "GSH-MGT": WORK_AREA},
+    "calendars.change_work_area": {"EXE": WORK_AREA, "SRM": WORK_AREA, "MGT": WORK_AREA},
     "calendars.change_invited": {"EXE": COMPANY},  # someone else's own calendar, once they've accepted an invitation
 
     # Everyone edits their own recipes. These are for recipes by people at lower levels.
@@ -126,7 +126,7 @@ PERMISSIONS: Dict[str, Dict[str, str]] = {
 
     # Everyone sees who works in their own work area, and keeps their own contact details up to date
     "staff.see": SENIOR_MANAGEMENT,
-    "staff.see_pay": {**VENUE_CHEFS, "EXE": COMPANY},
+    "staff.see_pay": {**VENUE_HEAD_CHEFS, "EXE": COMPANY},
     "staff.change": SENIOR_MANAGEMENT,  # people at lower levels
     "staff.change_own_record": {"EXE": COMPANY},  # nobody is above them to do it
     # The other venues someone leads

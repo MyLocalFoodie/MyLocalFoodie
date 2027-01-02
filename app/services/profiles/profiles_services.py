@@ -7,7 +7,7 @@ Staff profiles: seeing and changing people's details and photos.
 | Executive and senior management | change for lower levels, see for everyone else in the company |  |
 | Everyone else                   | nobody else's             | nobody else's                     |
 
-Head Chefs and Chefs de Cuisine only see and change people at the venues they lead.
+Head Chefs, Chefs de Cuisine and Sous Chefs only see and change people at the venues they lead.
 
 Who can do this is in app/modules/auth/permissions_system_module.py. Group executives also choose which other venues someone leads, such as a Head Chef at two of them.
 That person then sees rosters, notices, takings and costs at each one, as far as their role allows.

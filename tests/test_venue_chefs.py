@@ -1,4 +1,4 @@
-"""A Head Chef sees rosters, notices and staff at the venues they lead, and Maestro across the company."""
+"""A Head Chef or Sous Chef sees rosters, notices and staff at the venues they lead, and a Head Chef has Maestro across the company."""
 import pytest
 from mongoengine import disconnect
 
@@ -22,10 +22,12 @@ STAFF = [
     person("one", "BOH-EXE-207", "V1"),
     person("two", "BOH-EXE-206", "V1", other_venue_ids=["V2", "V9"]),  # V9 is another company's
     person("placeless", "BOH-EXE-207", None), person("execchef", "BOH-EXE-202", "V1"),
+    person("sous", "BOH-SRM-202", "V1"), person("seniorsous", "BOH-SRM-201", "V1", other_venue_ids=["V2"]),
+    person("restaurant", "FOH-SRM-303", "V1"),
     person("cook1", "BOH-EMP-201", "V1"), person("cook2", "BOH-EMP-201", "V2"), person("cook3", "BOH-EMP-201", "V3"),
     person("rival", "BOH-EMP-201", "V9", company="C2"),
 ]
-REACH = [("one", {"V1"}), ("two", {"V1", "V2"}), ("execchef", {"V1", "V2", "V3"})]
+REACH = [("one", {"V1"}), ("two", {"V1", "V2"}), ("execchef", {"V1", "V2", "V3"}), ("sous", {"V1"}), ("seniorsous", {"V1", "V2"})]
 
 
 @pytest.fixture(autouse=True)
@@ -90,7 +92,7 @@ def test_staff_records(who, venues):
     viewer = directory.get_viewer(who)
     listed = directory.get_directory(viewer)
     assert {p["venue_name"] for p in listed if p["payroll_id"].startswith("cook")} == venues
-    assert all("employment_details" in p for p in listed)
+    assert all(("employment_details" in p) is ("sous" not in who) for p in listed)  # Sous Chefs don't see pay
     for cook, venue in (("cook1", "V1"), ("cook2", "V2"), ("cook3", "V3")):
         assert bool(directory.get_profile(viewer, cook)) is (venue in venues)
         if venue in venues:
@@ -111,6 +113,11 @@ def test_a_head_chef_with_no_venue_sees_nobody_else():
         service.get_profile("cook1")
     with pytest.raises(rosters.NotAllowedError):
         rosters.RosterService("placeless").get_week("2026-03-02")
+
+
+def test_a_restaurant_manager_still_sees_every_venue():
+    assert {v["id"] for v in rosters.RosterService("restaurant").get_week("2026-03-02")["venues"]} == {"V1", "V2", "V3"}
+    assert len(DirectoryService().get_directory(DirectoryService().get_viewer("restaurant"))) == len(STAFF) - 1
 
 
 def test_maestro_covers_their_venue_and_the_company():

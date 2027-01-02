@@ -7,7 +7,8 @@ These come from app/modules/auth/permissions_system_module.py, and everyone sees
 |-----------------------------|-------------------|-------------------|
 | Executive (EXE)             | the whole company | the whole company |
 | Head Chef, Chef de Cuisine  | venues they lead  | venues they lead  |
-| Senior management (SRM)     | the whole company | venues they lead  |
+| Sous Chef (BOH-SRM)         | venues they lead  | venues they lead  |
+| Other senior mgmt. (SRM)    | the whole company | venues they lead  |
 | Management, dept. (MGT/DPM) | venues they lead  | their work area   |
 | Everyone else               | their work area   | nothing           |
 

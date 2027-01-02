@@ -14,7 +14,7 @@ KIN = {"name": "Kim", "relationship": "Friend", "contact": "0412 345 678"}
 def person(payroll_id, level, company="C1", **extra):
     return {
         "payroll_id": payroll_id, "first_name": payroll_id, "last_name": "Test", "preferred_name": None,
-        "role_id": f"BOH-{level}-201", "role_name": level, "company_id": company, "venue_name": "Venue",
+        "role_id": f"BOH-{level}-201", "role_name": level, "company_id": company, "venue_id": "V0", "venue_name": "Venue",
         "work_area_name": "Kitchen", "work_email": f"{payroll_id}@example.com", "address": "1 Test Street",
         "suburb": "Sydney", "state": "NSW", "post_code": "2000", "personal_contact": "+61412345678",
         "date_of_birth": datetime(1990, 1, 2), "next_of_kin": None, "password": "SECRET",
@@ -178,7 +178,7 @@ def test_only_group_executives_choose_the_other_venues_someone_leads(api, db):
     save = lambda who, target, venues: api(who, "PATCH", f"/{target}", json={"other_venue_ids": venues})  # noqa: E731
     saved = save("ceo", "headchef", ["V2", "V1"])  # their main venue isn't another one
     assert saved.status_code == 200 and saved.get_json()["other_venues"] == [{"id": "V2", "name": "V2"}]
-    assert [v["id"] for v in saved.get_json()["venue_choices"]] == ["V2", "V3"]
+    assert [v["id"] for v in saved.get_json()["venue_choices"]] == ["V2", "V3", "V0"]
     assert db.business_users.find_one({"payroll_id": "headchef"})["other_venue_ids"] == ["V2"]
 
     assert save("headchef", "headchef", ["V3"]).status_code == 403
