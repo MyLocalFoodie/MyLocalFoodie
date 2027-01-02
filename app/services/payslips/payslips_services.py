@@ -11,23 +11,27 @@ the person issuing the payslip has the final say on every figure.
 from __future__ import annotations
 
 from app.clock import utc_naive
+import io
 import logging
 import re
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+from uuid import uuid4
 
 from bson import ObjectId
 from bson.errors import InvalidId
 from mongoengine.errors import NotUniqueError
 
 from app.models.business_entities.companies_models import BusinessEntity
+from app.models.payslips.company_logos_models import CompanyLogo
 from app.models.payslips.payslips_models import (
     CANCELLED, ISSUED, Deduction, Earning, Leave, Payslip)
 from app.models.roster.roster_models import PUBLISHED, Shift
 from app.models.roster.timesheet_models import APPROVED, Timesheet
 from app.modules.auth import Access
 from app.services.payslips.pay_countries import COUNTRIES, DEFAULT_COUNTRY
+from app.services.photos.photos_services import open_picture
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 logger = logging.getLogger(__name__)
@@ -40,11 +44,13 @@ MAX_TEXT = 100
 MAX_ROSTER_DAYS = 100
 MAX_NUMBER = Decimal("10000000")
 CENT = Decimal("0.01")
+MAX_LOGO_BYTES, LOGO_SIZE = 5 * 1024 * 1024, (600, 240)
 
 STAFF_FIELDS = {
     "_id": 0, "linking_id": 1, "payroll_id": 1, "first_name": 1, "last_name": 1, "role_id": 1, "role_name": 1,
     "company_id": 1, "company_name": 1, "venue_name": 1, "status": 1,
 }
+ADDRESS_FIELDS = {"address": 1, "suburb": 1, "state": 1, "post_code": 1}
 
 
 class NotAllowedError(Exception):
@@ -53,6 +59,12 @@ class NotAllowedError(Exception):
 
 def _name(person: Dict[str, Any]) -> str:
     return " ".join(filter(None, [person.get("first_name"), person.get("last_name")]))
+
+
+def _address(person: Dict[str, Any]) -> List[str]:
+    """Their home address in up to two lines. Anything missing is left out."""
+    street, *town = (str(value).strip() if isinstance(value, (str, int)) else "" for value in map(person.get, ADDRESS_FIELDS))
+    return [line for line in (street, " ".join(filter(None, town))) if line]
 
 
 def _text(value: Any, label: str, required: bool = False) -> str:
@@ -124,6 +136,7 @@ class PayslipService:
         """The viewer's own payslips and, for people who can issue them, the staff list."""
         result = {"mine": self._list(self.viewer["linking_id"]), "can_issue": self.can_issue}
         if self.can_issue:
+            result["logo"] = self._logo_version()
             # People who have left too, as they still need their final payslip
             people = self.db[USERS_COLLECTION].find(
                 {"company_id": self.company_id, "linking_id": {"$nin": [None, ""]}}, STAFF_FIELDS)
@@ -232,8 +245,10 @@ class PayslipService:
 
     def get_payslip(self, payslip_id: str) -> Dict[str, Any]:
         payslip = self._get(payslip_id)
+        since, this_year = self._this_tax_year(payslip)
         return {
             **self._summary(payslip),
+            "logo": self._logo_version(),
             "can_cancel": self.can_issue and payslip.status == ISSUED,
             "country": self._country_details(payslip.country),
             "company_name": payslip.company_name,
@@ -241,6 +256,7 @@ class PayslipService:
             "payroll_id": payslip.payroll_id,
             "role_name": payslip.role_name,
             "venue_name": payslip.venue_name,
+            "address": list(payslip.address),
             "pay_type": payslip.pay_type,
             "annual_rate": None if payslip.annual_rate is None else str(payslip.annual_rate),
             "earnings": [
@@ -258,7 +274,12 @@ class PayslipService:
             "pension_fund": payslip.pension_fund,
             "leave": [{"label": entry.label, "accrued": str(entry.accrued), "taken": str(entry.taken),
                        "balance": str(entry.balance)} for entry in payslip.leave],
-            "year_to_date": self._year_to_date(payslip) if payslip.status == ISSUED else None,
+            "year_to_date": {
+                "from": since.strftime("%Y-%m-%d"),
+                **{f: str(sum((getattr(p, f) for p in this_year), Decimal(0))) for f in ("gross", "tax", "net", "pension")},
+            } if this_year else None,
+            "earnings_to_date": self._to_date(payslip, this_year, "earnings", "description"),
+            "deductions_to_date": self._to_date(payslip, this_year, "deductions", "description", "paid_to"),
             "issued_by": payslip.issued_by,
             "issued_at": f"{payslip.issued_at.isoformat()}Z",
             "cancelled_by": payslip.cancelled_by,
@@ -270,7 +291,7 @@ class PayslipService:
         self._require_issuer()
         if not isinstance(data, dict):
             raise ValueError("Missing payslip details")
-        person = self._employee(data.get("employee_id"))
+        person = self._employee(data.get("employee_id"), ADDRESS_FIELDS)
         country = self._country()
         rules = COUNTRIES[country]
 
@@ -318,7 +339,7 @@ class PayslipService:
             business_number=business_number, country=country, currency=rules["currency"],
             linking_id=person["linking_id"], payroll_id=person.get("payroll_id") or "",
             employee_name=_name(person) or person["linking_id"], role_name=person.get("role_name") or "",
-            venue_name=person.get("venue_name") or "",
+            venue_name=person.get("venue_name") or "", address=_address(person),
             period_start=start, period_end=end, payment_date=paid,
             pay_type=pay_type, annual_rate=annual_rate, earnings=earnings, deductions=deductions,
             gross=gross, tax=tax, net=net, pension=pension,
@@ -347,6 +368,37 @@ class PayslipService:
         payslip.save()
         logger.info("Payslip %s cancelled by %s", payslip.id, self.viewer["linking_id"])
         return self.get_payslip(payslip_id)
+
+    # ----- The company's logo -----
+    def get_logo(self) -> bytes:
+        logo = CompanyLogo.objects(company_id=self.company_id).first()
+        if not logo:
+            raise LookupError("Your company hasn't added a logo")
+        return bytes(logo.image)
+
+    def set_logo(self, content: bytes) -> Dict[str, Any]:
+        self._require_issuer()
+        if not content:
+            raise ValueError("Choose a picture of your logo")
+        if len(content) > MAX_LOGO_BYTES:
+            raise ValueError(f"Choose a picture of up to {MAX_LOGO_BYTES // 1024 ** 2} MB")
+        picture = open_picture(content)
+        picture.thumbnail(LOGO_SIZE)  # never makes it bigger
+        image = io.BytesIO()
+        picture.save(image, "PNG", optimize=True)
+        CompanyLogo.objects(company_id=self.company_id).update_one(
+            upsert=True, set__image=image.getvalue(), set__version=uuid4().hex,
+            set__set_by=_name(self.viewer), set__updated_at=utc_naive())
+        return {"logo": self._logo_version()}
+
+    def remove_logo(self) -> Dict[str, Any]:
+        self._require_issuer()
+        CompanyLogo.objects(company_id=self.company_id).delete()
+        return {"logo": None}
+
+    def _logo_version(self) -> Optional[str]:
+        logo = CompanyLogo.objects(company_id=self.company_id).only("version").first()
+        return logo.version if logo else None
 
     @staticmethod
     def _earning(line: Dict[str, Any]) -> Earning:
@@ -442,23 +494,35 @@ class PayslipService:
         }
 
     @staticmethod
-    def _year_to_date(payslip: Payslip) -> Dict[str, str]:
-        """Totals of the payslips issued here in the same tax year, up to this one."""
+    def _this_tax_year(payslip: Payslip) -> Tuple[datetime, List[Payslip]]:
+        """When its tax year began, and the payslips issued here since, up to this one (none if it is cancelled)."""
         paid = payslip.payment_date
         month, day = COUNTRIES[payslip.country]["tax_year_start"]
         start = datetime(paid.year, month, day)
         if start > paid:
             start = datetime(paid.year - 1, month, day)
-        earlier = [
+        if payslip.status != ISSUED:
+            return start, []
+        return start, [
             p for p in Payslip.objects(
                 company_id=payslip.company_id, linking_id=payslip.linking_id, status=ISSUED,
                 currency=payslip.currency, payment_date__gte=start, payment_date__lte=paid)
             if (p.payment_date, p.issued_at, p.id) <= (paid, payslip.issued_at, payslip.id)
         ]
-        return {
-            "from": start.strftime("%Y-%m-%d"),
-            **{f: str(sum((getattr(p, f) for p in earlier), Decimal(0))) for f in ("gross", "tax", "net", "pension")},
-        }
+
+    @staticmethod
+    def _to_date(payslip: Payslip, this_year: List[Payslip], lines: str, *names: str) -> List[Dict[str, str]]:
+        """Each line's total this tax year: this payslip's own lines first, then any others."""
+        found: Dict[Tuple[str, ...], Dict[str, str]] = {}
+        totals: Dict[Tuple[str, ...], Decimal] = {}
+        for p in [payslip, *this_year] if this_year else []:
+            for line in getattr(p, lines):
+                name = {field: getattr(line, field) for field in names}
+                key = tuple(value.casefold() for value in name.values())
+                found.setdefault(key, name)
+                if p is not payslip:
+                    totals[key] = totals.get(key, Decimal(0)) + line.amount
+        return [{**name, "amount": str(totals[key])} for key, name in found.items()]
 
 
 SERVICE_EXPORTS = {"PayslipService": PayslipService}

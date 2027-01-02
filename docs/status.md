@@ -19,7 +19,7 @@ Verified applies only to the checks in the evidence column. Incomplete means som
 | Roles and tenant boundaries | Incomplete | Auth decorators, calendar, payroll, role aggregation and Maestro tests. Extend the two-company matrix to every protected endpoint. |
 | Company and employee onboarding | Verified locally | Registration, first sign-in, duplicate and invalid input, retry and initial balance tests. |
 | Profiles, staff and jobs | Incomplete | Profile and job service tests, staff sign-in and navigation checks. Exercise directory edits and visibility in two authenticated browsers. |
-| Payroll, rostering and timesheets | Verified locally | Tax samples, exact amounts, leave, payslips, cancellation, permissions, shift and timesheet tests. Confirm new policy years with approved payroll examples. |
+| Payroll, rostering and timesheets | Verified locally | Tax samples, exact amounts, leave, payslips and their format, cancellation, permissions, shift and timesheet tests. Confirm new policy years with approved payroll examples. |
 | Calendar and invitations | Verified locally | Calendar types, ownership, event edits, soft deletion, company boundaries and invitation transitions. Test DST boundaries and simultaneous edits next. |
 | Products, tags and allergens | Verified locally | Imports, reference data, query validation, case folding, result limits, API and page tests. |
 | Recipes and costing | Incomplete | Save, search, costing, detail and generator contracts. Exercise a complete authenticated create, reprice and reload journey in a browser. |
