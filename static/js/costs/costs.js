@@ -4,14 +4,13 @@
 
   const $ = (id) => document.getElementById(id);
   const { money, label } = window.Takings;
-  const { figures, percent, weekName } = window.Costs;
+  const { figures, byArea, percent, weekName, SHORT } = window.Costs;
   const { today, el, fill, api, say, sayNotLoaded, run, button, leftOut } = window.pageTools($('costs'), $('costs-message'), '/api/v1/costs');
   const COVERS = { 1: 'That day', 7: 'The week up to it', 14: 'The two weeks up to it' };
   const FEW = 10;
   const costs = (count) => `${count} ${count === 1 ? 'cost' : 'costs'}`;
   const longDay = (day) => label(day, { weekday: 'short', day: 'numeric', month: 'short' });
   const atVenue = () => `?venue_id=${encodeURIComponent(venueId)}`;
-  const typeName = (id) => data.types.find((type) => type.id === id).name;
   const money2 = (amount) => money(amount, data.currency);
   let data = null;
   let venueId = '';
@@ -21,6 +20,15 @@
   /* ----- One cost ----- */
   function nameDate() {
     $('enter-date-name').textContent = $('enter-days').value === '1' ? 'Date' : 'Last day';
+  }
+
+  /* Food is always the kitchen's and drinks front of house's, so only wages and other costs can need a work area */
+  function showAreas(area) {
+    const { areas } = data.types.find((type) => type.id === $('enter-type').value);
+    $('enter-area-choice').hidden = areas.length < 2;
+    $('enter-area').required = areas.length > 1;
+    $('enter-area').replaceChildren(el('option', { value: '' }, 'Choose'), ...areas.map(({ id, name }) => el('option', { value: id }, name)));
+    $('enter-area').value = areas.length > 1 ? area : areas[0].id;
   }
 
   function edit(cost) {
@@ -34,6 +42,7 @@
       $('enter-days').value = cost.days;
       $('enter-amount').focus();
     }
+    showAreas(cost ? cost.area : '');
     nameDate();
     $('enter-cancel').hidden = $('enter-remove').hidden = !cost;
     $('enter-undo').hidden = !(cost && cost.import_id);
@@ -47,6 +56,7 @@
 
   $('enter-days').addEventListener('change', nameDate);
   $('enter-type').addEventListener('change', () => {
+    showAreas(''); // so it's chosen each time, not left over from food
     if (changing) return;
     $('enter-days').value = $('enter-type').value === 'wages' ? '7' : '1'; // wages are mostly weekly
     nameDate();
@@ -56,7 +66,7 @@
     event.preventDefault();
     run($('enter-save'), async () => {
       const cost = await api(changing ? `/entries/${changing.id}` : '/entries', changing ? 'PUT' : 'POST', {
-        type: $('enter-type').value, amount: $('enter-amount').value, date: $('enter-date').value,
+        type: $('enter-type').value, area: $('enter-area').value, amount: $('enter-amount').value, date: $('enter-date').value,
         days: Number($('enter-days').value), note: $('enter-note').value, venue_id: venueId,
       });
       await saved(`Saved ${money2(cost.amount)} for ${cost.name.toLowerCase()}, ${longDay(cost.date)}.`);
@@ -121,7 +131,7 @@
   }
 
   function showSheet(found) {
-    const choices = Object.fromEntries(['date_column', 'amount_column', 'note_column', 'type', 'wage_days'].map((key) => [key, found[key]]));
+    const choices = Object.fromEntries(['date_column', 'amount_column', 'note_column', 'type', 'area', 'wage_days'].map((key) => [key, found[key]]));
     const choose = (text, key, options, none) => el('label', null, text, el('select', {
       onchange: (event) => run(event.target, () => readSheet({ ...choices, [key]: event.target.value })),
     }, choices[key] === null && el('option', { value: '', selected: true, disabled: true }, none || 'Choose'),
@@ -136,6 +146,10 @@
           ...(found.has_own_columns ? [['own', 'A column for each type']] : []),
           ...columns.filter(([i]) => i !== found.date_column).map(([i, name]) => [`column:${i}`, `It says under “${name}”`]),
         ]),
+        data.areas.length > 1 && (found.needs_area > 0 || found.area !== null) && choose('Work area for wages and other costs', 'area', [
+          ...data.areas.map((area) => [area.id, area.name]),
+          ...columns.filter(([i]) => i !== found.date_column).map(([i, name]) => [`column:${i}`, `It says under “${name}”`]),
+        ]),
         found.type !== 'own' && choose('Amounts', 'amount_column', columns),
         choose('Dates', 'date_column', columns),
         choose('Supplier or note', 'note_column', columns, 'None'),
@@ -143,15 +157,17 @@
       found.count > 0 && [
         el('p', { className: 'takings-quiet' }, `Adds ${found.totals.map((total) => `${money2(total.amount)} of ${total.name.toLowerCase()}`).join(', ')}.`),
         el('ul', { className: 'takings-rows takings-preview', tabIndex: 0, 'aria-label': 'What this file adds' }, found.lines.map((line) => el('li', null,
-          el('span', null, el('b', null, line.note ? `${typeName(line.type)}, ${line.note}` : typeName(line.type)),
+          el('span', null, el('b', null, line.note ? `${line.name}, ${line.note}` : line.name),
             el('small', null, label(line.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))),
           el('b', { className: 'takings-amount' }, money2(line.amount)))),
         found.count > found.lines.length && el('li', { className: 'takings-quiet' }, `and ${found.count - found.lines.length} more`)),
       ],
       found.already_entered > 0 && el('p', { className: 'takings-quiet' },
         `${costs(found.already_entered)} already entered, so left out.`),
-      found.wages_left_out > 0 && el('p', { className: 'takings-quiet' },
-        'The wages in this file are left out. Only senior management and finance can add them.'),
+      found.needs_area > 0 && el('p', { className: 'takings-quiet' },
+        `${costs(found.needs_area)} left out until you choose a work area.`),
+      found.left_out > 0 && el('p', { className: 'takings-quiet' },
+        `${costs(found.left_out)} left out, because only other people can add them: wages, or another work area's costs.`),
       leftOut(found),
       el('div', { className: 'takings-buttons' },
         found.count > 0 && button(`Save ${costs(found.count)}`, () => readSheet(choices, true), 'page-button button-main'),
@@ -168,12 +184,14 @@
 
   /* ----- Targets ----- */
   function showTargets() {
-    $('targets').replaceChildren(...(data.can_set_targets ? [
-      ...data.types.map((type) => el('label', null, `${type.name}, %`, el('input', {
-        type: 'text', inputMode: 'decimal', autocomplete: 'off', name: type.id, placeholder: 'None', value: data.targets[type.id] ?? '',
+    const shown = data.weeks[0].costs.filter((cost) => cost.area); // leaves out work areas with no costs yet
+    const mine = shown.filter((cost) => data.target_lines.some((line) => line.key === cost.key));
+    $('targets').replaceChildren(...(mine.length ? [
+      ...mine.map((cost) => el('label', null, `${cost.name}, %`, el('input', {
+        type: 'text', inputMode: 'decimal', autocomplete: 'off', name: cost.key, placeholder: 'None', value: data.targets[cost.key] ?? '',
       }))),
       el('button', { type: 'submit', className: 'page-button button-main' }, 'Save targets'),
-    ] : [el('p', null, data.types.filter((type) => data.targets[type.id]).map((type) => `${type.name} ${percent(data.targets[type.id])}`).join(', ')
+    ] : [el('p', null, shown.filter((cost) => data.targets[cost.key]).map((cost) => `${cost.name} ${percent(data.targets[cost.key])}`).join(', ')
       || 'Senior management or finance can set these.')]));
   }
 
@@ -188,15 +206,21 @@
 
   /* ----- Weeks ----- */
   function showWeeks() {
-    $('weeks-head').replaceChildren(...['Week', ...data.types.map((type) => type.name)].map((name) => el('th', { scope: 'col' }, name)));
-    $('weeks').replaceChildren(...data.weeks.map((week) => el('tr', null,
+    $('weeks').replaceChildren(...byArea(data.weeks[0].costs).map(([area, lines]) => el('table', { className: 'costs-weeks' },
+      el('caption', null, area),
+      el('thead', null, el('tr', null, ['Week', ...lines.map((line) => SHORT[line.type])].map((name) => el('th', { scope: 'col' }, name)))),
+      el('tbody', null, data.weeks.map((week) => weekRow(week, lines[0].area))))));
+  }
+
+  function weekRow(week, area) {
+    return el('tr', null,
       el('th', { scope: 'row' }, weekName(week), el('small', null, week.takings === null ? 'No takings entered'
         : `${week.finished ? '' : 'So far, '}${money2(week.takings)} without ${data.tax}${week.finished && week.takings_days < 7 ? `, ${week.takings_days} of 7 days` : ''}`)),
-      week.costs.map((cost) => {
+      week.costs.filter((cost) => cost.area === area).map((cost) => {
         const over = week.finished && cost.over > 0;
         return el('td', { className: over ? 'costs-over' : '', title: over ? 'Over target' : null },
           cost.percent === null ? '–' : percent(cost.percent), cost.amount !== null && el('small', null, money2(cost.amount)));
-      }))));
+      }));
   }
 
   /* ----- Start ----- */
@@ -209,6 +233,7 @@
     if (!$('enter-type').options.length) {
       $('enter-type').append(...data.types.map((type) => el('option', { value: type.id }, type.name)));
       $('enter-days').append(...data.covers.map((days) => el('option', { value: days }, COVERS[days])));
+      showAreas('');
     }
     $('figures').replaceChildren(...figures(data));
     showTargets();

@@ -26,6 +26,15 @@ window.Costs = (function () {
       percent(cost.target)} target, ${money(Math.abs(cost.over_amount), currency)}`;
   }
 
+  const SHORT = { food: 'Food', drinks: 'Drinks', wages: 'Wages', other: 'Other' }; // under its work area's heading
+
+  /* [["Kitchen", [food, wages, other]], ["Front of house", [drinks, wages, other]]] */
+  function byArea(costs) {
+    const areas = new Map();
+    costs.forEach((cost) => areas.set(cost.area, [...(areas.get(cost.area) || []), cost]));
+    return [...areas.values()].map((found) => [found[0].area_name || 'No work area', found]);
+  }
+
   function figures(data, { linkToPage = false } = {}) {
     const week = data.latest;
     if (!week) {
@@ -41,13 +50,14 @@ window.Costs = (function () {
     const shown = week.costs.filter((cost) => cost.percent !== null || cost.target !== null);
     return [
       make('p', 'takings-quiet', `Week of ${weekName(week)}, as a share of ${money(week.takings, data.currency)} takings without ${data.tax}.`),
-      make('dl', 'takings-figures', ...shown.map((cost) => make('div', '', make('dt', '', cost.name),
-        make('dd', '', make('b', '', cost.percent === null ? '–' : percent(cost.percent)),
-          make('small', cost.over > 0 ? 'costs-over' : '', cost.percent === null ? 'Nothing entered' : against(cost, data.currency)))))),
+      ...byArea(shown).map(([name, costs]) => make('div', 'costs-area', make(linkToPage ? 'h3' : 'h2', '', name),
+        make('dl', 'takings-figures', ...costs.map((cost) => make('div', '', make('dt', '', SHORT[cost.type]),
+          make('dd', '', make('b', '', cost.percent === null ? '–' : percent(cost.percent)),
+            make('small', cost.over > 0 ? 'costs-over' : '', cost.percent === null ? 'Nothing entered' : against(cost, data.currency)))))))),
       week.takings_days < 7 && make('p', 'takings-quiet',
         `Takings are entered for ${week.takings_days} of the 7 days. If you were open on the others, these shares are too high.`),
     ].filter(Boolean);
   }
 
-  return { figures, percent, weekName };
+  return { figures, byArea, percent, weekName, SHORT };
 }());

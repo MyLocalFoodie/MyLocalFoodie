@@ -1,12 +1,8 @@
 """
 Takings: what a venue took each day, who can see it, and where it comes from.
 
-| Role                                        | Sees and enters   | Links a till |
-|---------------------------------------------|-------------------|--------------|
-| Executive (EXE), and the finance roles      | the whole company | yes          |
-| Senior management (SRM)                     | their venue       | yes          |
-| Management (MGT)                            | their venue       | no           |
-| Everyone else                               | nothing           | no           |
+Who can see them is in app/modules/auth/permissions_system_module.py: managers see and
+enter takings for their own venue, and group and finance roles for every venue.
 
 Days are entered by hand, read from a spreadsheet, or read from a linked till. A till
 never replaces a day that someone entered. Nothing is estimated or filled in.
@@ -25,6 +21,7 @@ from pymongo import UpdateOne
 
 from app.clock import utc_naive
 from app.models.business_entities.companies_models import BusinessEntity
+from app.modules.auth import Access
 from app.models.takings.takings_models import HAND, SPREADSHEET, Takings, TillLink
 from app.services.payslips.pay_countries import COUNTRIES, DEFAULT_COUNTRY
 from app.services.takings import square
@@ -39,11 +36,6 @@ SERVICE_PRIORITY = 100
 
 TILLS = {till.ID: till for till in (square,)}
 
-FINANCE_ROLES = {
-    "ADM-SRM-101",  # Finance Director
-    "ADM-MGT-101",  # Finance Manager
-    "ADM-DPM-101",  # Finance Supervisor
-}
 MAX_CENTS = 10 ** 10
 DAYS_SHOWN = 35
 FIRST_READ_DAYS, DAYS_PER_READ = 28, 7  # a new link goes back four weeks, a week at a time
@@ -102,6 +94,7 @@ class VenueFigures:
     """Who can see which venues' figures. Takings and costs share these rules."""
 
     WHAT = "takings"
+    SEE = "takings.see"
 
     def __init__(self, payroll_id: Optional[str]):
         self.db = _get_db()
@@ -110,13 +103,12 @@ class VenueFigures:
             {"payroll_id": payroll_id, "status": {"$ne": "inactive"}}) if payroll_id else None
         if not viewer or not viewer.get("company_id"):
             raise NotAllowedError("Your account isn't linked to an active staff record")
-        role_id = viewer.get("role_id") or ""
-        level = (role_id.split("-") + [""])[1]
+        self.access = Access(viewer)
         self.viewer = viewer
         self.company_id = viewer["company_id"]
-        self.whole_company = level == "EXE" or role_id in FINANCE_ROLES
-        self.can_link = self.whole_company or level == "SRM"
-        if not (self.whole_company or level in ("SRM", "MGT")):
+        self.whole_company = self.access.whole_company(self.SEE)
+        self.can_link = self.access.can("takings.link_till")
+        if not self.access.can(self.SEE):
             raise NotAllowedError(f"Only managers and finance can see {self.WHAT}")
         if not self.whole_company and not viewer.get("venue_id"):
             raise NotAllowedError(f"Your staff record needs a venue to see {self.WHAT}")

@@ -22,5 +22,5 @@
       "most resource guides"
     ]
   },
-  "status": "docs/status.md"
+  "status": "docs/status.md Costs are split by work area, and takings and costs use the new permissions table in app/modules/auth; the other features still have their own rules."
 }

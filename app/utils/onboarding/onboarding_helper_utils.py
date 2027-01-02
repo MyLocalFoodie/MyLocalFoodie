@@ -135,7 +135,8 @@ def load_role_mappings():
             {"role": "Director of Operations", "role_id": "FOH-EXE-303"},
             {"role": "Hotel Manager", "role_id": "FOH-EXE-304"},
             {"role": "Director of Guest Services", "role_id": "FOH-EXE-305"},
-            {"role": "Director of Food and Beverage", "role_id": "FOH-EXE-306"}
+            {"role": "Director of Food and Beverage", "role_id": "FOH-EXE-306"},
+            {"role": "Venue Manager", "role_id": "FOH-EXE-307"}
         ],
         "Senior Management": [
             {"role": "Assistant General Manager", "role_id": "FOH-SRM-301"},
@@ -147,8 +148,7 @@ def load_role_mappings():
         "Management": [
             {"role": "Front of House Manager", "role_id": "FOH-MGT-301"},
             {"role": "Guest Relations Manager", "role_id": "FOH-MGT-302"},
-            {"role": "Bar Manager", "role_id": "FOH-MGT-303"},
-            {"role": "Restaurant Manager", "role_id": "FOH-MGT-304"}
+            {"role": "Bar Manager", "role_id": "FOH-MGT-303"}
         ],
         "Dept Manager": [
             {"role": "Floor Supervisor", "role_id": "FOH-DPM-301"},
