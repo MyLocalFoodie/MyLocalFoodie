@@ -11,9 +11,9 @@ for senior management and above, which in a kitchen is Sous Chef.
 
 Kitchen and front of house wages are worked out from approved timesheets and salaries (see wages.py).
 Wages that someone enters replace them for the days they cover. One that covers a single day replaces
-its whole week, as it may be a pay run. Only people who can see pay get a total made up of one person's
-pay, besides the viewer's own, or one for part of a week. Two totals that share some days could be
-compared to find what one person was paid on the others, but whole weeks never share any.
+its whole week, as it may be a pay run. Everyone who sees wages also sees what an hour costs, so hourly
+pay isn't hidden from them. Salaries are left out if the only one, besides the viewer's own, is
+somebody's the viewer can't see.
 
 Costs are entered without tax, but takings include it, so it's taken out of the takings
 before they're compared. Everything the kitchen spends is a share of food sales, and everything
@@ -208,9 +208,6 @@ class CostsService(VenueFigures):
             for line, found in wages.items():
                 if found.cents is not None:
                     spent[line] = spent.get(line, Fraction(0)) + found.cents
-            hidden = {line for line, found in wages.items() if self._gives_away_pay(found)}
-            for line in hidden:
-                del spent[line]
             weeks.append({
                 "start": _day(start), "end": _day(end), "finished": end < today,
                 "takings": _money(int(_round(sales[""]["net"]))) if days else None, "takings_days": len(days),
@@ -253,20 +250,24 @@ class CostsService(VenueFigures):
                             ends = begins + timedelta(days=6)
                         left -= {day for day in left if begins <= day <= ends}
                 found[line] = wages.work_out(line.area, left)
+                if self._gives_away_a_salary(found[line]):
+                    found[line] = found[line]._replace(cents=found[line].hourly, private=True)
             return found
         return week
 
-    def _gives_away_pay(self, found: WorkedOut) -> bool:
-        """Whether the viewer could tell what someone else is paid, and isn't allowed to know."""
-        others = found.people - {self.viewer.get("linking_id")}
-        return (bool(others) and (len(others) == 1 or found.days < 7)
+    def _gives_away_a_salary(self, found: WorkedOut) -> bool:
+        """Whether the viewer could tell what someone else's salary is, and isn't allowed to know."""
+        return (len(found.salaried - {self.viewer.get("linking_id")}) == 1
                 and not self.access.can("staff.see_pay") and not self.access.can("payslips.issue"))
 
     def _where_from(self, found: WorkedOut, entered: bool) -> Dict[str, Any]:
         worked_out = found.cents is not None
         return {
             "source": "both" if entered and worked_out else "timesheets" if worked_out else "entered" if entered else None,
-            "left_out": found.left_out, "private": self._gives_away_pay(found),
+            "left_out": found.left_out, "private": found.private,
+            "per_hour": str(_round(found.hourly / found.hours / 100, "0.01")) if found.hours else None,
+            # Targets are for all wages, so wages without salaries can't be judged against one
+            **({"over": None, "over_amount": None} if found.private else {}),
         }
 
     @staticmethod

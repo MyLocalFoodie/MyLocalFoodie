@@ -150,35 +150,50 @@ def test_wages_from_before_the_split_are_not_counted_twice(call, people):  # noq
     assert amount(call) is None and wages(call, who="sous")["amount"] is None
 
 
-def test_one_persons_pay_is_never_given_away(call, people):  # noqa: F811
+def test_cost_per_hour(call, people):  # noqa: F811
+    """What an approved hour costs on average, super included. Salaries aren't paid by the hour."""
+    sheet("ana"), sheet("ben", 1, "09:00", "13:00"), sheet("norate", 1)
+    assert wages(call)["per_hour"] == wages(call, who="sous")["per_hour"] == f"{(240 + 102) / 12 * SUPER:.2f}"
     sheet("bea")
-    mine = wages(call, "FOH", who="restaurantmanager")
-    assert mine["amount"] is None and mine["private"] is True and "224" not in str(see(call, "restaurantmanager"))
-    assert amount(call, "FOH") and wages(call, "FOH")["private"] is False  # a Venue Manager sees pay anyway
-    assert amount(call, "FOH", who="finance", venue_id="V1")  # so does payroll
-    sheet("bo")
-    assert amount(call, "FOH", who="restaurantmanager") == pytest.approx(448 * SUPER, abs=.01)
-    people.update_one({"payroll_id": "bo"}, {"$set": {"payroll_id": "x", "linking_id": "L-x"}})
-    people.update_one({"payroll_id": "restaurantmanager"}, {"$set": {"linking_id": "L-bo", "employment_details": PAID[3]["employment_details"]}})
-    assert wages(call, "FOH", who="restaurantmanager")["private"] is True  # they know their own half
+    assert wages(call, "FOH", who="restaurantmanager")["per_hour"] == "31.36"  # even for one person
+    assert amount(call, "FOH", who="restaurantmanager") == pytest.approx(224 * SUPER, abs=.01)
+    assert wages(call, week=2)["per_hour"] is None
+    enter(call, "500", type="wages", days=7, date="2026-03-01")
+    assert wages(call)["per_hour"] is None  # entered wages don't come with hours
+
+
+def test_one_persons_salary_is_never_given_away(call, people):  # noqa: F811
+    sheet("ana")
+    set_targets(call, wages_BOH=25), take(1100)
+    everything, mine = wages(call), wages(call, who="sous")
+    assert float(everything["amount"]) == pytest.approx(1740 * SUPER, abs=.01) and everything["private"] is False
+    assert float(mine["amount"]) == pytest.approx(240 * SUPER, abs=.01) and mine["private"] is True
+    assert mine["target"] == 25 and mine["over"] is mine["over_amount"] is None  # the target is for all wages
+    assert everything["over"] is not None
+    assert amount(call, who="finance", venue_id="V1") == float(everything["amount"])  # payroll sees pay too
+    enter(call, "700", type="wages", days=7, date="2026-02-26")  # Friday to Thursday, so ana's Monday was entered
+    assert float(wages(call, who="sous")["amount"]) == pytest.approx(400, abs=.01)
+    Cost.drop_collection()
+    people.insert_one(staff("chef2", "BOH-MGT-201", salary=52000))
+    both = wages(call, who="sous")  # two salaries can't be told apart
+    assert float(both["amount"]) == pytest.approx(2740 * SUPER, abs=.01) and both["private"] is False
+    people.update_one({"payroll_id": "sous"}, {"$set": {"employment_details": PAID[4]["employment_details"]}})
+    people.delete_one({"payroll_id": "chef2"})
+    assert wages(call, who="sous")["private"] is True  # they know their own
+
+
+def test_a_kitchen_with_only_one_salary_shows_nothing(call, people):  # noqa: F811
+    people.update_many({"role_id": {"$regex": "^BOH"}, "payroll_id": {"$nin": ["chef", "sous"]}}, {"$set": {"venue_id": "V9"}})
+    people.update_one({"payroll_id": "sous"}, {"$set": {"employment_details": {"pay_type": "salary"}}})
+    mine = wages(call, who="sous")
+    assert mine["amount"] is None and mine["private"] is True
+    assert amount(call) == pytest.approx(1500 * SUPER, abs=.01)
 
 
 def test_other_managers_never_see_them(call, people):  # noqa: F811
     sheet("ana"), sheet("ben")
     assert "wages" not in str(see(call, "juniorsous")).lower()
     assert "wages_FOH" not in str(see(call, "sous")) and amount(call, who="sous")
-
-
-def test_totals_cannot_be_compared_to_find_one_persons_pay(call, people):  # noqa: F811
-    """Two totals that share people give away whoever is only in one of them."""
-    sheet("bea"), sheet("bo"), sheet("bea", 1)
-    monday_and_tuesday = [f"{MONDAY + timedelta(days=day):%Y-%m-%d}" for day in (1, 2)]
-    for date in monday_and_tuesday:
-        part = wages(call, "FOH", week=0, who="restaurantmanager", date=date)
-        assert part["amount"] is None and part["private"] is True
-        assert amount(call, "FOH", week=0, date=date)  # a Venue Manager sees pay anyway
-    assert amount(call, "FOH", who="restaurantmanager") == pytest.approx(224 * 3 * SUPER, abs=.01)  # the whole week
-    enter(call, "100", type="wages", area="FOH", days=7, date=f"{MONDAY:%Y-%m-%d}")
-    rest = wages(call, "FOH", who="restaurantmanager")  # without Monday, which was entered
-    assert rest["amount"] is None and rest["private"] is True
-    assert wages(call, "FOH")["source"] == "both"
+    sheet("bea")
+    for who, theirs in (("sous", "BOH"), ("restaurantmanager", "FOH")):  # only what their own work area costs an hour
+        assert {c["area"] for week in see(call, who)["weeks"] for c in week["costs"] if c.get("per_hour")} == {theirs}

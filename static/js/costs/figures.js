@@ -20,6 +20,7 @@ window.Costs = (function () {
   function against(cost, currency) {
     if (cost.target === null) return 'No target set';
     if (cost.percent === null) return `Target ${percent(cost.target)}`;
+    if (cost.private) return `Your ${percent(cost.target)} target includes salaries`;
     if (!cost.over) return `On your ${percent(cost.target)} target`;
     const points = Math.abs(cost.over);
     return `${points.toLocaleString('en-AU', { maximumFractionDigits: 1 })} ${points === 1 ? 'point' : 'points'} ${cost.over > 0 ? 'over' : 'under'} your ${
@@ -45,13 +46,14 @@ window.Costs = (function () {
       count(left.no_rate, 'person', 'people', 'with no pay rate')].filter(Boolean).join(', ');
   }
 
-  function wagesNote(wages, onTop) {
+  function wagesNote(wages, onTop, currency) {
     if (!wages || wages.source === undefined) return '';
-    if (wages.private) return 'Wages are hidden, because they could show what one person is paid.';
     const missing = leftOut(wages);
-    const from = ['timesheets', 'both'].includes(wages.source) ? `Wages are from approved timesheets and salaries, with ${onTop}${
+    const from = ['timesheets', 'both'].includes(wages.source) ? `Wages are from approved timesheets${wages.private ? '' : ' and salaries'}, with ${onTop}${
       wages.source === 'both' ? ', and some were entered' : ''}.` : '';
-    return [from, missing && `Not counted in wages yet: ${missing}.`].filter(Boolean).join(' ');
+    const hourly = wages.per_hour && `Hourly staff cost ${money(wages.per_hour, currency)} an hour on average.`;
+    const salary = wages.private && 'Salaries aren’t included, because they would show what one person is paid.';
+    return [from, hourly, salary, missing && `Not counted in wages yet: ${missing}.`].filter(Boolean).join(' ');
   }
 
   function figures(data, { linkToPage = false } = {}) {
@@ -71,8 +73,7 @@ window.Costs = (function () {
     const shown = week.costs.filter((cost) => cost.amount !== null || cost.target !== null || cost.private || leftOut(cost));
     const nothing = (cost) => {
       if (cost.amount !== null) return `${money(cost.amount, data.currency)} spent`;
-      if (cost.private) return 'Hidden';
-      return leftOut(cost) ? 'Not known yet' : 'Nothing entered';
+      return cost.private || leftOut(cost) ? 'Not known yet' : 'Nothing entered';
     };
     const salesNote = (sales) => {
       const { name, amount, days, unsplit } = sales;
@@ -88,7 +89,7 @@ window.Costs = (function () {
         make('dl', 'takings-figures', ...costs.map((cost) => make('div', '', make('dt', '', SHORT[cost.type]),
           make('dd', '', make('b', '', cost.percent === null ? '–' : percent(cost.percent)),
             make('small', cost.over > 0 ? 'costs-over' : '', cost.percent === null ? nothing(cost) : against(cost, data.currency)))))),
-        ((note) => note && make('p', 'takings-quiet', note))(wagesNote(costs.find((cost) => cost.type === 'wages'), data.on_top)))),
+        ((note) => note && make('p', 'takings-quiet', note))(wagesNote(costs.find((cost) => cost.type === 'wages'), data.on_top, data.currency)))),
     ].filter(Boolean);
   }
 
