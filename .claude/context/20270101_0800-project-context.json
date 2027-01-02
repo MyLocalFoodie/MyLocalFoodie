@@ -21,5 +21,5 @@
       "most resource guides"
     ]
   },
-  "status": "docs/status.md Takings split into food and drink sales, costs are a share of each, and every feature except onboarding uses the permissions table in app/modules/auth."
+  "status": "docs/status.md Takings split into food and drink sales, costs are a share of each, and every feature except onboarding uses the permissions table in app/modules/auth. Kitchen and front of house wage costs are worked out from approved timesheets and salaries."
 }

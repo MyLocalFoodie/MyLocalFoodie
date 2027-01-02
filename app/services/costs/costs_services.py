@@ -9,6 +9,12 @@ Who can see, enter and set targets for each is in app/modules/auth/permissions_s
 A kitchen's managers only deal with the kitchen's costs, and front of house the same. Wages are
 for senior management and above, which in a kitchen is Sous Chef.
 
+Kitchen and front of house wages are worked out from approved timesheets and salaries (see wages.py).
+Wages that someone enters replace them for the days they cover. One that covers a single day replaces
+its whole week, as it may be a pay run. Everyone who sees wages also sees what an hour costs, so hourly
+pay isn't hidden from them. Salaries are only in it for people who can see pay. In a total of several,
+changing one person's start date would show what they're paid.
+
 Costs are entered without tax, but takings include it, so it's taken out of the takings
 before they're compared. Everything the kitchen spends is a share of food sales, and everything
 front of house spends is a share of drink sales. Other work areas don't sell anything, so theirs
@@ -23,7 +29,7 @@ from collections import Counter
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from fractions import Fraction
-from typing import Any, Dict, List, NamedTuple, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional
 from uuid import uuid4
 
 from bson import ObjectId
@@ -33,6 +39,7 @@ from app.clock import utc_naive
 from app.models.costs.costs_models import AREAS, HAND, SPREADSHEET, TYPES, Cost, CostTargets
 from app.models.takings.takings_models import Takings
 from app.modules.auth import DEPARTMENTS
+from app.services.costs.wages import Wages, WorkedOut
 from app.services.takings.spreadsheets import MAX_NOTE, read_costs
 from app.services.takings.takings_services import (
     MAX_CENTS, NotAllowedError, VenueFigures, _cents, _check_past, _date, _day, _money)
@@ -160,6 +167,7 @@ class CostsService(VenueFigures):
         return {
             "currency": country["currency"],
             "tax": country["sales_tax_label"],
+            "on_top": f"{country['pension_rate'] * 100:f}".rstrip("0").rstrip(".") + f"% {country['pension_label'].lower()}",
             "targets": self._targets(place),
             "weeks": weeks,
             # The latest finished week with something to compare. This week isn't over, so it can't be judged yet.
@@ -177,6 +185,7 @@ class CostsService(VenueFigures):
         takings = {t.date: t for t in Takings.objects(**place, date__gte=first, date__lt=monday + WEEK, complete=True)}
         costs = list(self._costs(**place, date__gte=first, date__lt=monday + WEEK + timedelta(days=max(COVERS))))
         rate = self._country()["sales_tax_rate"]
+        worked_out = self._worked_out(place, first, today)
         targets = self._targets(place)
         weeks = []
         for start in (monday - WEEK * n for n in range(WEEKS_SHOWN + 1)):
@@ -188,21 +197,29 @@ class CostsService(VenueFigures):
                 known = [takings[day][field] for day in days if takings[day][field] is not None]
                 sales[area] = {"name": name, "days": len(known), "unsplit": len(days) - len(known), "net": Fraction(sum(known)) / (1 + Fraction(rate))}
             spent: Dict[Line, Fraction] = {}
+            wages = worked_out(start)
             for cost in costs:
                 begins = cost.date - timedelta(days=cost.days - 1)
                 overlap = (min(cost.date, end) - max(begins, start)).days + 1
                 if overlap > 0:
                     line = _line(cost.type, cost.area)
                     spent[line] = spent.get(line, Fraction(0)) + Fraction(cost.cents * overlap, cost.days)
+            entered = set(spent)
+            for line, found in wages.items():
+                if found.cents is not None:
+                    spent[line] = spent.get(line, Fraction(0)) + found.cents
             weeks.append({
                 "start": _day(start), "end": _day(end), "finished": end < today,
                 "takings": _money(int(_round(sales[""]["net"]))) if days else None, "takings_days": len(days),
                 "sales": {area: {"name": found["name"], "days": found["days"], "unsplit": found["unsplit"],
                                  "amount": _money(int(_round(found["net"]))) if found["days"] else None}
                           for area, found in sales.items()},
-                "costs": [self._compare(
-                    line, spent.get(line), Fraction(0) if sales[line.area]["unsplit"] else sales[line.area]["net"],
-                    targets.get(line.key)) for line in self.lines],
+                "costs": [{
+                    **self._compare(
+                        line, spent.get(line), Fraction(0) if sales[line.area]["unsplit"] else sales[line.area]["net"],
+                        targets.get(line.key)),
+                    **(self._where_from(wages[line], entered=line in entered) if line in wages else {}),
+                } for line in self.lines],
             })
         # Most venues have no costs for guest services or administration
         used = {cost["key"] for week in weeks for cost in week["costs"] if cost["amount"] is not None or cost["target"] is not None}
@@ -210,6 +227,44 @@ class CostsService(VenueFigures):
             week["costs"] = [cost for cost in week["costs"]
                              if cost["key"] in used or cost["area"] in ("BOH", "FOH") or len(self.areas) == 1]
         return weeks
+
+    def _worked_out(self, place: Dict[str, str], first: datetime, today: datetime) -> Callable[[datetime], Dict[Line, WorkedOut]]:
+        """Gives the wages worked out for the week starting on a day, up to yesterday, where none were entered."""
+        lines = [line for line in self.lines if line.type == "wages" and line.area in SALES]
+        if not lines:
+            return lambda start: {}
+        sees_pay = self.access.can("staff.see_pay") or self.access.can("payslips.issue")
+        wages = Wages(self.db, place, first, today - timedelta(days=1), self._country()["pension_rate"])
+        # Every work area's, as wages from before the split could be anyone's and not everyone can see them
+        entered = list(Cost.objects(**place, type="wages", date__gte=first))
+
+        def week(start: datetime) -> Dict[Line, WorkedOut]:
+            days = {day for day in (start + timedelta(days=n) for n in range(7)) if day < today}
+            found = {}
+            for line in lines:
+                left = set(days)
+                for cost in entered:
+                    if cost.area in (line.area, "", None):
+                        begins, ends = cost.date - timedelta(days=cost.days - 1), cost.date
+                        if cost.days == 1:
+                            begins = cost.date - timedelta(days=cost.date.weekday())
+                            ends = begins + timedelta(days=6)
+                        left -= {day for day in left if begins <= day <= ends}
+                found[line] = wages.work_out(line.area, left)
+                if found[line].salaries and not sees_pay:
+                    found[line] = found[line]._replace(cents=found[line].hourly, private=True)
+            return found
+        return week
+
+    def _where_from(self, found: WorkedOut, entered: bool) -> Dict[str, Any]:
+        worked_out = found.cents is not None
+        return {
+            "source": "both" if entered and worked_out else "timesheets" if worked_out else "entered" if entered else None,
+            "left_out": found.left_out, "private": found.private,
+            "per_hour": str(_round(found.hourly / found.hours / 100, "0.01")) if found.hours else None,
+            # Targets are for all wages, so wages without salaries can't be judged against one
+            **({"over": None, "over_amount": None} if found.private else {}),
+        }
 
     @staticmethod
     def _compare(line: Line, spent: Optional[Fraction], net: Fraction, target: Optional[float]) -> Dict[str, Any]:

@@ -5,7 +5,7 @@ from typing import Any, Dict
 
 import mongoengine as me
 
-from app.models.roster.roster_models import TIME_PATTERN, WorkTimes
+from app.models.roster.roster_models import TIME_PATTERN, Shift, WorkTimes
 
 SUBMITTED, APPROVED, RETURNED = "submitted", "approved", "returned"
 
@@ -37,6 +37,12 @@ class Timesheet(WorkTimes, me.Document):
             ("company_id", "status", "date"),
         ],
     }
+
+    def is_for(self, shift: Shift) -> bool:
+        """Whether this is for the same work as a rostered shift, even if it wasn't sent for it."""
+        return self.linking_id == shift.linking_id and (
+            (self.shift_id == str(shift.id) and self.date == shift.date)
+            or (self.starts_at < shift.ends_at and shift.starts_at < self.ends_at))
 
     def to_dict(self) -> Dict[str, Any]:
         return {
