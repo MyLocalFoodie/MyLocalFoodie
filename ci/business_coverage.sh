@@ -7,6 +7,7 @@ for file in \
     app/services/payslips/au_tax.py \
     app/services/payslips/payslips_services.py \
     app/services/rostering/rostering_services.py \
+    app/services/costs/wages.py \
     app/services/recipes/recipes_services.py \
     app/services/photos/photos_services.py \
     app/services/profiles/profiles_services.py \

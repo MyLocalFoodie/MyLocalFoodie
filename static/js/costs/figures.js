@@ -37,6 +37,23 @@ window.Costs = (function () {
 
   const unsplitNote = ({ days, unsplit }) => `${unsplit} of ${days + unsplit} days aren’t split into food and drinks`;
 
+  /* What worked-out wages don't include yet, such as "3 timesheets not approved, 1 shift with no timesheet" */
+  function leftOut({ left_out: left }) {
+    if (!left) return '';
+    const count = (number, one, many, rest) => number > 0 && `${number} ${number === 1 ? one : many} ${rest}`;
+    return [count(left.waiting, 'timesheet', 'timesheets', 'not approved'), count(left.missing, 'shift', 'shifts', 'with no timesheet'),
+      count(left.no_rate, 'person', 'people', 'with no pay rate')].filter(Boolean).join(', ');
+  }
+
+  function wagesNote(wages, onTop) {
+    if (!wages || wages.source === undefined) return '';
+    if (wages.private) return 'Wages are hidden, because they would show what one person is paid.';
+    const missing = leftOut(wages);
+    const from = ['timesheets', 'both'].includes(wages.source) ? `Wages are from approved timesheets and salaries, with ${onTop}${
+      wages.source === 'both' ? ', and some were entered' : ''}.` : '';
+    return [from, missing && `Not counted in wages yet: ${missing}.`].filter(Boolean).join(' ');
+  }
+
   function figures(data, { linkToPage = false } = {}) {
     const week = data.latest;
     if (!week) {
@@ -66,9 +83,10 @@ window.Costs = (function () {
         make('p', 'takings-quiet', salesNote(week.sales[costs[0].area])),
         make('dl', 'takings-figures', ...costs.map((cost) => make('div', '', make('dt', '', SHORT[cost.type]),
           make('dd', '', make('b', '', cost.percent === null ? '–' : percent(cost.percent)),
-            make('small', cost.over > 0 ? 'costs-over' : '', cost.percent === null ? nothing(cost) : against(cost, data.currency)))))))),
+            make('small', cost.over > 0 ? 'costs-over' : '', cost.percent === null ? nothing(cost) : against(cost, data.currency)))))),
+        ((note) => note && make('p', 'takings-quiet', note))(wagesNote(costs.find((cost) => cost.type === 'wages'), data.on_top)))),
     ].filter(Boolean);
   }
 
-  return { figures, byArea, unsplitNote, percent, weekName, SHORT };
+  return { figures, byArea, leftOut, unsplitNote, percent, weekName, SHORT };
 }());

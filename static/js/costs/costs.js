@@ -4,7 +4,7 @@
 
   const $ = (id) => document.getElementById(id);
   const { money, label } = window.Takings;
-  const { figures, byArea, percent, unsplitNote, weekName, SHORT } = window.Costs;
+  const { figures, byArea, leftOut: notCounted, percent, unsplitNote, weekName, SHORT } = window.Costs;
   const { today, el, fill, api, say, sayNotLoaded, run, button, leftOut } = window.pageTools($('costs'), $('costs-message'), '/api/v1/costs');
   const COVERS = { 1: 'That day', 7: 'The week up to it', 14: 'The two weeks up to it' };
   const FEW = 10;
@@ -29,6 +29,7 @@
     $('enter-area').required = areas.length > 1;
     $('enter-area').replaceChildren(el('option', { value: '' }, 'Choose'), ...areas.map(({ id, name }) => el('option', { value: id }, name)));
     $('enter-area').value = areas.length > 1 ? area : areas[0].id;
+    $('enter-wages-note').hidden = $('enter-type').value !== 'wages';
   }
 
   function edit(cost) {
@@ -217,12 +218,17 @@
     let note = `${week.finished ? '' : 'So far, '}${money2(amount || 0)} ${name}${week.finished && days < 7 ? `, ${days} of 7 days` : ''}`;
     if (unsplit) note = unsplitNote(week.sales[area]);
     else if (amount === null) note = `No ${name} entered`;
+    // Missing pay rates are the same every week, so they're only said on the newest finished one
+    const newest = week === data.weeks.find((each) => each.finished);
+    const missing = (cost) => week.finished && cost.left_out && notCounted({ left_out: newest ? cost.left_out : { ...cost.left_out, no_rate: 0 } });
     return el('tr', null,
       el('th', { scope: 'row' }, weekName(week), el('small', null, note)),
       week.costs.filter((cost) => cost.area === area).map((cost) => {
         const over = week.finished && cost.over > 0;
         return el('td', { className: over ? 'costs-over' : '', title: over ? 'Over target' : null },
-          cost.percent === null ? '–' : percent(cost.percent), cost.amount !== null && el('small', null, money2(cost.amount)));
+          cost.percent === null ? '–' : percent(cost.percent), cost.amount !== null && el('small', null, money2(cost.amount)),
+          cost.private && el('small', null, 'Hidden, as it would show one person’s pay'),
+          missing(cost) && el('small', null, `Not counted: ${missing(cost)}`));
       }));
   }
 

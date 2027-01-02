@@ -184,9 +184,7 @@ class PayslipService:
         missing = [
             shift for shift in Shift.objects(
                 status=PUBLISHED, is_rdo__ne=True, date__gte=first, date__lte=last, **theirs)
-            if not any((sheet.shift_id == str(shift.id) and sheet.date == shift.date)
-                       or (sheet.starts_at < shift.ends_at and shift.starts_at < sheet.ends_at)
-                       for sheet in nearby)
+            if not any(sheet.is_for(shift) for sheet in nearby)
         ]
         in_period = [sheet for sheet in nearby if first <= sheet.date <= last]
         approved = [sheet for sheet in in_period if sheet.status == APPROVED]
