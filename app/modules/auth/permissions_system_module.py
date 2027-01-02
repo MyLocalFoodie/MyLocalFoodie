@@ -1,304 +1,93 @@
-# app/modules/auth/permissions_system_module.py
 """
-permissions_system_module.py
-----------------------------
+Permissions: which roles can do what, and how far it reaches.
 
-Production-ready permissions system module for the auth domain.
+This is the one place to change who can do something. Services ask it:
 
-This module defines a PermissionSystem class that holds permission configurations
-for role classifications (Employee → Executive Management). It is designed to be
-picked up by the app's "modules registry" via auto-discover/auto-register logic.
+    access = Access(person)                    # their staff record
+    access.can("costs.see")                    # at all?
+    access.whole_company("costs.see")          # every venue, or only their own?
+    access.departments("costs.see")            # {"BOH": "Kitchen"}
 
-Exports:
-    - PermissionSystem
-    - register(app): Optional runtime hook for the modules registry
-    - get_metadata(): Introspection helper for registries/admin screens
-    - __module_name__, __version__
+A role ID such as "BOH-SRM-202" has a department (BOH, the kitchen), a level (SRM, senior
+management) and a number. Rules are for one role ("BOH-EXE-201"), a department's level
+("BOH-EXE") or a level ("EXE"). The most exact one that fits applies, and no rule means no.
 
-Notes:
-    • No I/O at import time (registry-safe).
-    • Pure-Python logic (no Flask/Mongo dependencies).
-    • Logging is namespaced to this module.
+Levels from highest to lowest: executive (EXE), senior management (SRM), management (MGT),
+department (DPM), sub-department (SDM) and employees (EMP). In a kitchen that's Head Chef,
+Sous Chef, Junior Sous Chef, Chef de Partie, Demi Chef and Commis.
+
+Takings and costs use this so far. Other features still have their own rules, in the table
+at the top of each service.
 """
-
 from __future__ import annotations
 
-from typing import Dict, Any
-import logging
+from typing import Any, Dict, Optional
 
-# ---- Registry metadata (used by modules_registry) ----------------------------
+__all__ = ["Access", "DEPARTMENTS", "PERMISSIONS"]
 
-__module_name__ = "modules.auth.permissions_system"
-__version__ = "1.0.0"
-__module_tag__ = "auth"          # optional: domain tag
-__module_description__ = "Role/permission map and helpers for access control."
+DEPARTMENTS = {"BOH": "Kitchen", "FOH": "Front of house", "GSH": "Guest services", "ADM": "Administration"}
 
-__all__ = [
-    "PermissionSystem",
-    "register",
-    "get_metadata",
-    "__module_name__",
-    "__version__",
-]
+# How far a permission reaches
+COMPANY = "every venue and department"
+COMPANY_DEPARTMENT = "their department at every venue"
+VENUE = "every department at their venue"
+DEPARTMENT = "their department at their venue"
 
-logger = logging.getLogger(__name__)
+# Head Chefs, Executive Chefs and Venue Managers each lead one venue. These lead them all.
+GROUP_ROLES = {
+    "ADM-EXE": COMPANY,
+    "BOH-EXE-201": COMPANY,  # Group / Corporate Executive Chef
+    "FOH-EXE-303": COMPANY,  # Director of Operations
+    "GSH-EXE-401": COMPANY,  # Director of Operations
+    "ADM-SRM-101": COMPANY,  # Finance Director
+    "ADM-MGT-101": COMPANY,  # Finance Manager
+    "ADM-DPM-101": COMPANY,  # Finance Supervisor
+}
 
+# Kitchen costs are for the kitchen and front of house costs for front of house. Whoever runs the venue sees both.
+SENIOR_COSTS = {
+    **GROUP_ROLES,
+    "BOH-EXE-201": COMPANY_DEPARTMENT,
+    "BOH-EXE": DEPARTMENT,
+    "GSH-EXE-403": DEPARTMENT,  # Director of Housekeeping
+    "GSH-EXE-404": DEPARTMENT,  # Director of Maintenance
+    "EXE": VENUE,
+    "ADM-SRM": VENUE,
+    "SRM": DEPARTMENT,
+}
 
-# ---- Core implementation -----------------------------------------------------
-
-class PermissionSystem:
-    """
-    Centralized role → permissions map with convenience helpers.
-
-    Usage:
-        ps = PermissionSystem()
-        employee_perms = ps.get_permissions("employee")
-        if ps.has_permission("employee", "Approve timesheets"):
-            ...
-    """
-
-    def __init__(self) -> None:
-        # Define permissions for each role classification.
-        # Higher-level roles form supersets of lower-level permissions.
-        # Keep keys lowercased for stable lookup.
-        self.permissions: Dict[str, Dict[str, bool]] = {
-            "employee": {
-                "View shifts": True,
-                "Start shifts": True,
-                "Clock in and out": True,
-                "Manage tasks": True,
-                "Post to news feed": True,
-                "Schedule team members": False,
-                "Approve timesheets": False,
-                "Approve leave requests": False,
-                "Create journals": False,
-                "Add/edit team members": False,
-                "View team member costs": False,
-                "Export timesheets": False,
-                "Access reports": False,
-                "Set up Kiosk": False,
-                "Manage integrations": False,
-                "Edit locations": False,
-                "Create locations": False,
-                "Onboard new hire": False,
-                "View and manage documents": False,
-                "View and hire candidates": False,
-            },
-            "sub-dept manager": {
-                "View shifts": True,
-                "Start shifts": True,
-                "Clock in and out": True,
-                "Manage tasks": True,
-                "Post to news feed": True,
-                "Schedule team members": True,  # within sub-department
-                "Approve timesheets": False,
-                "Approve leave requests": False,
-                "Create journals": False,
-                "Add/edit team members": False,
-                "View team member costs": False,
-                "Export timesheets": False,
-                "Access reports": False,
-                "Set up Kiosk": False,
-                "Manage integrations": False,
-                "Edit locations": False,
-                "Create locations": False,
-                "Onboard new hire": False,
-                "View and manage documents": False,
-                "View and hire candidates": False,
-            },
-            "management": {
-                "View shifts": True,
-                "Start shifts": True,
-                "Clock in and out": True,
-                "Manage tasks": True,
-                "Post to news feed": True,
-                "Schedule team members": True,
-                "Approve timesheets": True,
-                "Approve leave requests": True,
-                "Create journals": False,
-                "Add/edit team members": False,
-                "View team member costs": True,
-                "Export timesheets": False,
-                "Access reports": False,
-                "Set up Kiosk": False,
-                "Manage integrations": False,
-                "Edit locations": False,
-                "Create locations": False,
-                "Onboard new hire": False,
-                "View and manage documents": False,
-                "View and hire candidates": False,
-            },
-            "dept manager": {
-                "View shifts": True,
-                "Start shifts": True,
-                "Clock in and out": True,
-                "Manage tasks": True,
-                "Post to news feed": True,
-                "Schedule team members": True,
-                "Approve timesheets": True,
-                "Approve leave requests": True,
-                "Create journals": True,
-                "Add/edit team members": True,
-                "View team member costs": True,
-                "Export timesheets": True,
-                "Access reports": True,
-                "Set up Kiosk": False,
-                "Manage integrations": False,
-                "Edit locations": False,
-                "Create locations": False,
-                "Onboard new hire": False,
-                "View and manage documents": False,
-                "View and hire candidates": False,
-            },
-            "senior management": {
-                "View shifts": True,
-                "Start shifts": True,
-                "Clock in and out": True,
-                "Manage tasks": True,
-                "Post to news feed": True,
-                "Schedule team members": True,
-                "Approve timesheets": True,
-                "Approve leave requests": True,
-                "Create journals": True,
-                "Add/edit team members": True,
-                "View team member costs": True,
-                "Export timesheets": True,
-                "Access reports": True,
-                "Set up Kiosk": True,
-                "Manage integrations": True,
-                "Edit locations": True,
-                "Create locations": True,
-                "Onboard new hire": True,
-                "View and manage documents": True,
-                "View and hire candidates": False,  # still may be limited
-            },
-            "executive management": {
-                "View shifts": True,
-                "Start shifts": True,
-                "Clock in and out": True,
-                "Manage tasks": True,
-                "Post to news feed": True,
-                "Schedule team members": True,
-                "Approve timesheets": True,
-                "Approve leave requests": True,
-                "Create journals": True,
-                "Add/edit team members": True,
-                "View team member costs": True,
-                "Export timesheets": True,
-                "Access reports": True,
-                "Set up Kiosk": True,
-                "Manage integrations": True,
-                "Edit locations": True,
-                "Create locations": True,
-                "Onboard new hire": True,
-                "View and manage documents": True,
-                "View and hire candidates": True,
-            },
-        }
-
-    # --- public API -----------------------------------------------------------
-
-    def get_permissions(self, classification: str) -> Dict[str, bool]:
-        """
-        Return the permission dictionary for the given role classification.
-        Unknown roles return an empty dict.
-        """
-        key = _normalize_role(classification)
-        perms = self.permissions.get(key, {})
-        logger.debug("Permissions for '%s': %s", key, perms)
-        return perms
-
-    def has_permission(self, classification: str, permission: str) -> bool:
-        """
-        Check whether the given role classification has the specified permission.
-        """
-        allowed = self.get_permissions(classification).get(permission, False)
-        logger.debug(
-            "Permission check for '%s' on '%s': %s", classification, permission, allowed
-        )
-        return allowed
-
-    def set_permissions(self, classification: str, permissions_dict: Dict[str, bool]) -> None:
-        """
-        Set (or replace) the permissions for the given role classification.
-        """
-        key = _normalize_role(classification)
-        self.permissions[key] = dict(permissions_dict or {})
-        logger.info("Permissions updated for '%s'.", key)
-
-    def add_permission(self, classification: str, permission: str, value: bool) -> None:
-        """
-        Add or update a single permission for the given role classification.
-        """
-        key = _normalize_role(classification)
-        self.permissions.setdefault(key, {})
-        self.permissions[key][permission] = bool(value)
-        logger.info("Permission '%s' set to %s for role '%s'.", permission, value, key)
+PERMISSIONS: Dict[str, Dict[str, str]] = {
+    "takings.see": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE, "MGT": VENUE},  # and enter
+    "takings.link_till": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE},
+    "costs.see": {**SENIOR_COSTS, "MGT": DEPARTMENT},  # and enter
+    "wages.see": SENIOR_COSTS,  # Sous Chef and above in a kitchen
+    "costs.set_targets": SENIOR_COSTS,
+}
 
 
-# ---- Helpers ----------------------------------------------------------------
+class Access:
+    """What one person can do. Pass it a fresh staff record, so a change of role applies straight away."""
 
-def _normalize_role(classification: str) -> str:
-    """
-    Normalize a role string for map lookup. Lowercase and strip whitespace.
-    """
-    return (classification or "").lower().strip()
+    def __init__(self, person: Dict[str, Any]):
+        role_id = person.get("role_id")
+        parts = role_id.split("-") if isinstance(role_id, str) else []
+        self.role_id, self.department, self.level = (role_id, parts[0], parts[1]) if len(parts) == 3 else ("", "", "")
 
+    def scope(self, permission: str) -> Optional[str]:
+        """How far a permission reaches, or None if they don't have it."""
+        rules = PERMISSIONS[permission]
+        keys = (self.role_id, f"{self.department}-{self.level}", self.level)
+        return next((rules[key] for key in keys if key in rules), None)
 
-# ---- Optional registry hook(s) ----------------------------------------------
+    def can(self, permission: str) -> bool:
+        return self.scope(permission) is not None
 
-def register(app) -> None:
-    """
-    Optional runtime hook invoked by the modules registry after import.
+    def whole_company(self, permission: str) -> bool:
+        return self.scope(permission) in (COMPANY, COMPANY_DEPARTMENT)
 
-    Keeps side-effects minimal: logs module registration and optionally
-    attaches a singleton PermissionSystem to `app.extensions` for reuse.
-    """
-    try:
-        app.logger.info(
-            "[modules] registered: %s (v%s)", __module_name__, __version__
-        )
-        ext_key = "permissions_system"
-        # Attach a singleton instance for convenient reuse elsewhere
-        exts = getattr(app, "extensions", None)
-        if exts is None:
-            setattr(app, "extensions", {})
-            exts = app.extensions
-        if ext_key not in exts:
-            exts[ext_key] = PermissionSystem()
-            app.logger.debug("Initialized app.extensions['%s']", ext_key)
-    except Exception:  # keep registry resilient
-        logger.exception("Error during permissions_system_module.register()")
-
-
-def get_metadata() -> Dict[str, Any]:
-    """
-    Introspection helper (safe to call by registry or admin UI).
-    """
-    return {
-        "module": __module_name__,
-        "version": __version__,
-        "tag": __module_tag__,
-        "description": __module_description__,
-        "exported": list(__all__),
-    }
-
-
-# ---- Local smoke test (never triggered by registry imports) ------------------
-
-if __name__ == "__main__":
-    # Simple sanity test; not executed during normal app runtime.
-    import pprint
-
-    ps = PermissionSystem()
-    logger.info("Employee Permissions:")
-    pprint.plogger.info(ps.get_permissions("employee"))
-
-    logger.info("\nExecutive Management Permissions:")
-    pprint.plogger.info(ps.get_permissions("executive management"))
-
-    logger.info("\nDoes 'employee' have 'Approve timesheets'?")
-    logger.info(ps.has_permission("employee", "Approve timesheets"))
-
-    logger.info("\nDoes 'executive management' have 'Approve timesheets'?")
-    logger.info(ps.has_permission("executive management", "Approve timesheets"))
+    def departments(self, permission: str) -> Dict[str, str]:
+        """The departments a permission reaches, by name."""
+        scope = self.scope(permission)
+        if scope in (COMPANY, VENUE):
+            return dict(DEPARTMENTS)
+        return {self.department: DEPARTMENTS[self.department]} if scope and self.department in DEPARTMENTS else {}

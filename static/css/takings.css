@@ -55,7 +55,10 @@
 .takings-figures .costs-over { color: #92400e; font-weight: 600; }
 .dark .takings-figures .costs-over { color: #fcd34d; }
 .costs-weeks { width: 100%; margin-top: .6rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.costs-weeks caption { padding-bottom: .5rem; color: var(--quiet); text-align: left; }
+.costs-weeks caption { padding-bottom: .25rem; font-weight: 600; text-align: left; }
+.costs-weeks + .costs-weeks { margin-top: 2rem; }
+.costs-area { margin-top: 1rem; }
+.costs-area :is(h2, h3) { margin: 0; font: inherit; font-weight: 600; }
 .costs-weeks :is(th, td) { padding: .7rem .75rem .7rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .costs-weeks tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .costs-weeks th { font-weight: 600; }

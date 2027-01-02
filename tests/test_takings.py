@@ -25,9 +25,9 @@ def person(payroll_id, role_id, venue="V1", company="C1", **extra):
 
 
 STAFF = [
-    person("exec", "BOH-EXE-202"), person("finance", "ADM-MGT-101", venue=None), person("manager", "FOH-SRM-303"),
+    person("exec", "ADM-EXE-101"), person("finance", "ADM-MGT-101", venue=None), person("manager", "FOH-SRM-303"),
     person("barmanager", "FOH-MGT-303"), person("cook", "BOH-EMP-201"), person("supervisor", "FOH-DPM-301"),
-    person("other", "FOH-SRM-303", venue="V2"), person("rival", "BOH-EXE-202", venue="V9", company="C2"),
+    person("other", "FOH-SRM-303", venue="V2"), person("rival", "ADM-EXE-101", venue="V9", company="C2"),
     person("placeless", "FOH-SRM-303", venue=None), person("gone", "FOH-SRM-303", status="inactive"),
 ]
 
@@ -88,6 +88,19 @@ def test_managers_stay_at_their_venue_and_executives_cover_the_company(call):
     assert see(call, "other")["days"][0]["amount"] == "250.00"
     assert [v["id"] for v in see(call, "exec")["venues"]] == ["V1", "V2"]
     assert [v["id"] for v in see(call, "manager")["venues"]] == ["V1"]
+
+
+def test_an_executive_chef_or_venue_manager_leads_one_venue(app, call):
+    from app.utils.auth.auth_utils import USERS_COLLECTION
+    from app.services.takings import takings_services
+    people = takings_services._get_db()[USERS_COLLECTION]
+    for role_id in ("BOH-EXE-202", "BOH-EXE-207", "FOH-EXE-307"):
+        people.update_one({"payroll_id": "manager"}, {"$set": {"role_id": role_id}})
+        seen = see(call, "manager")
+        assert [v["id"] for v in seen["venues"]] == ["V1"] and seen["can_link"] is True
+        assert call("manager", query_string={"date": TODAY, "venue_id": "V2"}).status_code == 403
+    people.update_one({"payroll_id": "manager"}, {"$set": {"role_id": "BOH-EXE-201"}})
+    assert [v["id"] for v in see(call, "manager")["venues"]] == ["V1", "V2"]
 
 
 def test_another_company_never_sees_or_changes_them(call):

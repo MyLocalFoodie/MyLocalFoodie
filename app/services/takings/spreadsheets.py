@@ -29,6 +29,13 @@ COST_WORDS = {
     "wages": {"wage", "wages", "labour", "labor", "payroll", "salary", "salaries", "superannuation"},
     "other": {"other", "sundry", "overheads", "rent", "cleaning", "packaging", "utilities", "electricity", "gas", "repairs", "insurance"},
 }
+AREA_NAMES = ("work area", "area", "department", "section", "team")
+AREA_WORDS = {
+    "BOH": {"kitchen", "boh", "back", "chef", "chefs"},
+    "FOH": {"foh", "front", "bar", "dining", "floor", "restaurant", "cafe"},
+    "GSH": {"gsh", "guest", "housekeeping", "laundry", "maintenance"},
+    "ADM": {"adm", "admin", "administration", "office", "management", "finance"},
+}
 MAX_NOTE = 100
 
 
@@ -213,17 +220,25 @@ def cost_type(value: Any) -> Optional[str]:
     return found[0] if len(found) == 1 else None
 
 
+def cost_area(value: Any) -> Optional[str]:
+    """The work area some words name, or None if they don't say or could be more than one."""
+    words = set(re.findall(r"[a-z]+", value.lower())) if isinstance(value, str) else set()
+    found = [area for area, names in AREA_WORDS.items() if words & names]
+    return found[0] if len(found) == 1 else None
+
+
 def read_costs(name: str, data: bytes, date_column: Optional[int], amount_column: Optional[int],
-               kind: Optional[str], note_column: Optional[int]) -> Dict[str, Any]:
+               kind: Optional[str], note_column: Optional[int], area_column: Optional[int] = None) -> Dict[str, Any]:
     """
     Each cost in a file. `kind` is a type of cost for every line, "column:3" to read it from
     a column, or "own" if each type has its own column of amounts. Anything that has to be
-    chosen comes back as None, with no lines.
+    chosen comes back as None, with no lines. A line's area is the work area named next to
+    its type or in `area_column`, or None if neither says.
     """
     type_column = int(kind[7:]) if re.fullmatch(r"column:\d{1,3}", kind or "") else None
     if kind and type_column is None and kind != "own" and kind not in COST_WORDS:
         raise ValueError("Choose food, drinks, wages or other")
-    table = _Table(name, data, date_column, amount_column, type_column, note_column)
+    table = _Table(name, data, date_column, amount_column, type_column, note_column, area_column)
     amounts = table.amount_columns(allow_credit=True)
     own = {c: cost_type(table.columns[c]) for c in amounts if cost_type(table.columns[c])}
     words = [c for c in range(table.width) if c != table.date_column and c not in amounts]
@@ -249,6 +264,8 @@ def read_costs(name: str, data: bytes, date_column: Optional[int], amount_column
             amount_column = next(iter(own))
     if note_column is None:
         note_column = table.named(NOTE_NAMES, (c for c in words if c != type_column))
+    if area_column is None:
+        area_column = table.named(AREA_NAMES, (c for c in words if c not in (type_column, note_column)))
 
     lines, skipped = [], []
     if kind == "own" or (kind and amount_column is not None):
@@ -259,10 +276,11 @@ def read_costs(name: str, data: bytes, date_column: Optional[int], amount_column
                 if not day:
                     raise ValueError("No date")
                 if kind == "own":
-                    found = {type_: 0 for c, type_ in own.items() if not _blank(row[c])}
+                    found = {}
                     for c, type_ in own.items():
                         if not _blank(row[c]):
-                            found[type_] += _read_amount(row[c], True)
+                            key = (type_, cost_area(table.columns[c]))
+                            found[key] = found.get(key, 0) + _read_amount(row[c], True)
                     if not found:
                         raise ValueError("No amount")
                 else:
@@ -270,11 +288,14 @@ def read_costs(name: str, data: bytes, date_column: Optional[int], amount_column
                     if not type_:
                         words_ = "" if _blank(row[type_column]) else str(row[type_column])[:30]
                         raise ValueError(f"“{words_}” isn't food, drinks, wages or other" if words_ else "No type")
-                    found = {type_: _read_amount(row[amount_column], True)}
+                    area = None if type_column is None else cost_area(row[type_column])
+                    found = {(type_, area): _read_amount(row[amount_column], True)}
             except ValueError as e:
                 skipped.append({"row": i, "why": str(e)})
                 continue
-            lines += [{"date": day, "type": type_, "cents": cents, "note": note} for type_, cents in found.items() if cents]
+            named = None if area_column is None else cost_area(row[area_column])
+            lines += [{"date": day, "type": type_, "area": area or named, "cents": cents, "note": note}
+                      for (type_, area), cents in found.items() if cents]
     return {"columns": table.columns, "date_column": table.date_column, "amount_column": None if kind == "own" else amount_column,
-            "type": kind, "note_column": note_column, "has_own_columns": bool(own), "lines": lines,
+            "type": kind, "note_column": note_column, "area_column": area_column, "has_own_columns": bool(own), "lines": lines,
             "skipped": skipped[:MAX_SKIPPED], "skipped_count": len(skipped)}

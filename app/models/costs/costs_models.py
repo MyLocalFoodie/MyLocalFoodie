@@ -6,6 +6,7 @@ import mongoengine as me
 from app.clock import utc_naive
 
 TYPES = {"food": "Food", "drinks": "Drinks", "wages": "Wages", "other": "Other"}
+AREAS = {"food": "BOH", "drinks": "FOH"}  # always
 HAND, SPREADSHEET = "hand", "spreadsheet"
 
 
@@ -14,6 +15,9 @@ class Cost(me.Document):
     company_id = me.StringField(required=True)
     venue_id = me.StringField(required=True)
     type = me.StringField(required=True, choices=list(TYPES))
+    # The department it belongs to, such as BOH. Food is always the kitchen's and drinks front of house's. Wages
+    # and other costs entered before costs were split by work area have none.
+    area = me.StringField(default="")
     date = me.DateTimeField(required=True)  # midnight, on the last day it covers
     days = me.IntField(default=1)  # how many days it covers, so a week's wages can be spread over the week
     cents = me.LongField(required=True)
@@ -34,7 +38,7 @@ class CostTargets(me.Document):
     """A venue's targets, in tenths of a percent of takings without tax."""
     company_id = me.StringField(required=True)
     venue_id = me.StringField(required=True)
-    targets = me.DictField()  # type: tenths of a percent
+    targets = me.DictField()  # a type and work area, such as "food" or "wages_BOH": tenths of a percent
     set_by = me.StringField(default="")
     updated_at = me.DateTimeField(default=utc_naive)
 
