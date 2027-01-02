@@ -328,8 +328,12 @@
 
     const hoursButton = el('button', { type: 'button', className: 'payslips-button', onclick: () => fillInHours() }, 'Fill in hours from timesheets');
     const plural = (count, name) => `${count} ${name}${count === 1 ? '' : 's'}`;
-    const unapproved = (hours) => (hours.waiting
-      ? ` ${plural(hours.waiting, 'timesheet')} ${hours.waiting === 1 ? "isn't" : "aren't"} approved yet, so ${hours.waiting === 1 ? "its hours aren't" : "their hours aren't"} used.` : '');
+    // Hours that may still be owed
+    const leftOut = (hours) => {
+      const parts = [hours.waiting && `${plural(hours.waiting, 'timesheet')} not approved yet`,
+        hours.missing && `${plural(hours.missing, 'rostered shift')} with no timesheet`].filter(Boolean);
+      return parts.length ? ` Not included: ${parts.join(', and ')}.` : '';
+    };
     async function fillInHours() {
       if (!start.value || !end.value) {
         hoursMessage.textContent = 'Choose the pay period first.';
@@ -349,7 +353,7 @@
           .forEach((line) => line.remove());
         if (!found.length) {
           if (!earnings.length) addFirstEarning();
-          hoursMessage.textContent = `No approved timesheets or published shifts in this pay period.${unapproved(hours)}`;
+          hoursMessage.textContent = `No approved timesheets in this pay period.${leftOut(hours)}`;
           return;
         }
         found.forEach(([label, value, rate]) => {
@@ -358,9 +362,7 @@
           line.filledIn = true;
         });
         update();
-        const sources = [hours.approved && plural(hours.approved, 'approved timesheet'),
-          hours.rostered && `${plural(hours.rostered, 'rostered shift')} with no approved timesheet`].filter(Boolean);
-        hoursMessage.textContent = `These hours are from ${sources.join(' and ')}.${unapproved(hours)} Enter any weekend rates, and list public holidays separately.`;
+        hoursMessage.textContent = `These hours are from ${plural(hours.approved, 'approved timesheet')}.${leftOut(hours)} Enter any weekend rates, and list public holidays separately.`;
       } catch (error) {
         if (mine === hoursRequest) hoursMessage.textContent = error.message;
       }

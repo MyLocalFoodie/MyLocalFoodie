@@ -130,40 +130,32 @@ def split(api):
 
 
 def counts(api):
-    return [hours(api).json[name] for name in ("approved", "rostered", "waiting")]
+    return [hours(api).json[name] for name in ("approved", "waiting", "missing")]
 
 
-def test_rostered_hours_are_used_without_timesheets(api):
-    add_shift("2026-12-14", "09:00", "17:30", break_minutes=30)  # Monday, 8 hours
-    add_shift("2026-12-19", "10:00", "15:00")  # Saturday, 5 hours
-    add_shift("2026-12-20", "10:00", "13:15")  # Sunday, 3.25 hours
-    # None of these count
-    add_shift("2026-12-15", "09:00", "17:00", status="draft")
-    add_shift("2026-12-21", "09:00", "17:00")
-    add_shift("2026-12-16", "09:00", "17:00", linking_id="L-manager")
-    add_shift("2026-12-17", "09:00", "17:00", company_id="C2")
-    assert hours(api).json == {
-        "weekday": "8.00", "saturday": "5.00", "sunday": "3.25", "approved": 0, "rostered": 3, "waiting": 0}
-
-
-def test_hours_after_midnight_belong_to_the_next_day(api):
-    add_shift("2026-12-18", "18:00", "02:00", break_minutes=30)  # Friday night
-    assert split(api) == ["5.50", "2.00", "0.00"]
-    add_shift("2026-12-20", "22:00", "04:00", break_minutes=30)  # Sunday night, paid in the week it starts
-    assert split(api) == ["9.00", "2.00", "2.00"]
-
-
-def test_approved_timesheets_replace_the_roster(api):
+def test_hours_come_from_approved_timesheets(api):
     monday = add_shift("2026-12-14", "09:00", "17:00")
-    add_shift("2026-12-15", "09:00", "17:00")  # no timesheet, so 8 rostered hours
     add_timesheet("2026-12-14", "09:00", "19:30", break_minutes=30, shift_id=str(monday.id))  # stayed late, 10 hours
-    add_timesheet("2026-12-19", "10:00", "14:00")  # not rostered
+    add_timesheet("2026-12-19", "10:00", "15:00")  # Saturday, not rostered
+    add_timesheet("2026-12-20", "10:00", "13:15")  # Sunday
     # None of these count
     add_timesheet("2026-12-16", "09:00", "17:00", linking_id="L-manager")
     add_timesheet("2026-12-17", "09:00", "17:00", company_id="C2")
     add_timesheet("2026-12-21", "09:00", "17:00")
-    assert split(api) == ["18.00", "4.00", "0.00"]
-    assert counts(api) == [2, 1, 0]
+    assert hours(api).json == {
+        "weekday": "10.00", "saturday": "5.00", "sunday": "3.25", "approved": 3, "waiting": 0, "missing": 0}
+
+
+def test_rostered_hours_are_not_paid_without_a_timesheet(api):
+    add_shift("2026-12-14", "09:00", "17:00")
+    # Nobody has to send a timesheet for these
+    add_shift("2026-12-15", "09:00", "17:00", status="draft")
+    add_shift("2026-12-21", "09:00", "17:00")
+    add_shift("2026-12-16", "09:00", "17:00", linking_id="L-manager")
+    add_shift("2026-12-17", "09:00", "17:00", company_id="C2")
+    add_shift("2026-12-18", None, None, is_rdo=True)
+    assert split(api) == ["0.00", "0.00", "0.00"]
+    assert counts(api) == [0, 0, 1]
 
 
 @pytest.mark.parametrize("status", ["submitted", "returned"])
@@ -171,27 +163,30 @@ def test_hours_nobody_has_approved_are_not_paid(api, status):
     monday = add_shift("2026-12-14", "09:00", "17:00")
     add_timesheet("2026-12-14", "09:00", "20:00", shift_id=str(monday.id), status=status)
     add_timesheet("2026-12-15", "09:00", "17:00", status=status)  # not rostered
-    assert split(api) == ["8.00", "0.00", "0.00"]
-    assert counts(api) == [0, 1, 2]
+    assert split(api) == ["0.00", "0.00", "0.00"]
+    assert counts(api) == [0, 2, 0]
 
 
-def test_the_same_work_is_not_paid_twice(api):
+def test_shifts_with_no_timesheet_are_counted(api):
     monday = add_shift("2026-12-14", "09:00", "12:00")
     add_timesheet("2026-12-14", "13:00", "16:00", shift_id=str(monday.id))  # worked later than rostered
     add_shift("2026-12-15", "09:00", "17:00")
     add_timesheet("2026-12-15", "08:00", "17:00")  # sent as other work, not for the shift
-    add_shift("2026-12-16", "09:00", "12:00")
-    add_timesheet("2026-12-16", "12:00", "15:00")  # straight after the shift, so both count
     add_shift("2026-12-14", "00:30", "04:00")
     add_timesheet("2026-12-13", "23:30", "04:00")  # paid in the week before
-    assert split(api) == ["18.00", "0.00", "0.00"]
-    assert counts(api) == [3, 1, 0]
+    assert counts(api) == [2, 0, 0]
+    add_shift("2026-12-16", "09:00", "12:00")
+    add_timesheet("2026-12-16", "12:00", "15:00")  # straight after the shift, so it's other work
+    moved = add_shift("2026-12-18", "09:00", "17:00")
+    add_timesheet("2026-12-17", "09:00", "17:00", shift_id=str(moved.id))  # the shift moved to another day
+    assert counts(api) == [4, 0, 2]
 
 
-def test_a_shift_moved_after_its_timesheet_still_counts(api):
-    shift = add_shift("2026-12-15", "09:00", "17:00")
-    add_timesheet("2026-12-14", "09:00", "17:00", shift_id=str(shift.id))
-    assert counts(api) == [1, 1, 0]
+def test_hours_after_midnight_belong_to_the_next_day(api):
+    add_timesheet("2026-12-18", "18:00", "02:00", break_minutes=30)  # Friday night
+    assert split(api) == ["5.50", "2.00", "0.00"]
+    add_timesheet("2026-12-20", "22:00", "04:00", break_minutes=30)  # Sunday night, paid in the week it starts
+    assert split(api) == ["9.00", "2.00", "2.00"]
 
 
 def test_hours_need_a_sensible_period(api):

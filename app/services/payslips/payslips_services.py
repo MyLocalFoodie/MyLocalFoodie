@@ -167,8 +167,8 @@ class PayslipService:
     def get_hours(self, linking_id: str, start: Any, end: Any) -> Dict[str, Any]:
         """One person's hours from start to end, on weekdays, Saturdays and Sundays.
 
-        They come from approved timesheets, and from the roster for shifts without one. Also how many
-        of each were used, and how many timesheets nobody has approved yet.
+        Only approved timesheets count. Salaries don't need them, as extra hours aren't paid. Also how
+        many were approved, how many nobody has approved yet, and how many shifts have no timesheet.
         """
         self._require_issuer()
         person = self._employee(linking_id)
@@ -181,18 +181,17 @@ class PayslipService:
         # A day either side too, as work can run past midnight into this pay period or out of it
         nearby = list(Timesheet.objects(
             date__gte=first - timedelta(days=1), date__lte=last + timedelta(days=1), **theirs))
-        approved = [sheet for sheet in nearby if sheet.status == APPROVED]
-        rostered = [
+        missing = [
             shift for shift in Shift.objects(
                 status=PUBLISHED, is_rdo__ne=True, date__gte=first, date__lte=last, **theirs)
             if not any((sheet.shift_id == str(shift.id) and sheet.date == shift.date)
                        or (sheet.starts_at < shift.ends_at and shift.starts_at < sheet.ends_at)
-                       for sheet in approved)
+                       for sheet in nearby)
         ]
         in_period = [sheet for sheet in nearby if first <= sheet.date <= last]
-        worked = [sheet for sheet in in_period if sheet.status == APPROVED]
+        approved = [sheet for sheet in in_period if sheet.status == APPROVED]
         # Everything is paid in the period a shift starts in, including the part after midnight
-        for shift in worked + rostered:
+        for shift in approved:
             midnight = shift.date + timedelta(days=1)
             before = (min(shift.ends_at, midnight) - shift.starts_at).total_seconds() / 60
             after = max((shift.ends_at - midnight).total_seconds() / 60, 0)
@@ -207,7 +206,7 @@ class PayslipService:
                 totals[name] += Decimal(str(minutes))
         return {
             **{name: str((minutes / 60).quantize(CENT, ROUND_HALF_UP)) for name, minutes in totals.items()},
-            "approved": len(worked), "rostered": len(rostered), "waiting": len(in_period) - len(worked),
+            "approved": len(approved), "waiting": len(in_period) - len(approved), "missing": len(missing),
         }
 
     def estimate(self, data: Any) -> Dict[str, Any]:
