@@ -22,49 +22,7 @@ from app.api.v1.features.calendar.services.calendar_access import (
     can_user_write_to_calendar,
     can_user_read_calendar,
     PermissionResult,
-    role_has_prefix,
-    COMPANY_RW_PREFIXES,
-    VENUE_RW_PREFIXES,
-    WORK_AREA_RW_PREFIXES,
-    USER_EXECUTIVE_PREFIXES,
 )
-
-
-# ============================================================================
-# Helper Function Tests
-# ============================================================================
-
-
-class TestRoleHasPrefix:
-    """Test role_has_prefix helper function."""
-
-    def test_admin_executive_prefix_match(self):
-        """Test admin executive prefix matching."""
-        assert role_has_prefix("ADM-EXE-001", ("ADM-EXE-",)) is True
-        assert role_has_prefix("ADM-EXE-999", ("ADM-EXE-",)) is True
-
-    def test_admin_supervisor_prefix_match(self):
-        """Test admin supervisor prefix matching."""
-        assert role_has_prefix("ADM-SRM-001", ("ADM-SRM-",)) is True
-
-    def test_multiple_prefix_match(self):
-        """Test matching against multiple prefixes."""
-        prefixes = ("ADM-EXE-", "ADM-SRM-", "FOH-EXE-")
-        assert role_has_prefix("ADM-EXE-001", prefixes) is True
-        assert role_has_prefix("ADM-SRM-002", prefixes) is True
-        assert role_has_prefix("FOH-EXE-003", prefixes) is True
-
-    def test_no_prefix_match(self):
-        """Test role that doesn't match any prefix."""
-        assert role_has_prefix("REG-USR-001", ("ADM-EXE-",)) is False
-
-    def test_none_role_id(self):
-        """Test None role_id returns False."""
-        assert role_has_prefix(None, ("ADM-EXE-",)) is False
-
-    def test_empty_role_id(self):
-        """Test empty role_id returns False."""
-        assert role_has_prefix("", ("ADM-EXE-",)) is False
 
 
 # ============================================================================

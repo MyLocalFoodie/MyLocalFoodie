@@ -137,6 +137,7 @@ class BusinessUser(me.Document):
     company_name = me.StringField(required=True, min_length=2, max_length=100)
     venue_id = me.StringField(required=True, regex=r"^VEN-\d{4}-\d{2}$")
     venue_name = me.StringField(required=True, min_length=2, max_length=100)
+    other_venue_ids = me.ListField(me.StringField(), default=list)  # other venues they lead
     work_area_id = me.StringField(required=True, regex=r"^WAI-\d{4}-\d{4}$")
     work_area_name = me.StringField(required=True, min_length=1, max_length=100)
     role_id = me.StringField(required=True, regex=r"^(ADM|BOH|FOH|GSH)-[A-Z]{3}-\d{3}$")

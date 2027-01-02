@@ -14,6 +14,9 @@ class Takings(me.Document):
     venue_id = me.StringField(required=True)
     date = me.DateTimeField(required=True)  # midnight
     cents = me.LongField(required=True)
+    # The part that was food and the part that was drinks, or None if the day isn't split
+    food_cents = me.LongField(null=True)
+    drinks_cents = me.LongField(null=True)
     source = me.StringField(required=True)
     complete = me.BooleanField(default=True)  # False if the till was read before the day was over
     entered_by = me.StringField(default="")

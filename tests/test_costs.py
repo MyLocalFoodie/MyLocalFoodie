@@ -61,9 +61,12 @@ def upload(call, content, name="costs.csv", who="manager", **form):
                 content_type="multipart/form-data")
 
 
-def take(dollars=1100, days=7, start=MONDAY, venue="V1", company="C1", **extra):
+def take(dollars=1100, days=7, start=MONDAY, venue="V1", company="C1", split=True, **extra):
+    """Each day sells this much food, half as much in drinks, and room hire besides."""
+    if split:
+        extra.update(food_cents=dollars * 100, drinks_cents=dollars * 50)
     for n in range(days):
-        Takings(company_id=company, venue_id=venue, date=start + timedelta(days=n), cents=dollars * 100, source="hand", **extra).save()
+        Takings(company_id=company, venue_id=venue, date=start + timedelta(days=n), cents=dollars * 200, source="hand", **extra).save()
 
 
 def set_targets(call, who="manager", venue_id=None, **targets):
@@ -262,14 +265,42 @@ def test_an_id_that_is_not_real_is_not_found(call):
 
 # ----- Against takings -----
 def test_costs_are_a_share_of_takings_without_gst(call):
-    take(1100)  # $7,700 with GST, so $7,000 without
+    take(1100)  # $7,700 of food with GST, so $7,000 without
     enter(call, "2170")
     set_targets(call, food="30")
     week = see(call)["latest"]
-    assert (week["start"], week["end"], week["takings"], week["takings_days"]) == ("2026-02-23", "2026-03-01", "7000.00", 7)
+    assert (week["start"], week["end"], week["takings"], week["takings_days"]) == ("2026-02-23", "2026-03-01", "14000.00", 7)
     assert latest(call) == {"key": "food", "type": "food", "area": "BOH", "area_name": "Kitchen", "name": "Food",
                             "amount": "2170.00", "percent": 31.0, "target": 30.0,
                             "over": 1.0, "over_amount": "70.00"}
+
+
+def test_each_side_is_a_share_of_what_it_sells(call):
+    take(1100)  # without GST: $7,000 of food, $3,500 of drinks and $14,000 in all
+    for type_, area in (("food", "BOH"), ("wages", "BOH"), ("drinks", "FOH"), ("wages", "FOH"), ("wages", "ADM")):
+        enter(call, "700", type=type_, area=area)
+    shares = {c["key"]: c["percent"] for c in see(call)["latest"]["costs"] if c["amount"]}
+    assert shares == {"food": 10.0, "wages_BOH": 10.0, "drinks": 20.0, "wages_FOH": 20.0, "wages_ADM": 5.0}
+    sales = see(call)["latest"]["sales"]
+    assert sales["BOH"] == {"name": "food sales", "days": 7, "unsplit": 0, "amount": "7000.00"}
+    assert sales["FOH"]["amount"] == "3500.00"
+    assert set(see(call, "sous")["latest"]["sales"]) == {"BOH", ""}
+
+
+def test_a_week_that_is_not_fully_split_is_never_judged(call):
+    take(1100, 7, split=False)
+    enter(call, "700")
+    set_targets(call, food=30)
+    data = see(call)
+    assert (data["latest"], data["needs_split"]) == (None, True)
+    Takings.objects(date__lt=MONDAY + timedelta(days=5)).update(food_cents=110000, drinks_cents=0)
+    data = see(call)
+    assert (data["latest"], data["needs_split"]) == (None, True)
+    assert next(w for w in data["weeks"] if w["start"] == "2026-02-23")["sales"]["BOH"]["unsplit"] == 2
+    Takings.objects.update(food_cents=110000, drinks_cents=0)
+    assert latest(call)["percent"] == 10.0 and see(call)["needs_split"] is False
+    enter(call, "50", type="drinks")
+    assert latest(call, "drinks")["percent"] is None  # no drinks were sold, so there's no share
 
 
 def test_under_target_is_below_zero(call):

@@ -7,6 +7,8 @@ This is the one place to change who can do something. Services ask it:
     access.can("costs.see")                    # at all?
     access.whole_company("costs.see")          # every venue, or only their own?
     access.departments("costs.see")            # {"BOH": "Kitchen"}
+    access.scope("rosters.see") == VENUE       # exactly how far?
+    access.outranks(Access(another_person))    # are they at a higher level?
 
 A role ID such as "BOH-SRM-202" has a department (BOH, the kitchen), a level (SRM, senior
 management) and a number. Rules are for one role ("BOH-EXE-201"), a department's level
@@ -16,27 +18,34 @@ Levels from highest to lowest: executive (EXE), senior management (SRM), managem
 department (DPM), sub-department (SDM) and employees (EMP). In a kitchen that's Head Chef,
 Sous Chef, Junior Sous Chef, Chef de Partie, Demi Chef and Commis.
 
-Takings and costs use this so far. Other features still have their own rules, in the table
-at the top of each service.
+What everyone can do isn't listed here, such as seeing their own roster. Each service says so
+at the top. Onboarding still decides for itself.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-__all__ = ["Access", "DEPARTMENTS", "PERMISSIONS"]
+__all__ = ["Access", "DEPARTMENTS", "PERMISSIONS", "COMPANY", "COMPANY_DEPARTMENT", "VENUE", "DEPARTMENT", "WORK_AREA",
+           "level_rank"]
 
 DEPARTMENTS = {"BOH": "Kitchen", "FOH": "Front of house", "GSH": "Guest services", "ADM": "Administration"}
+LEVELS = ("EMP", "SDM", "DPM", "MGT", "SRM", "EXE")  # lowest to highest
 
 # How far a permission reaches
 COMPANY = "every venue and department"
 COMPANY_DEPARTMENT = "their department at every venue"
 VENUE = "every department at their venue"
 DEPARTMENT = "their department at their venue"
+WORK_AREA = "their work area"
 
-# Head Chefs, Executive Chefs and Venue Managers each lead one venue. These lead them all.
+# Head Chefs, Chefs de Cuisine and Venue Managers lead their own venue, and any others on their
+# staff record. These lead every venue.
 GROUP_ROLES = {
     "ADM-EXE": COMPANY,
     "BOH-EXE-201": COMPANY,  # Group / Corporate Executive Chef
+    "BOH-EXE-202": COMPANY,  # Executive Chef
+    "BOH-EXE-203": COMPANY,  # Executive Sous Chef
+    "BOH-EXE-204": COMPANY,  # Executive Sous Chef Banquets
     "FOH-EXE-303": COMPANY,  # Director of Operations
     "GSH-EXE-401": COMPANY,  # Director of Operations
     "ADM-SRM-101": COMPANY,  # Finance Director
@@ -44,10 +53,19 @@ GROUP_ROLES = {
     "ADM-DPM-101": COMPANY,  # Finance Supervisor
 }
 
+HR_ROLES = {
+    "ADM-SRM-104": COMPANY,  # HR Director
+    "ADM-MGT-106": COMPANY,  # HR Manager
+    "ADM-DPM-106": COMPANY,  # HR Supervisor
+}
+
 # Kitchen costs are for the kitchen and front of house costs for front of house. Whoever runs the venue sees both.
 SENIOR_COSTS = {
     **GROUP_ROLES,
     "BOH-EXE-201": COMPANY_DEPARTMENT,
+    "BOH-EXE-202": COMPANY_DEPARTMENT,
+    "BOH-EXE-203": COMPANY_DEPARTMENT,
+    "BOH-EXE-204": COMPANY_DEPARTMENT,
     "BOH-EXE": DEPARTMENT,
     "GSH-EXE-403": DEPARTMENT,  # Director of Housekeeping
     "GSH-EXE-404": DEPARTMENT,  # Director of Maintenance
@@ -56,13 +74,68 @@ SENIOR_COSTS = {
     "SRM": DEPARTMENT,
 }
 
+SENIOR_MANAGEMENT = {"EXE": COMPANY, "SRM": COMPANY}
+
 PERMISSIONS: Dict[str, Dict[str, str]] = {
     "takings.see": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE, "MGT": VENUE},  # and enter
     "takings.link_till": {**GROUP_ROLES, "EXE": VENUE, "SRM": VENUE},
     "costs.see": {**SENIOR_COSTS, "MGT": DEPARTMENT},  # and enter
     "wages.see": SENIOR_COSTS,  # Sous Chef and above in a kitchen
     "costs.set_targets": SENIOR_COSTS,
+
+    # Everyone sees their own work area's roster
+    "rosters.see": {"EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE},
+    "rosters.change": {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA},
+
+    # Everyone sees their venue's notices and their own work area's
+    "notices.see": {"EXE": COMPANY, "SRM": VENUE},
+    "notices.post_to_venue": {"EXE": COMPANY, "SRM": VENUE},
+    "notices.post_to_work_area": {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA, "SDM": WORK_AREA},
+
+    "calendars.change_company": {"ADM-EXE": COMPANY, "ADM-SRM": COMPANY},
+    "calendars.change_venue": {"EXE": VENUE, "SRM": VENUE},
+    "calendars.change_work_area": {  # front of house managers (FOH-MGT) can't
+        "EXE": WORK_AREA, "SRM": WORK_AREA, "ADM-MGT": WORK_AREA, "BOH-MGT": WORK_AREA, "GSH-MGT": WORK_AREA},
+    "calendars.change_invited": {"EXE": COMPANY},  # someone else's own calendar, once they've accepted an invitation
+
+    # Everyone edits their own recipes. These are for recipes by people at lower levels.
+    "recipes.edit": {"EXE": DEPARTMENT, "SRM": DEPARTMENT, "MGT": WORK_AREA, "DPM": WORK_AREA},
+    "recipes.remove_from_venue": {"EXE": DEPARTMENT, "SRM": DEPARTMENT},  # by anyone
+
+    # Everyone reads their own. These are for roles at lower levels, or every role with COMPANY.
+    "job_descriptions.see": {
+        **HR_ROLES, "EXE": COMPANY, "SRM": COMPANY_DEPARTMENT, "MGT": COMPANY_DEPARTMENT,
+        "DPM": COMPANY_DEPARTMENT, "SDM": COMPANY_DEPARTMENT},
+    "job_descriptions.write": {**HR_ROLES, "EXE": COMPANY, "SRM": COMPANY_DEPARTMENT, "MGT": COMPANY_DEPARTMENT},
+
+    # Everyone sees their own payslips
+    "payslips.issue": {  # and see and cancel
+        "EXE": COMPANY,
+        "ADM-SRM-101": COMPANY,  # Finance Director
+        "ADM-MGT-101": COMPANY,  # Finance Manager
+        "ADM-DPM-101": COMPANY,  # Finance Supervisor
+        "ADM-DPM-108": COMPANY,  # Payroll Supervisor
+        "ADM-EMP-104": COMPANY,  # Payroll Administrator
+    },
+
+    # Everyone sees who works in their own work area, and keeps their own contact details up to date
+    "staff.see": SENIOR_MANAGEMENT,
+    "staff.see_pay": {"EXE": COMPANY},
+    "staff.change": SENIOR_MANAGEMENT,  # people at lower levels
+    "staff.change_own_record": {"EXE": COMPANY},  # nobody is above them to do it
+    # The other venues someone leads
+    "staff.set_venues": {"ADM-EXE": COMPANY, "FOH-EXE-303": COMPANY, "GSH-EXE-401": COMPANY},
+
+    # Chat starts on for these, and off for everyone else until a manager turns it on
+    "maestro.use": {"EXE": COMPANY, "SRM": COMPANY, "MGT": COMPANY},
+    "maestro.manage": {"EXE": COMPANY, "SRM": VENUE, "MGT": VENUE},  # people at lower levels
+    "maestro.change_budget": {"EXE": COMPANY, "SRM": VENUE},
 }
+
+
+def level_rank(level: Optional[str]) -> int:
+    """0 for employees and anyone without a role, up to 5 for executives."""
+    return LEVELS.index(level) if level in LEVELS else 0
 
 
 class Access:
@@ -71,7 +144,12 @@ class Access:
     def __init__(self, person: Dict[str, Any]):
         role_id = person.get("role_id")
         parts = role_id.split("-") if isinstance(role_id, str) else []
-        self.role_id, self.department, self.level = (role_id, parts[0], parts[1]) if len(parts) == 3 else ("", "", "")
+        is_real = len(parts) == 3 and parts[0] in DEPARTMENTS and parts[1] in LEVELS
+        self.role_id, self.department, self.level = (role_id, parts[0], parts[1]) if is_real else ("", "", "")
+        self.rank = level_rank(self.level)
+
+    def outranks(self, other: "Access") -> bool:
+        return self.rank > other.rank
 
     def scope(self, permission: str) -> Optional[str]:
         """How far a permission reaches, or None if they don't have it."""
@@ -90,4 +168,4 @@ class Access:
         scope = self.scope(permission)
         if scope in (COMPANY, VENUE):
             return dict(DEPARTMENTS)
-        return {self.department: DEPARTMENTS[self.department]} if scope and self.department in DEPARTMENTS else {}
+        return {self.department: DEPARTMENTS[self.department]} if scope else {}

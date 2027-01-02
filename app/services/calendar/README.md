@@ -26,7 +26,6 @@ This package contains the business logic and authorization services for the MyLo
 - `PermissionResult`: Named tuple for access decisions (allowed, can_write, reason)
 - `can_user_write_to_calendar()`: Convenience function for write permission checks
 - `can_user_read_calendar()`: Convenience function for read permission checks
-- `role_has_prefix()`: Helper to check role prefixes
 
 **Lines of Code:** 480
 

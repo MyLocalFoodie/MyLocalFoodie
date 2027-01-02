@@ -1,9 +1,9 @@
 """
 Payslips: who can see and issue them, and how the totals are worked out.
 
-Everyone sees their own payslips. Executives (EXE) and the payroll and finance
-roles in PAYROLL_ROLES also issue, see and cancel payslips for anyone in their
-company, whatever that person's level.
+Everyone sees their own payslips. Executives (EXE) and payroll and finance managers
+also issue, see and cancel payslips for anyone in their company, whatever that person's
+level. The roles are in app/modules/auth/permissions_system_module.py.
 
 Tax, leave and hours can be suggested (see estimate and get_rostered_hours), but
 the person issuing the payslip has the final say on every figure.
@@ -25,6 +25,7 @@ from app.models.business_entities.companies_models import BusinessEntity
 from app.models.payslips.payslips_models import (
     CANCELLED, ISSUED, Deduction, Earning, Leave, Payslip)
 from app.models.roster.roster_models import PUBLISHED, Shift
+from app.modules.auth import Access
 from app.services.payslips.pay_countries import COUNTRIES, DEFAULT_COUNTRY
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
@@ -32,15 +33,6 @@ logger = logging.getLogger(__name__)
 
 SERVICE_NAMESPACE = "payslips"
 SERVICE_PRIORITY = 100
-
-# From load_role_mappings() in app/utils/onboarding/onboarding_helper_utils.py
-PAYROLL_ROLES = {
-    "ADM-SRM-101",  # Finance Director
-    "ADM-MGT-101",  # Finance Manager
-    "ADM-DPM-101",  # Finance Supervisor
-    "ADM-DPM-108",  # Payroll Supervisor
-    "ADM-EMP-104",  # Payroll Administrator
-}
 
 MAX_LINES = 30
 MAX_TEXT = 100
@@ -124,8 +116,7 @@ class PayslipService:
             raise NotAllowedError("Your account isn't linked to an active staff record")
         self.viewer = viewer
         self.company_id = viewer["company_id"]
-        role_id = viewer.get("role_id") or ""
-        self.can_issue = role_id in PAYROLL_ROLES or (role_id.split("-") + [""])[1] == "EXE"
+        self.can_issue = Access(viewer).can("payslips.issue")
 
     # ----- Reading -----
     def get_overview(self) -> Dict[str, Any]:

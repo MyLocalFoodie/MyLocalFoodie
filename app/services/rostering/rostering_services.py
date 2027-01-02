@@ -1,7 +1,7 @@
 """
 Roster rules: who can see and change which shifts.
 
-Role level and work area both apply:
+These come from app/modules/auth/permissions_system_module.py, and everyone sees their own work area:
 
 | Role level                  | Can see           | Can change        |
 |-----------------------------|-------------------|-------------------|
@@ -22,17 +22,14 @@ from bson import ObjectId
 from bson.errors import InvalidId
 
 from app.models.roster.roster_models import DRAFT, PUBLISHED, TIME_PATTERN, Shift
+from app.modules.auth import COMPANY, VENUE, WORK_AREA, Access
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 SERVICE_NAMESPACE = "rostering"
 SERVICE_PRIORITY = 100
 
-COMPANY = ("company_id",)
-VENUE = COMPANY + ("venue_id",)
-WORK_AREA = VENUE + ("work_area_id",)
-
-VIEW_LEVELS = {"EXE": COMPANY, "SRM": COMPANY, "MGT": VENUE, "DPM": VENUE}
-EDIT_LEVELS = {"EXE": COMPANY, "SRM": VENUE, "MGT": WORK_AREA, "DPM": WORK_AREA}
+PLACE = ("company_id", "venue_id", "work_area_id")
+REACH = {COMPANY: PLACE[:1], VENUE: PLACE[:2], WORK_AREA: PLACE}
 
 STAFF_FIELDS = (
     "linking_id", "first_name", "last_name", "preferred_name", "role_id", "role_name",
@@ -73,10 +70,10 @@ class RosterService:
         viewer = self._find_person({"payroll_id": payroll_id}) if payroll_id else None
         if not viewer:
             raise NotAllowedError("Your account isn't linked to an active staff record")
-        level = ((viewer.get("role_id") or "").split("-") + [""])[1]
+        access = Access(viewer)
         self.viewer = viewer
-        self.view_scope = _scope(viewer, VIEW_LEVELS.get(level, WORK_AREA))
-        self.edit_scope = _scope(viewer, EDIT_LEVELS.get(level))
+        self.view_scope = _scope(viewer, REACH[access.scope("rosters.see") or WORK_AREA])
+        self.edit_scope = _scope(viewer, REACH.get(access.scope("rosters.change")))
 
     # ----- Reading -----
     def get_week(
@@ -144,7 +141,7 @@ class RosterService:
         first_day = _parse_date(start)
         week = (first_day, first_day + timedelta(days=7))
         company = {"company_id": self.viewer["company_id"], "status": PUBLISHED}
-        linking_id, area = self.viewer.get("linking_id"), _scope(self.viewer, WORK_AREA)
+        linking_id, area = self.viewer.get("linking_id"), _scope(self.viewer, PLACE)
         mine = self._shifts_between(*week, **company, linking_id=linking_id) if linking_id else []
         open_shifts = self._shifts_between(*week, **{**company, **area}, linking_id=None) if area else []
         return {
@@ -185,7 +182,7 @@ class RosterService:
         # have since moved or left, their existing shifts stay theirs and stay put.
         name = ""
         if linking_id and linking_id == shift.linking_id:
-            place = {field: getattr(shift, field) for field in WORK_AREA}
+            place = {field: getattr(shift, field) for field in PLACE}
             name = next(map(self._name, self._find_people({
                 "company_id": self.viewer["company_id"], "linking_id": linking_id})), "")
         elif linking_id:
@@ -204,7 +201,7 @@ class RosterService:
         name = name or self._name(place)
 
         shift.linking_id = linking_id
-        for field in WORK_AREA:
+        for field in PLACE:
             setattr(shift, field, place[field])
         shift.date = _parse_date(data.get("date"))
         shift.is_rdo = data.get("is_rdo") is True
@@ -289,10 +286,10 @@ class RosterService:
         ]
 
     def _can_edit(self, shift: Shift) -> bool:
-        return _within(self.edit_scope, {field: getattr(shift, field) for field in WORK_AREA})
+        return _within(self.edit_scope, {field: getattr(shift, field) for field in PLACE})
 
     def _can_roster(self, person: Dict[str, Any]) -> bool:
-        return all(person.get(f) for f in WORK_AREA) and _within(self.edit_scope, person)
+        return all(person.get(f) for f in PLACE) and _within(self.edit_scope, person)
 
     @staticmethod
     def _shifts_between(start: datetime, end: datetime, **filters: Any) -> List[Shift]:

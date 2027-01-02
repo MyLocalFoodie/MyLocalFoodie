@@ -1,7 +1,8 @@
 """
 Notes: private notes, and notice boards for venues and work areas.
 
-Private notes are only ever visible to the person who wrote them.
+Private notes are only ever visible to the person who wrote them. Who can see and post on
+each board comes from app/modules/auth/permissions_system_module.py:
 
 | Role level                                   | Venue's board | Work area boards             |
 |----------------------------------------------|---------------|------------------------------|
@@ -25,14 +26,12 @@ from bson.errors import InvalidId
 from app.models.business_entities.companies_models import BusinessEntity
 from app.models.business_entities.venues_models import Venue
 from app.models.notes.notes_models import PERSONAL, VENUE, WORK_AREA, Note
+from app.modules.auth import Access, level_rank
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 SERVICE_NAMESPACE = "notes"
 SERVICE_PRIORITY = 100
 
-VENUE_POSTERS = {"EXE", "SRM"}  # as for venue calendars
-# Role levels from lowest to highest. Any other level ranks as an employee.
-RANKS = {"SDM": 1, "DPM": 2, "MGT": 3, "SRM": 4, "EXE": 5}
 MAX_TITLE, MAX_TEXT = 100, 5000
 
 STAFF_FIELDS = {
@@ -56,7 +55,7 @@ class NotesService:
         if not viewer or not viewer.get("linking_id") or not viewer.get("company_id"):
             raise NotAllowedError("Your account isn't linked to an active staff record")
         self.viewer = viewer
-        self.level = ((viewer.get("role_id") or "").split("-") + [""])[1]
+        self.access = Access(viewer)
         self.name = " ".join(filter(None, [
             viewer.get("preferred_name") or viewer.get("first_name"), viewer.get("last_name")]))
 
@@ -110,7 +109,7 @@ class NotesService:
             raise ValueError("Choose where to put the note")
         note = Note(
             scope=scope, author_id=self.viewer["linking_id"], author_name=self.name,
-            author_level=self.level,
+            author_level=self.access.level,
             company_id=self.viewer["company_id"], **place, **content).save()
         return self._to_dict(note)
 
@@ -161,16 +160,16 @@ class NotesService:
         return note.company_id == self.viewer["company_id"] and self._sees_board(note.venue_id, note.work_area_id)
 
     def _sees_board(self, venue_id: str, work_area_id: Optional[str]) -> bool:
-        if self.level == "EXE":
+        if self.access.whole_company("notices.see"):
             return True
         if not venue_id or venue_id != self.viewer.get("venue_id"):
             return False
-        return not work_area_id or self.level == "SRM" or work_area_id == self.viewer.get("work_area_id")
+        return not work_area_id or self.access.can("notices.see") or work_area_id == self.viewer.get("work_area_id")
 
     def _can_post(self, scope: str, venue_id: str, work_area_id: Optional[str]) -> bool:
         """Only for boards in the viewer's own company."""
-        return self._sees_board(venue_id, work_area_id) and self.level in (
-            VENUE_POSTERS if scope == VENUE else RANKS)
+        return self._sees_board(venue_id, work_area_id) and self.access.can(
+            "notices.post_to_venue" if scope == VENUE else "notices.post_to_work_area")
 
     # These two are only for notes that the viewer can see
     def _can_edit(self, note: Note) -> bool:
@@ -186,7 +185,7 @@ class NotesService:
 
     def _is_author_or_above(self, note: Note) -> bool:
         return note.author_id == self.viewer["linking_id"] or (
-            RANKS.get(self.level, 0) > RANKS.get(note.author_level, 0))
+            self.access.rank > level_rank(note.author_level))
 
     # ----- Places -----
     def _places(self) -> Tuple[Dict[str, str], Dict[Tuple[str, str], str]]:

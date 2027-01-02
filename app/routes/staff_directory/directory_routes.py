@@ -22,7 +22,7 @@ Route Structure:
 """
 from flask import Blueprint, redirect, render_template, request, jsonify, session, url_for
 from app.services.profiles.profiles_services import NotAllowedError, ProfilesService
-from app.services.staff_directory.directory_services import COMPANY_WIDE_TIERS, DirectoryService
+from app.services.staff_directory.directory_services import DirectoryService
 import logging
 
 # ============================================================================
@@ -96,7 +96,7 @@ def people_directory():
         'staff_directory/directory_base.html',
         employees=directory_service.get_directory(viewer),
         visible_columns=VISIBLE_COLUMNS[viewer['tier']],
-        can_view_profiles=viewer['tier'] in COMPANY_WIDE_TIERS
+        can_view_profiles=viewer['access'].can('staff.see')
     )
 
 
@@ -115,7 +115,7 @@ def employee_profile(employee_id):
 
     directory_service = DirectoryService()
     viewer = _get_viewer(directory_service)
-    if not viewer or viewer['tier'] not in COMPANY_WIDE_TIERS:
+    if not viewer or not viewer['access'].can('staff.see'):
         return render_template('errors/403.html'), 403
 
     employee = directory_service.get_profile(viewer, employee_id)
@@ -130,7 +130,7 @@ def employee_profile(employee_id):
     return render_template(
         'staff_directory/employee_profile.html',
         employee=employee,
-        show_pay=viewer['tier'] == 'Executive Management',
+        show_pay=viewer['access'].can('staff.see_pay'),
         profile=profile
     )
 

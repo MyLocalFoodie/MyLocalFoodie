@@ -5,7 +5,7 @@
 """
 Centralized authorization policy for calendar features.
 
-Implements EXACT permission matrices for:
+Who can change each calendar is in app/modules/auth/permissions_system_module.py:
 - company_calendar: ADM-EXE-*, ADM-SRM-* (RW); all same company (RO)
 - venue_calendar: Executives + Supervisors (RW); all same venue (RO)
 - work_area_calendar: Executives + Managers (RW); all same venue (RO)
@@ -24,7 +24,9 @@ Auto-Discovery Compliance:
 from __future__ import annotations
 
 import logging
-from typing import Optional, Tuple, NamedTuple
+from typing import Optional, NamedTuple
+
+from app.modules.auth import Access
 
 logger = logging.getLogger(__name__)
 
@@ -34,49 +36,6 @@ logger = logging.getLogger(__name__)
 
 SERVICE_NAMESPACE = "calendar"
 SERVICE_PRIORITY = 100
-
-# ============================================================================
-# Role Prefix Constants (EXACT as per spec)
-# ============================================================================
-
-# Company Calendar: Read/Write
-COMPANY_RW_PREFIXES = ("ADM-EXE-", "ADM-SRM-")
-
-# Venue Calendar: Read/Write
-VENUE_RW_PREFIXES = (
-    "ADM-EXE-",
-    "ADM-SRM-",
-    "FOH-EXE-",
-    "FOH-SRM-",
-    "BOH-EXE-",
-    "BOH-SRM-",
-    "GSH-EXE-",
-    "GSH-SRM-",
-)
-
-# Work Area Calendar: Read/Write
-WORK_AREA_RW_PREFIXES = (
-    "ADM-EXE-",
-    "ADM-SRM-",
-    "FOH-EXE-",
-    "ADM-MGT-",
-    "FOH-SRM-",
-    "BOH-EXE-",
-    "BOH-SRM-",
-    "BOH-MGT-",
-    "GSH-EXE-",
-    "GSH-SRM-",
-    "GSH-MGT-",
-)
-
-# User Calendar: Executives who can edit others' calendars after acceptance
-USER_EXECUTIVE_PREFIXES = (
-    "ADM-EXE-",
-    "FOH-EXE-",
-    "BOH-EXE-",
-    "GSH-EXE-",
-)
-
 
 # ============================================================================
 # Permission Result
@@ -89,27 +48,6 @@ class PermissionResult(NamedTuple):
     allowed: bool
     can_write: bool
     reason: str
-
-
-# ============================================================================
-# Helper Functions
-# ============================================================================
-
-
-def role_has_prefix(role_id: Optional[str], prefixes: Tuple[str, ...]) -> bool:
-    """
-    Check if role_id starts with any of the given prefixes.
-
-    Args:
-        role_id: User's role ID (e.g., "ADM-EXE-001")
-        prefixes: Tuple of role prefixes to check
-
-    Returns:
-        True if role_id starts with any prefix, False otherwise
-    """
-    if not role_id:
-        return False
-    return any(role_id.startswith(prefix) for prefix in prefixes)
 
 
 # ============================================================================
@@ -156,7 +94,7 @@ class CalendarAccessPolicy:
             )
 
         # Check RW permissions
-        if role_has_prefix(user_role_id, COMPANY_RW_PREFIXES):
+        if Access({"role_id": user_role_id}).can("calendars.change_company"):
             return PermissionResult(
                 allowed=True,
                 can_write=True,
@@ -205,7 +143,7 @@ class CalendarAccessPolicy:
             )
 
         # Check RW permissions
-        if role_has_prefix(user_role_id, VENUE_RW_PREFIXES):
+        if Access({"role_id": user_role_id}).can("calendars.change_venue"):
             # Must be same venue for RW
             if user_venue_id == calendar_venue_id:
                 return PermissionResult(
@@ -266,7 +204,7 @@ class CalendarAccessPolicy:
             )
 
         # Check RW permissions (must be in work area)
-        if role_has_prefix(user_role_id, WORK_AREA_RW_PREFIXES):
+        if Access({"role_id": user_role_id}).can("calendars.change_work_area"):
             if user_work_area_id == calendar_work_area_id:
                 return PermissionResult(
                     allowed=True,
@@ -331,7 +269,7 @@ class CalendarAccessPolicy:
             )
 
         # Executives with accepted invitations get RW
-        if invitation_accepted and role_has_prefix(user_role_id, USER_EXECUTIVE_PREFIXES):
+        if invitation_accepted and Access({"role_id": user_role_id}).can("calendars.change_invited"):
             return PermissionResult(
                 allowed=True,
                 can_write=True,
@@ -528,7 +466,6 @@ SERVICE_EXPORTS = {
     "PermissionResult": PermissionResult,
     "can_user_write_to_calendar": can_user_write_to_calendar,
     "can_user_read_calendar": can_user_read_calendar,
-    "role_has_prefix": role_has_prefix,
 }
 
 # Standard Python exports
@@ -537,9 +474,4 @@ __all__ = [
     "PermissionResult",
     "can_user_write_to_calendar",
     "can_user_read_calendar",
-    "role_has_prefix",
-    "COMPANY_RW_PREFIXES",
-    "VENUE_RW_PREFIXES",
-    "WORK_AREA_RW_PREFIXES",
-    "USER_EXECUTIVE_PREFIXES",
 ]

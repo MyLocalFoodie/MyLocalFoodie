@@ -1,6 +1,6 @@
 """
 Costs against target: what each venue spends on food, drinks, wages and other things,
-as a share of its takings.
+as a share of its sales.
 
 Costs belong to a work area. Food is always the kitchen's, and drinks (coffee too) are always
 front of house's. Wages and other costs say which they're for.
@@ -10,8 +10,10 @@ A kitchen's managers only deal with the kitchen's costs, and front of house the 
 for senior management and above, which in a kitchen is Sous Chef.
 
 Costs are entered without tax, but takings include it, so it's taken out of the takings
-before they're compared. Shares are of all takings, not just food or drink sales, as
-takings aren't split up. Costs are what was bought, as stock on hand isn't counted.
+before they're compared. Everything the kitchen spends is a share of food sales, and everything
+front of house spends is a share of drink sales. Other work areas don't sell anything, so theirs
+is a share of all takings. A week with takings that aren't split into food and drinks has no
+share for the kitchen or front of house, as it would be too high. Costs are what was bought, as stock on hand isn't counted.
 """
 from __future__ import annotations
 
@@ -44,6 +46,8 @@ WEEKS_SHOWN = 5  # finished weeks, besides this one
 COVERS = (1, 7, 14)  # days
 MAX_LISTED, MAX_PREVIEW = 300, 100
 WEEK = timedelta(days=7)
+SALES = {"BOH": ("food_cents", "food sales"), "FOH": ("drinks_cents", "drink sales")}
+ALL_SALES = ("cents", "takings")
 
 
 class Line(NamedTuple):
@@ -150,6 +154,8 @@ class CostsService(VenueFigures):
 
     def _figures(self, place: Dict[str, str], today: datetime) -> Dict[str, Any]:
         weeks = self._weeks(place, today)
+        latest = next((week for week in weeks if week["finished"]
+                       and any(cost["percent"] is not None for cost in week["costs"])), None)
         country = self._country()
         return {
             "currency": country["currency"],
@@ -157,15 +163,18 @@ class CostsService(VenueFigures):
             "targets": self._targets(place),
             "weeks": weeks,
             # The latest finished week with something to compare. This week isn't over, so it can't be judged yet.
-            "latest": next((week for week in weeks if week["finished"]
-                            and any(cost["percent"] is not None for cost in week["costs"])), None),
+            "latest": latest,
+            # Costs and takings are there, but not how much was food and how much was drinks
+            "needs_split": not latest and any(
+                week["finished"] and cost["amount"] is not None and week["sales"][cost["area"]]["unsplit"]
+                for week in weeks for cost in week["costs"]),
         }
 
     def _weeks(self, place: Dict[str, str], today: datetime) -> List[Dict[str, Any]]:
         """Each week from Monday to Sunday, newest first."""
         monday = today - timedelta(days=today.weekday())
         first = monday - WEEK * WEEKS_SHOWN
-        takings = {t.date: t.cents for t in Takings.objects(**place, date__gte=first, date__lt=monday + WEEK, complete=True)}
+        takings = {t.date: t for t in Takings.objects(**place, date__gte=first, date__lt=monday + WEEK, complete=True)}
         costs = list(self._costs(**place, date__gte=first, date__lt=monday + WEEK + timedelta(days=max(COVERS))))
         rate = self._country()["sales_tax_rate"]
         targets = self._targets(place)
@@ -173,7 +182,11 @@ class CostsService(VenueFigures):
         for start in (monday - WEEK * n for n in range(WEEKS_SHOWN + 1)):
             end = start + timedelta(days=6)
             days = [day for day in takings if start <= day <= end]
-            net = Fraction(sum(takings[day] for day in days)) / (1 + Fraction(rate))
+            sales = {}
+            for area in {line.area for line in self.lines} | {""}:
+                field, name = SALES.get(area, ALL_SALES)
+                known = [takings[day][field] for day in days if takings[day][field] is not None]
+                sales[area] = {"name": name, "days": len(known), "unsplit": len(days) - len(known), "net": Fraction(sum(known)) / (1 + Fraction(rate))}
             spent: Dict[Line, Fraction] = {}
             for cost in costs:
                 begins = cost.date - timedelta(days=cost.days - 1)
@@ -183,8 +196,13 @@ class CostsService(VenueFigures):
                     spent[line] = spent.get(line, Fraction(0)) + Fraction(cost.cents * overlap, cost.days)
             weeks.append({
                 "start": _day(start), "end": _day(end), "finished": end < today,
-                "takings": _money(int(_round(net))) if days else None, "takings_days": len(days),
-                "costs": [self._compare(line, spent.get(line), net, targets.get(line.key)) for line in self.lines],
+                "takings": _money(int(_round(sales[""]["net"]))) if days else None, "takings_days": len(days),
+                "sales": {area: {"name": found["name"], "days": found["days"], "unsplit": found["unsplit"],
+                                 "amount": _money(int(_round(found["net"]))) if found["days"] else None}
+                          for area, found in sales.items()},
+                "costs": [self._compare(
+                    line, spent.get(line), Fraction(0) if sales[line.area]["unsplit"] else sales[line.area]["net"],
+                    targets.get(line.key)) for line in self.lines],
             })
         # Most venues have no costs for guest services or administration
         used = {cost["key"] for week in weeks for cost in week["costs"] if cost["amount"] is not None or cost["target"] is not None}

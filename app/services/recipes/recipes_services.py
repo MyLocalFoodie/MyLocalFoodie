@@ -19,7 +19,7 @@ its author's My recipes, their venue's list and the global list.
 A manager is someone at a higher role level than the author, in the same department: in
 the recipe's work area for MGT and DPM, or anywhere in its venue for EXE and SRM.
 Everyone else, including sub-department leads (SDM), edits only their own recipes.
-Departments are the first part of the role ID (BOH kitchen, FOH front of house, GSH, ADM),
+This comes from app/modules/auth/permissions_system_module.py. Departments are the first part of the role ID (BOH kitchen, FOH front of house, GSH, ADM),
 so a bar or restaurant manager can't edit or remove the kitchen's recipes, or the reverse.
 
 The lists share one record, because the venue and global versions are always the same.
@@ -36,6 +36,7 @@ from mongoengine.errors import SaveConditionError
 
 from app.models.recipe.recipe_models import Recipe
 from app.models.tags.tags_models import lower_case_tags
+from app.modules.auth import WORK_AREA, Access
 from app.services.photos import photos_services as photos
 from app.services.recipe_generator.recipe_generator_services import DIFFICULTIES, dietary_labels
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
@@ -43,11 +44,6 @@ from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 SERVICE_NAMESPACE = "recipes"
 SERVICE_PRIORITY = 100
 
-# Levels that manage other people's recipes, lowest to highest, from the permissions set
-# for Le Repertoire (utils/permissions_system.py in beta.LeRepertoire). MGT was off there
-# for recipes, but work area managers can edit their juniors' recipes here.
-RANKS = {"DPM": 1, "MGT": 2, "SRM": 3, "EXE": 4}
-SENIOR = RANKS["SRM"]
 MAX_ROWS = 200
 MAX_TAGS, MAX_TAG_LENGTH = 20, 64  # the longest name in the tag list (Tag model)
 
@@ -126,14 +122,6 @@ def can_view(recipe: Recipe, payroll_id: Optional[str]) -> bool:
     return not recipe.personal_copy or bool(payroll_id and recipe.payroll_id == payroll_id)
 
 
-def _rank(person: Dict[str, Any]) -> int:
-    return RANKS.get(((person.get("role_id") or "").split("-") + [""])[1], 0)
-
-
-def _department(person: Dict[str, Any]) -> str:
-    return (person.get("role_id") or "").split("-")[0]
-
-
 def _text(value: Any, label: str, longest: int) -> str:
     if value is None:
         value = ""
@@ -206,6 +194,7 @@ class RecipesService:
         if not viewer:
             raise NotAllowedError("Your account isn't linked to an active staff record")
         self.viewer = viewer
+        self.access = Access(viewer)
 
     # ----- Rules -----
     def is_author(self, recipe: Recipe) -> bool:
@@ -219,7 +208,7 @@ class RecipesService:
         return {
             "edit": self.can_edit(recipe),
             "remove_mine": self.is_author(recipe) and not recipe.removed_by_author,
-            "remove_venue": (_rank(self.viewer) >= SENIOR and self._in_venue_list(recipe)
+            "remove_venue": (self.access.can("recipes.remove_from_venue") and self._in_venue_list(recipe)
                              and self._same_department(recipe, self._author(recipe))),
         }
 
@@ -233,19 +222,20 @@ class RecipesService:
 
     def _same_department(self, recipe: Recipe, author: Optional[Dict[str, Any]]) -> bool:
         if author:
-            return bool(_department(author)) and _department(author) == _department(self.viewer)
+            department = Access(author).department
+            return bool(department) and department == self.access.department
         # The author's staff record is gone, so go by where the recipe was made
         return bool(recipe.work_area_id) and recipe.work_area_id == self.viewer.get("work_area_id")
 
     def _manages(self, recipe: Recipe) -> bool:
-        rank = _rank(self.viewer)
-        if not rank or not self._in_venue_list(recipe):
+        scope = self.access.scope("recipes.edit")
+        if not scope or not self._in_venue_list(recipe):
             return False
-        if rank < SENIOR and (
+        if scope == WORK_AREA and (
                 not recipe.work_area_id or recipe.work_area_id != self.viewer.get("work_area_id")):
             return False
         author = self._author(recipe)
-        return bool(author) and self._same_department(recipe, author) and rank > _rank(author)
+        return bool(author) and self._same_department(recipe, author) and self.access.outranks(Access(author))
 
     def _get(self, recipe_id: str) -> Recipe:
         recipe = Recipe.objects(recipe_id=recipe_id).first()

@@ -10,6 +10,7 @@ Auto-Discovery Compliance:
 from typing import Any, Dict, List, Optional, Tuple
 import logging
 
+from app.modules.auth import Access
 from app.utils.auth.auth_utils import USERS_COLLECTION, _get_db
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,8 @@ SERVICE_NAMESPACE = "staff_directory"
 SERVICE_PRIORITY = 100
 
 
+# Who can see whom is in app/modules/auth/permissions_system_module.py. These tiers choose which
+# columns the directory shows, and onboarding uses them too.
 # Middle part of a role_id (e.g. BOH-EXE-207) -> access tier.
 # Every other code (DPM, SDM, EMP) gets the default, most restricted view.
 ROLE_TIERS = {
@@ -74,6 +77,7 @@ class DirectoryService:
         if not viewer or not viewer.get('company_id'):
             return None
         viewer['tier'] = get_role_tier(viewer.get('role_id'))
+        viewer['access'] = Access(viewer)
         return viewer
 
     def get_directory(self, viewer: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -82,7 +86,7 @@ class DirectoryService:
         senior management, otherwise only the viewer's own work area.
         """
         query = {'company_id': viewer['company_id']}
-        if viewer['tier'] not in COMPANY_WIDE_TIERS:
+        if not viewer['access'].can('staff.see'):
             if not viewer.get('work_area_id'):
                 return []
             query['work_area_id'] = viewer['work_area_id']
@@ -106,7 +110,7 @@ class DirectoryService:
     @staticmethod
     def _projection(fields: Tuple[str, ...], viewer: Dict[str, Any]) -> Dict[str, int]:
         """Build a projection; pay fields are for executive management only."""
-        if viewer['tier'] == 'Executive Management':
+        if viewer['access'].can('staff.see_pay'):
             fields = fields + PAY_FIELDS
         return {'_id': 0, **{field: 1 for field in fields}}
 
