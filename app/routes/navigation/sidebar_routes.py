@@ -15,6 +15,7 @@ Sidebar Navigation Routes
     /payslips/<payslip_id>
     /takings
     /takings/linked
+    /costs
     /ordering
     /reporting
     /staff
@@ -201,6 +202,16 @@ def takings_linked():
     address = f"{url_for('navigation.takings')}?{urlencode(answer if len(answer) == 2 else {'link': 'stopped'})}"
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={escape(address)}">'
             f'<title>Takings</title><p><a href="{escape(address)}">Continue to takings</a></p></html>')
+
+
+# -----------------------------------------------------------------------------
+# Costs against target
+#   Template: templates/costs/costs.html
+# -----------------------------------------------------------------------------
+@sidebar_bp.get("/costs")
+def costs():
+    """The page loads its data from the API, which checks who may see it."""
+    return render_template("costs/costs.html")
 
 
 # -----------------------------------------------------------------------------

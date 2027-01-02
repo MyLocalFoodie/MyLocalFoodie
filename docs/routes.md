@@ -2,6 +2,8 @@ Method | Path | Endpoint
 --- | --- | ---
 DELETE | `/api/v1/calendar/events/<event_id>` | `feature_calendar.delete_event`
 DELETE | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session_method_not_allowed`
+DELETE | `/api/v1/costs/entries/<cost_id>` | `feature_costs.remove_cost`
+DELETE | `/api/v1/costs/imports/<import_id>` | `feature_costs.remove_import`
 DELETE | `/api/v1/maestro/chats/<chat_id>` | `maestro.delete_chat`
 DELETE | `/api/v1/notes/<note_id>` | `feature_notes.delete_note`
 DELETE | `/api/v1/profiles/<payroll_id>/photo` | `feature_profiles.delete_photo`
@@ -26,6 +28,7 @@ GET | `/api/v1/calendar/events/<event_id>` | `feature_calendar.get_event`
 GET | `/api/v1/calendar/invitations/received` | `feature_calendar.list_received_invitations`
 GET | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session_method_not_allowed`
 GET | `/api/v1/chatbot/chatkit/health` | `chatkit.health`
+GET | `/api/v1/costs` | `feature_costs.get_overview`
 GET | `/api/v1/dashboard` | `feature_dashboard.get_dashboard`
 GET | `/api/v1/job-descriptions` | `feature_job_descriptions.get_overview`
 GET | `/api/v1/job-descriptions/<role_id>` | `feature_job_descriptions.get_one`
@@ -70,6 +73,7 @@ GET | `/auth/login/authorized` | `auth_bp.authorized`
 GET | `/auth/logout` | `auth_bp.logout`
 GET | `/auth/recover` | `auth_bp.recover`
 GET | `/auth/static/<path:filename>` | `auth_bp.static`
+GET | `/costs` | `navigation.costs`
 GET | `/directory/employee/<employee_id>` | `staff_directory.employee_profile`
 GET | `/directory/health` | `staff_directory.health_check`
 GET | `/directory/people` | `staff_directory.people_directory`
@@ -194,6 +198,8 @@ POST | `/api/v1/calendar/invitations/<invitation_id>/accept` | `feature_calendar
 POST | `/api/v1/calendar/invitations/<invitation_id>/decline` | `feature_calendar.decline_invitation`
 POST | `/api/v1/calendar/invitations/<invitation_id>/send` | `feature_calendar.send_invitation`
 POST | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session`
+POST | `/api/v1/costs/entries` | `feature_costs.enter_cost`
+POST | `/api/v1/costs/spreadsheet` | `feature_costs.read_spreadsheet`
 POST | `/api/v1/job-descriptions/<role_id>/confirm` | `feature_job_descriptions.confirm`
 POST | `/api/v1/maestro/chat` | `maestro.chat`
 POST | `/api/v1/notes` | `feature_notes.create_note`
@@ -223,6 +229,8 @@ POST | `/settings/security` | `navigation.settings_security`
 PUT | `/api/v1/calendar/calendars/<calendar_id>` | `feature_calendar.update_calendar`
 PUT | `/api/v1/calendar/events/<event_id>` | `feature_calendar.update_event`
 PUT | `/api/v1/chatbot/chatkit/create-session` | `chatkit.create_session_method_not_allowed`
+PUT | `/api/v1/costs/entries/<cost_id>` | `feature_costs.change_cost`
+PUT | `/api/v1/costs/targets` | `feature_costs.set_targets`
 PUT | `/api/v1/job-descriptions/<role_id>` | `feature_job_descriptions.save`
 PUT | `/api/v1/maestro/access/budget` | `maestro.change_budget`
 PUT | `/api/v1/maestro/access/people/<person_id>` | `maestro.change_person`

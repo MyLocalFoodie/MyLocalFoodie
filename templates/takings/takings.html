@@ -13,9 +13,9 @@
     </div>
     <label id="venue-choice" hidden>Venue <select id="venue"></select></label>
   </div>
-  <p id="takings-message" role="status"></p>
+  <p id="takings-message" class="takings-message" role="status"></p>
 
-  <div id="takings-body" hidden>
+  <div id="takings-body" class="takings-body" hidden>
     <section aria-label="Latest figures" id="figures"></section>
 
     <div class="takings-columns">
@@ -47,11 +47,12 @@
       <section aria-labelledby="days-title">
         <h2 id="days-title">Last five weeks</h2>
         <ul id="days" class="takings-rows"></ul>
-        <button type="button" id="days-more" class="page-button button-plain" hidden></button>
+        <button type="button" id="days-more" class="page-button button-plain takings-more" hidden></button>
       </section>
     </div>
   </div>
 </div>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/figures.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/page_tools.js') }}" defer></script>
 <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/takings/takings.js') }}" defer></script>
 {% endblock %}

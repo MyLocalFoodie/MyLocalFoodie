@@ -33,6 +33,9 @@ COUNTRIES: Dict[str, Dict[str, Any]] = {
         "business_number_label": "ABN",
         "is_business_number": is_abn,
         "tax_label": "PAYG tax",
+        # Takings include this, and costs are compared with takings without it
+        "sales_tax_label": "GST",
+        "sales_tax_rate": Decimal("0.10"),
         "pension_label": "Superannuation",
         "pension_fund_label": "Super fund",
         # Super guarantee since 1 July 2025. Only used to suggest an amount.

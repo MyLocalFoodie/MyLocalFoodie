@@ -60,17 +60,17 @@ def _money(cents: Optional[int]) -> Optional[str]:
     return None if cents is None else f"{Decimal(cents) / 100:.2f}"
 
 
-def _cents(value: Any) -> int:
+def _cents(value: Any, what: str = "takings", lowest: int = 0) -> int:
     try:
         if isinstance(value, bool) or not isinstance(value, (str, int, float)):
             raise InvalidOperation
         cents = Decimal(re.sub(r"[$,\s]", "", str(value))) * 100
     except InvalidOperation:
-        raise ValueError("Enter the takings as an amount, such as 1234.50") from None
-    if not cents.is_finite() or not 0 <= cents < MAX_CENTS:
-        raise ValueError("Enter an amount from 0 to 99,999,999.99")
+        raise ValueError(f"Enter the {what} as an amount, such as 1234.50") from None
+    if not cents.is_finite() or not lowest <= cents < MAX_CENTS:
+        raise ValueError(f"Enter an amount from {lowest // 100:,} to 99,999,999.99")
     if cents != int(cents):
-        raise ValueError("Enter the takings with up to 2 decimal places")
+        raise ValueError(f"Enter the {what} with up to 2 decimal places")
     return int(cents)
 
 
@@ -98,8 +98,10 @@ def _utc(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
 
 
-class TakingsService:
-    """Takings for one signed-in person."""
+class VenueFigures:
+    """Who can see which venues' figures. Takings and costs share these rules."""
+
+    WHAT = "takings"
 
     def __init__(self, payroll_id: Optional[str]):
         self.db = _get_db()
@@ -115,9 +117,56 @@ class TakingsService:
         self.whole_company = level == "EXE" or role_id in FINANCE_ROLES
         self.can_link = self.whole_company or level == "SRM"
         if not (self.whole_company or level in ("SRM", "MGT")):
-            raise NotAllowedError("Only managers and finance can see takings")
+            raise NotAllowedError(f"Only managers and finance can see {self.WHAT}")
         if not self.whole_company and not viewer.get("venue_id"):
-            raise NotAllowedError("Your staff record needs a venue to see takings")
+            raise NotAllowedError(f"Your staff record needs a venue to see {self.WHAT}")
+
+    def _venues(self) -> Dict[str, str]:
+        """The venues the viewer can see, by name."""
+        if not self.whole_company:
+            return {self.viewer["venue_id"]: self.viewer.get("venue_name") or self.viewer["venue_id"]}
+        people = self.db[USERS_COLLECTION].find(
+            {"company_id": self.company_id, "venue_id": {"$nin": [None, ""]}}, {"venue_id": 1, "venue_name": 1})
+        venues: Dict[str, str] = {}
+        for p in people:
+            venues[p["venue_id"]] = p.get("venue_name") or venues.get(p["venue_id"]) or p["venue_id"]
+        return dict(sorted(venues.items(), key=lambda item: item[1].lower()))
+
+    def _place(self, venue_id: Any) -> Dict[str, str]:
+        venue_id = venue_id or self.viewer.get("venue_id")
+        if not venue_id:
+            raise ValueError("Choose a venue")
+        if not isinstance(venue_id, str) or venue_id not in self._venues():
+            raise NotAllowedError(f"You can't see that venue's {self.WHAT}")
+        return {"company_id": self.company_id, "venue_id": venue_id}
+
+    def _own_venue(self) -> str:
+        """The viewer's venue, or the company's first if they don't have one."""
+        venue_id = self.viewer.get("venue_id") or next(iter(self._venues()), None)
+        if not venue_id:
+            raise NotAllowedError("Your company has no venues yet")
+        return venue_id
+
+    @staticmethod
+    def _details(data: Any) -> Dict[str, Any]:
+        if not isinstance(data, dict):
+            raise ValueError("Missing details")
+        return data
+
+    def _country(self) -> Dict[str, Any]:
+        company = self.db[BusinessEntity._get_collection_name()].find_one(
+            {"company_id": self.company_id}, {"country": 1}) or {}
+        return COUNTRIES.get(company.get("country"), COUNTRIES[DEFAULT_COUNTRY])
+
+    def _currency(self) -> str:
+        return self._country()["currency"]
+
+    def _name(self) -> str:
+        return " ".join(filter(None, [self.viewer.get("first_name"), self.viewer.get("last_name")]))
+
+
+class TakingsService(VenueFigures):
+    """Takings for one signed-in person."""
 
     # ----- Reading -----
     def get_overview(self, today: Any, venue_id: Optional[str] = None) -> Dict[str, Any]:
@@ -141,9 +190,7 @@ class TakingsService:
     def get_summary(self, today: Any) -> Dict[str, Any]:
         """The figures on the dashboard, for the viewer's own venue if they have one."""
         venues = self._venues()
-        venue_id = self.viewer.get("venue_id") or next(iter(venues), None)
-        if not venue_id:
-            raise NotAllowedError("Your company has no venues yet")
+        venue_id = self._own_venue()
         place = self._place(venue_id)
         return {**self._figures(place, _date(today)), "venue_id": venue_id, "venue_name": venues.get(venue_id) or ""}
 
@@ -335,26 +382,6 @@ class TakingsService:
         link.delete()
         return {"unlinked": True, "ended_at_till": ended, "name": till.NAME}
 
-    # ----- Rules -----
-    def _venues(self) -> Dict[str, str]:
-        """The venues the viewer can see, by name."""
-        if not self.whole_company:
-            return {self.viewer["venue_id"]: self.viewer.get("venue_name") or self.viewer["venue_id"]}
-        people = self.db[USERS_COLLECTION].find(
-            {"company_id": self.company_id, "venue_id": {"$nin": [None, ""]}}, {"venue_id": 1, "venue_name": 1})
-        venues: Dict[str, str] = {}
-        for p in people:
-            venues[p["venue_id"]] = p.get("venue_name") or venues.get(p["venue_id"]) or p["venue_id"]
-        return dict(sorted(venues.items(), key=lambda item: item[1].lower()))
-
-    def _place(self, venue_id: Any) -> Dict[str, str]:
-        venue_id = venue_id or self.viewer.get("venue_id")
-        if not venue_id:
-            raise ValueError("Choose a venue")
-        if not isinstance(venue_id, str) or venue_id not in self._venues():
-            raise NotAllowedError("You can't see that venue's takings")
-        return {"company_id": self.company_id, "venue_id": venue_id}
-
     def _require_linker(self) -> None:
         if not self.can_link:
             raise NotAllowedError("Only senior management and finance can link a till")
@@ -367,22 +394,8 @@ class TakingsService:
         return link
 
     @staticmethod
-    def _details(data: Any) -> Dict[str, Any]:
-        if not isinstance(data, dict):
-            raise ValueError("Missing details")
-        return data
-
-    @staticmethod
     def _signer() -> URLSafeTimedSerializer:
         return URLSafeTimedSerializer(current_app.secret_key, salt="till-link")
-
-    def _currency(self) -> str:
-        company = self.db[BusinessEntity._get_collection_name()].find_one(
-            {"company_id": self.company_id}, {"country": 1}) or {}
-        return COUNTRIES.get(company.get("country"), COUNTRIES[DEFAULT_COUNTRY])["currency"]
-
-    def _name(self) -> str:
-        return " ".join(filter(None, [self.viewer.get("first_name"), self.viewer.get("last_name")]))
 
     @staticmethod
     def _link_details(link: TillLink) -> Dict[str, Any]:

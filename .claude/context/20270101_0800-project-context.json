@@ -1,16 +1,15 @@
 {
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "design_refresh": {
     "palette": "light stone menu, purple for actions and selected items, amber only for warnings, white page",
-    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout; sign-in, password and error pages; recipe photos (waiting for the R2 settings on Render); every remaining page except onboarding; takings by hand, spreadsheet or Square (waiting for the Square settings on Render)",
+    "done": "shared menu, header, fonts, colours and logo on every main layout; recipes page; home dashboard; recipe coster phone layout; sign-in, password and error pages; recipe photos (waiting for the R2 settings on Render); every remaining page except onboarding; takings by hand, spreadsheet or Square (waiting for the Square settings on Render); costs against target by hand or spreadsheet",
     "next": [
-      "ask which tills venues use",
-      "costs against target"
+      "link Impos and Micros tills through Doshii, waiting for a test account",
+      "invoices"
     ],
     "not_in_new_look": [],
     "leave_alone": "onboarding layout",
     "dashboard_without_data": [
-      "costs against target",
       "invoices",
       "timesheets",
       "inbox",
