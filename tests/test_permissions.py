@@ -7,9 +7,9 @@ from app.utils.onboarding.onboarding_helper_utils import load_role_mappings
 ROLES = {role["role_id"]: role["role"] for levels in load_role_mappings().values() for roles in levels.values() for role in roles}
 VENUE_HEADS = {  # Chefs de Cuisine, Head Chef, General, Hotel and Venue Managers
     "BOH-EXE-205", "BOH-EXE-206", "BOH-EXE-207", "FOH-EXE-301", "FOH-EXE-304", "FOH-EXE-307", "GSH-EXE-405"}
-VENUE_SENIORS = {  # Sous Chefs, Assistant General, F&B, Restaurant, Banquet, Assistant Hotel and Housekeeping Managers
-    "BOH-SRM-201", "BOH-SRM-202", "FOH-SRM-301", "FOH-SRM-302", "FOH-SRM-303", "FOH-SRM-304",
-    "GSH-SRM-401", "GSH-SRM-403"}
+VENUE_SENIORS = {  # Sous Chefs and every senior manager in front of house and guest services
+    "BOH-SRM-201", "BOH-SRM-202", "FOH-SRM-301", "FOH-SRM-302", "FOH-SRM-303", "FOH-SRM-304", "FOH-SRM-305",
+    "GSH-SRM-401", "GSH-SRM-402", "GSH-SRM-403", "GSH-SRM-404"}
 
 
 def access(role_id):

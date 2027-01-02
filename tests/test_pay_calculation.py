@@ -1,10 +1,11 @@
-"""Working out tax, leave and rostered hours for payslips."""
+"""Working out tax, leave and hours for payslips."""
 from datetime import datetime
 from decimal import Decimal
 
 import pytest
 
 from app.models.roster.roster_models import Shift
+from app.models.roster.timesheet_models import Timesheet
 from app.services.payslips.au_tax import withholding
 from tests.support.payroll import api, db, flask_app, issue, person  # noqa: F401  (fixtures)
 
@@ -99,8 +100,8 @@ def test_estimate_refuses_bad_input(api, changes):
     assert estimate(api, **changes).status_code == 400
 
 
-def test_only_issuers_can_estimate_or_read_rostered_hours(api):
-    path = "/employees/L-cook/rostered-hours?start=2026-12-14&end=2026-12-20"
+def test_only_issuers_can_estimate_or_read_hours(api):
+    path = "/employees/L-cook/hours?start=2026-12-14&end=2026-12-20"
     for who in ("senior", "manager", "cook"):
         assert estimate(api, who).status_code == api(who, path=path).status_code == 403
     assert estimate(api, None).status_code == api(None, path=path).status_code == 401
@@ -108,36 +109,89 @@ def test_only_issuers_can_estimate_or_read_rostered_hours(api):
 
 
 def add_shift(date, start, end, **extra):
-    Shift(**{"company_id": "C1", "venue_id": "V1", "work_area_id": "W1", "linking_id": "L-cook", "status": "published",
-             "date": datetime.fromisoformat(date), "start_time": start, "end_time": end, **extra}).save()
+    return add(Shift, date, start, end, **{"status": "published", **extra})
 
 
-def rostered(api, start="2026-12-14", end="2026-12-20"):
-    return api("exec", path=f"/employees/L-cook/rostered-hours?start={start}&end={end}")
+def add_timesheet(date, start, end, **extra):
+    return add(Timesheet, date, start, end, **{"status": "approved", **extra})
 
 
-def test_rostered_hours(api):
-    add_shift("2026-12-14", "09:00", "17:30", break_minutes=30)  # Monday, 8 hours
-    add_shift("2026-12-19", "10:00", "15:00")  # Saturday, 5 hours
-    add_shift("2026-12-20", "10:00", "13:15")  # Sunday, 3.25 hours
+def add(kind, date, start, end, **extra):
+    return kind(**{"company_id": "C1", "venue_id": "V1", "work_area_id": "W1", "linking_id": "L-cook",
+                   "date": datetime.fromisoformat(date), "start_time": start, "end_time": end, **extra}).save()
+
+
+def hours(api, start="2026-12-14", end="2026-12-20"):
+    return api("exec", path=f"/employees/L-cook/hours?start={start}&end={end}")
+
+
+def split(api):
+    return [hours(api).json[day] for day in ("weekday", "saturday", "sunday")]
+
+
+def counts(api):
+    return [hours(api).json[name] for name in ("approved", "waiting", "missing")]
+
+
+def test_hours_come_from_approved_timesheets(api):
+    monday = add_shift("2026-12-14", "09:00", "17:00")
+    add_timesheet("2026-12-14", "09:00", "19:30", break_minutes=30, shift_id=str(monday.id))  # stayed late, 10 hours
+    add_timesheet("2026-12-19", "10:00", "15:00")  # Saturday, not rostered
+    add_timesheet("2026-12-20", "10:00", "13:15")  # Sunday
     # None of these count
+    add_timesheet("2026-12-16", "09:00", "17:00", linking_id="L-manager")
+    add_timesheet("2026-12-17", "09:00", "17:00", company_id="C2")
+    add_timesheet("2026-12-21", "09:00", "17:00")
+    assert hours(api).json == {
+        "weekday": "10.00", "saturday": "5.00", "sunday": "3.25", "approved": 3, "waiting": 0, "missing": 0}
+
+
+def test_rostered_hours_are_not_paid_without_a_timesheet(api):
+    add_shift("2026-12-14", "09:00", "17:00")
+    # Nobody has to send a timesheet for these
     add_shift("2026-12-15", "09:00", "17:00", status="draft")
     add_shift("2026-12-21", "09:00", "17:00")
     add_shift("2026-12-16", "09:00", "17:00", linking_id="L-manager")
     add_shift("2026-12-17", "09:00", "17:00", company_id="C2")
-    assert rostered(api).json == {"weekday": "8.00", "saturday": "5.00", "sunday": "3.25"}
+    add_shift("2026-12-18", None, None, is_rdo=True)
+    assert split(api) == ["0.00", "0.00", "0.00"]
+    assert counts(api) == [0, 0, 1]
+
+
+@pytest.mark.parametrize("status", ["submitted", "returned"])
+def test_hours_nobody_has_approved_are_not_paid(api, status):
+    monday = add_shift("2026-12-14", "09:00", "17:00")
+    add_timesheet("2026-12-14", "09:00", "20:00", shift_id=str(monday.id), status=status)
+    add_timesheet("2026-12-15", "09:00", "17:00", status=status)  # not rostered
+    assert split(api) == ["0.00", "0.00", "0.00"]
+    assert counts(api) == [0, 2, 0]
+
+
+def test_shifts_with_no_timesheet_are_counted(api):
+    monday = add_shift("2026-12-14", "09:00", "12:00")
+    add_timesheet("2026-12-14", "13:00", "16:00", shift_id=str(monday.id))  # worked later than rostered
+    add_shift("2026-12-15", "09:00", "17:00")
+    add_timesheet("2026-12-15", "08:00", "17:00")  # sent as other work, not for the shift
+    add_shift("2026-12-14", "00:30", "04:00")
+    add_timesheet("2026-12-13", "23:30", "04:00")  # paid in the week before
+    assert counts(api) == [2, 0, 0]
+    add_shift("2026-12-16", "09:00", "12:00")
+    add_timesheet("2026-12-16", "12:00", "15:00")  # straight after the shift, so it's other work
+    moved = add_shift("2026-12-18", "09:00", "17:00")
+    add_timesheet("2026-12-17", "09:00", "17:00", shift_id=str(moved.id))  # the shift moved to another day
+    assert counts(api) == [4, 0, 2]
 
 
 def test_hours_after_midnight_belong_to_the_next_day(api):
-    add_shift("2026-12-18", "18:00", "02:00", break_minutes=30)  # Friday night
-    assert rostered(api).json == {"weekday": "5.50", "saturday": "2.00", "sunday": "0.00"}
-    add_shift("2026-12-20", "22:00", "04:00", break_minutes=30)  # Sunday night, paid in the week it starts
-    assert rostered(api).json == {"weekday": "9.00", "saturday": "2.00", "sunday": "2.00"}
+    add_timesheet("2026-12-18", "18:00", "02:00", break_minutes=30)  # Friday night
+    assert split(api) == ["5.50", "2.00", "0.00"]
+    add_timesheet("2026-12-20", "22:00", "04:00", break_minutes=30)  # Sunday night, paid in the week it starts
+    assert split(api) == ["9.00", "2.00", "2.00"]
 
 
-def test_rostered_hours_need_a_sensible_period(api):
+def test_hours_need_a_sensible_period(api):
     for start, end in [("2026-12-20", "2026-12-14"), ("2020-01-01", "2026-12-14"), ("", "x")]:
-        assert rostered(api, start, end).status_code == 400
+        assert hours(api, start, end).status_code == 400
 
 
 LEAVE = [{"kind": "annual", "opening": "10", "accrued": "2.92", "taken": "7.6"},
